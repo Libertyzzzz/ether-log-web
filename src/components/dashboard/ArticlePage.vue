@@ -13,7 +13,6 @@ import {
   updateArticleField,
   auditArticle,
   isForbiddenError,
-  searchArticles,
 } from '../../api'
 import type { ArticleListItem, Category } from '../../types/blog'
 import { toast } from '../../utils/toast'
@@ -40,6 +39,7 @@ const deletingItem = ref<{ show: boolean; item: ArticleListItem | null }>({ show
 const auditingItem = ref<{ show: boolean; item: ArticleListItem | null; passed: boolean }>({ show: false, item: null, passed: true })
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null
+let latestRequestId = 0
 
 async function loadCategories() {
   try {
@@ -50,28 +50,28 @@ async function loadCategories() {
 }
 
 async function loadData() {
+  const requestId = ++latestRequestId
   loading.value = true
   try {
     const keyword = searchQuery.value.trim()
-    let records: ArticleListItem[]
-    if (keyword) {
-      records = await searchArticles(keyword, 1, 500)
-    } else {
-      const result = await fetchArticlesAdminPage({
-        pageNum: 1,
-        pageSize: 500,
-        ...(statusFilter.value !== '' ? { status: Number(statusFilter.value) } : {}),
-      })
-      records = result.records
-    }
-    allItems.value = records
+    const result = await fetchArticlesAdminPage({
+      pageNum: 1,
+      pageSize: 500,
+      ...(keyword ? { keyword } : {}),
+      ...(statusFilter.value !== '' ? { status: Number(statusFilter.value) } : {}),
+    })
+    if (requestId !== latestRequestId) return
+    allItems.value = result.records
     currentPage.value = 1
   } catch (e) {
+    if (requestId !== latestRequestId) return
     if (!isForbiddenError(e)) {
       allItems.value = []
     }
   } finally {
-    loading.value = false
+    if (requestId === latestRequestId) {
+      loading.value = false
+    }
   }
 }
 

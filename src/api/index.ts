@@ -380,20 +380,12 @@ function extractRecords(response: any): { records: any[]; total: number } {
 }
 
 export async function fetchAdminArticles(pageNum = 1, pageSize = 6): Promise<{ articles: ArticleListItem[]; total: number }> {
-  const [publishedRes, draftRes] = await Promise.all([
-    axios.get<ResultResponse<PageResponse<ArticleListItem>> | PageResponse<ArticleListItem>>(
-      '/api/articles',
-      { params: { pageNum, pageSize, status: 1 }, headers: getAuthHeaders() },
-    ),
-    axios.get<ResultResponse<PageResponse<ArticleListItem>> | PageResponse<ArticleListItem>>(
-      '/api/articles',
-      { params: { pageNum, pageSize: 200, status: 0 }, headers: getAuthHeaders() },
-    ),
-  ])
-  const { records: publishedRecords, total } = extractRecords(publishedRes)
-  const { records: draftRecords } = extractRecords(draftRes)
-  const articles = [...publishedRecords.map(mapArticleRecord), ...draftRecords.map(mapArticleRecord)]
-  return { articles, total }
+  const res = await axios.get<ResultResponse<PageResponse<ArticleListItem>> | PageResponse<ArticleListItem>>(
+    '/api/admin/articles',
+    { params: { pageNum, pageSize }, headers: getAuthHeaders() },
+  )
+  const { records, total } = extractRecords(res)
+  return { articles: records.map(mapArticleRecord), total }
 }
 
 export async function fetchArticleDetail(articleId: number, _useAuth = false, status?: number): Promise<ArticleDetail | null> {
@@ -1094,8 +1086,8 @@ import type {
 
 export async function fetchArticlesAdminPage(params: ArticleQueryDto): Promise<PageResponse<ArticleListItem>> {
   const response = await axios.get<ResultResponse<PageResponse<ArticleListItem>>>(
-    '/api/articles',
-    { params },
+    '/api/admin/articles',
+    { params, headers: getAuthHeaders() },
   )
   const payload = (response.data as any)?.data ?? response.data
   if (payload && typeof payload === 'object' && Array.isArray(payload.records)) {

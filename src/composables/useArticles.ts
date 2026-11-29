@@ -22,7 +22,7 @@ export function useArticles() {
   const selectedArticlePreview = ref<ArticleListItem | null>(null)
   const isLoadingArticleDetail = ref(false)
 
-  const SIDEBAR_PAGE_SIZE = 1000
+  const SIDEBAR_PAGE_SIZE = 200
 
   async function fetchAllArticlesForSidebar(): Promise<void> {
     try {

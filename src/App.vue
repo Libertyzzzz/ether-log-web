@@ -215,16 +215,29 @@ function handleAdminPageChange(page: number) {
   fetchAdminArticles(page)
 }
 
+let hasLoadedSidebarArticles = false
+async function ensureSidebarArticlesLoaded() {
+  if (hasLoadedSidebarArticles) return
+  hasLoadedSidebarArticles = true
+  await fetchAllArticlesForSidebar()
+}
+
 async function refreshArticleData() {
-  await Promise.all([
+  const tasks: Promise<unknown>[] = [
     fetchArticles(),
-    fetchAllArticlesForSidebar(),
     fetchTrending(),
     fetchFeatured(),
-  ])
-  try {
-    await fetchAdminArticles()
-  } catch { /* 未登录时后端 401，由拦截器处理 */ }
+  ]
+  if (currentPage.value === 'blog' || isArticleDetailOpen.value) {
+    hasLoadedSidebarArticles = true
+    tasks.push(fetchAllArticlesForSidebar())
+  }
+  await Promise.all(tasks)
+  if (canAccessDashboard.value && isAdminConsolePage.value) {
+    try {
+      await fetchAdminArticles()
+    } catch { /* 未登录时后端 401，由拦截器处理 */ }
+  }
 }
 
 const loginForm = reactive({ email: '', password: '' })
@@ -272,6 +285,23 @@ const currentPage = computed(() => (route.meta.page as string) || 'home')
 const isAdminConsolePage = computed(
   () => currentPage.value.startsWith('dashboard') || currentPage.value.startsWith('system')
 )
+
+watch([currentPage, isArticleDetailOpen], ([page, detailOpen]) => {
+  if (page === 'blog' || detailOpen) {
+    ensureSidebarArticlesLoaded()
+  }
+})
+
+watch([isAdminConsolePage, canAccessDashboard], ([isAdmin, canAccess]) => {
+  if (isAdmin && canAccess) {
+    if (!adminArticles.value.length) {
+      fetchAdminArticles().catch(() => {})
+    }
+    if (!pendingComments.value.length) {
+      fetchPendingComments(true).catch(() => {})
+    }
+  }
+})
 const showActionsOnPage = computed(() => currentPage.value === 'profile' || currentPage.value === 'dashboard')
 const totalViews = computed(() =>
   articles.value.reduce((sum, item) => sum + (item.viewCount || 0), 0)
@@ -1209,7 +1239,7 @@ onMounted(async () => {
     showAppToast(`🚫 ${friendlyMessage}`, 'error')
   })
 
-  await checkGateStatus()
+  const gatePromise = checkGateStatus()
 
   // 优先识别专属预览链接参数 (?preview=xxx)，先换取真实后端 JWT 再初始化后续数据请求
   const urlObj = new URL(window.location.href)
@@ -1222,13 +1252,18 @@ onMounted(async () => {
     initFromLocalStorage()
   }
 
-  fetchUserProfile(true)
-  await fetchCategories()
-  fetchTags()
-  await refreshArticleData()
-  try {
-    fetchPendingComments(true)
-  } catch { /* 未登录时后端 401，由拦截器处理 */ }
+  await Promise.all([
+    gatePromise,
+    fetchUserProfile(true),
+    fetchCategories(),
+    fetchTags(),
+    refreshArticleData(),
+  ])
+  if (canAccessDashboard.value && isAdminConsolePage.value) {
+    try {
+      fetchPendingComments(true)
+    } catch { /* 未登录时后端 401，由拦截器处理 */ }
+  }
   refreshPublishDraftState()
 
   if (currentPage.value === 'publish') {
