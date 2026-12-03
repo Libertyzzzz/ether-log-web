@@ -9,9 +9,11 @@ import {
   Database,
   Download,
   Globe2,
+  Layers,
   Play,
   Save,
   Settings2,
+  ShieldCheck,
   TrendingDown,
   TrendingUp,
 } from 'lucide-vue-next'
@@ -35,6 +37,7 @@ import {
 } from '../api'
 import { toast } from '../utils/toast'
 import MarketIndexGrid from './quant/MarketIndexGrid.vue'
+import PortfolioStrategyPanel from './quant/PortfolioStrategyPanel.vue'
 import SWCSDashboard from './swcs/SWCSDashboard.vue'
 
 const props = defineProps<{
@@ -60,8 +63,9 @@ const twoYearsAgo = new Date(today.getTime() - 730 * 24 * 3600 * 1000)
 const defaultStrategies: QuantStrategy[] = [
   { id: 1, name: '均线交叉', type: 'ma-cross', description: '使用短周期均线 (MA10) 上穿/下穿长周期均线 (MA30) 捕捉指数趋势切换。' },
   { id: 2, name: '动量突破', type: 'momentum', description: '当指数突破前 20 期高点时顺势跟踪，跌破前 20 期低点时止损离场。' },
-  { id: 3, name: 'RSI 反转', type: 'rsi', description: '基于 RSI(14) 超卖超买区间识别情绪极端点，捕捉指数均值回归机会。' },
+  { id: 3, name: 'RSI 反转', type: 'rsi', description: '基于 RSI(14) 上穿 32 右侧企稳确认买入，下穿 68 止盈离场。' },
   { id: 4, name: '自定义模型', type: 'custom', description: '结合 MA12 趋势过滤与 RSI 动量阈值的多因子自适应组合策略。' },
+  { id: 5, name: '情绪逆向定投', type: 'sentiment-dca', description: '结合 CNN 贪婪指数(F&G)与 VIX 恐慌指数动态定投：极度恐惧 2× 加码，极度贪婪分批止盈。' },
 ]
 
 const strategies = ref<QuantStrategy[]>(defaultStrategies)
@@ -73,9 +77,13 @@ const form = reactive<BacktestRequest>({
   timeframe: '1D',
   strategyType: 'ma-cross',
   initialCapital: 100000,
-  positionRatio: 50,
-  takeProfit: 15,
+  positionRatio: 95,
+  takeProfit: 0,
   stopLoss: 8,
+  trailingStop: 10,
+  feeRate: 0.05,
+  executionMode: 'next_open',
+  dcaIntervalDays: 10,
   startDate: formatLocalDate(twoYearsAgo),
   endDate: formatLocalDate(today),
 })
@@ -99,10 +107,30 @@ const tradeRecords = ref<TradeRecord[]>([])
 const backtestError = ref<string | null>(null)
 
 const chartMode = ref<ChartMode>('kline')
-const isSWCSActive = ref(false)
+const activeMode = ref<'single' | 'portfolio' | 'swcs'>('single')
+const portfolioSyncTrigger = ref(0)
 const isRunning = ref(false)
 const chartRef = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
+
+const workspaceTabs: Array<{ key: 'single' | 'portfolio' | 'swcs'; label: string; icon: any }> = [
+  { key: 'single', label: '行情与单标回测', icon: CandlestickChart },
+  { key: 'portfolio', label: '全球组合策略', icon: Layers },
+  { key: 'swcs', label: 'SWCS 安睡系统', icon: ShieldCheck },
+]
+
+const datePresets: Array<{ label: string; months: number }> = [
+  { label: '近6月', months: 6 },
+  { label: '近1年', months: 12 },
+  { label: '近2年', months: 24 },
+  { label: '近3年', months: 36 },
+]
+
+const chartModeTabs: Array<{ key: ChartMode; label: string }> = [
+  { key: 'kline', label: '指数 K 线' },
+  { key: 'equity', label: '策略 vs 基准' },
+  { key: 'drawdown', label: '回撤曲线' },
+]
 
 const isLocked = computed(() => !props.isLoggedIn)
 const activeStrategy = computed(() => strategies.value.find(item => item.type === form.strategyType) || strategies.value[0])
@@ -632,12 +660,40 @@ function handleResize() {
 }
 
 function selectStrategy(type: QuantStrategy['type']) {
-  isSWCSActive.value = false
+  activeMode.value = 'single'
   form.strategyType = type
 }
 
-function selectSWCS() {
-  isSWCSActive.value = true
+function selectWorkspace(mode: 'single' | 'portfolio' | 'swcs') {
+  activeMode.value = mode
+}
+
+function handleOpenPortfolioFromSWCS() {
+  portfolioSyncTrigger.value += 1
+  activeMode.value = 'portfolio'
+}
+
+function applyDatePreset(months: number) {
+  const now = new Date()
+  const start = new Date(now.getTime() - months * 30.4 * 24 * 3600 * 1000)
+  form.startDate = formatLocalDate(start)
+  form.endDate = formatLocalDate(now)
+}
+
+function onWorkspaceKeydown(event: KeyboardEvent, idx: number) {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+  event.preventDefault()
+  const dir = event.key === 'ArrowRight' ? 1 : -1
+  const next = (idx + dir + workspaceTabs.length) % workspaceTabs.length
+  selectWorkspace(workspaceTabs[next].key)
+}
+
+function onStrategyKeydown(event: KeyboardEvent, idx: number) {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' || !strategies.value.length) return
+  event.preventDefault()
+  const dir = event.key === 'ArrowRight' ? 1 : -1
+  const next = (idx + dir + strategies.value.length) % strategies.value.length
+  selectStrategy(strategies.value[next].type)
 }
 
 watch(chartMode, () => nextTick(renderChart))
@@ -649,8 +705,8 @@ watch(
   },
 )
 
-watch(isSWCSActive, async (active) => {
-  if (!active) {
+watch(activeMode, async (mode) => {
+  if (mode === 'single') {
     chart?.dispose()
     chart = null
     await nextTick()
@@ -733,60 +789,66 @@ onUnmounted(() => {
         <div class="quant-hero-aside">
           <div class="quant-aside-item">
             <span class="aside-label">MODEL</span>
-            <strong>{{ isSWCSActive ? 'SWCS 安睡系统' : activeStrategy.name }}</strong>
+            <strong>{{ activeMode === 'swcs' ? 'SWCS 安睡系统' : activeMode === 'portfolio' ? '全球组合配置' : activeStrategy.name }}</strong>
           </div>
           <div class="quant-aside-divider"></div>
           <div class="quant-aside-item">
-            <span class="aside-label">{{ isSWCSActive ? 'MARKET' : 'TARGET' }}</span>
+            <span class="aside-label">{{ activeMode === 'single' ? 'TARGET' : 'UNIVERSE' }}</span>
             <strong>
-              {{ isSWCSActive ? 'A股 / 港股' : (activeIndexMeta?.name || form.symbol) }}<em v-if="!isSWCSActive" class="aside-tf">{{ form.timeframe }}</em>
+              {{ activeMode === 'swcs' ? '股 / 债 / 金 / 现' : activeMode === 'portfolio' ? '跨市场轮动 · 全天候' : (activeIndexMeta?.name || form.symbol) }}<em v-if="activeMode === 'single'" class="aside-tf">{{ form.timeframe }}</em>
             </strong>
           </div>
         </div>
       </header>
 
-      <div class="quant-overview">
-        <article v-for="card in overviewCards" :key="card.label" class="quant-metric" :class="`tone-${card.tone}`">
-          <div class="quant-metric-head">
-            <span>{{ card.label }}</span>
-            <component :is="card.icon" :size="16" />
-          </div>
-          <strong>{{ card.value }}<small v-if="card.suffix">{{ card.suffix }}</small></strong>
-        </article>
-      </div>
-
-      <div class="strategy-selector">
-        <div class="strategy-tabs" role="tablist" aria-label="策略模型切换">
+      <!-- 一级工作区切换 -->
+      <nav class="workspace-nav" aria-label="量化功能工作区">
+        <div class="workspace-tabs" role="tablist" aria-label="量化模块切换">
           <button
-            v-for="strategy in strategies"
-            :key="strategy.type"
+            v-for="(tab, idx) in workspaceTabs"
+            :key="tab.key"
             type="button"
             role="tab"
-            :aria-selected="!isSWCSActive && form.strategyType === strategy.type"
-            class="strategy-tab-btn"
-            :class="{ active: !isSWCSActive && form.strategyType === strategy.type }"
-            @click="selectStrategy(strategy.type)"
+            :aria-selected="activeMode === tab.key"
+            :tabindex="activeMode === tab.key ? 0 : -1"
+            class="workspace-tab-btn"
+            @click="selectWorkspace(tab.key)"
+            @keydown="onWorkspaceKeydown($event, idx)"
           >
-            {{ strategy.name }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="isSWCSActive"
-            class="strategy-tab-btn swcs-tab"
-            :class="{ active: isSWCSActive }"
-            @click="selectSWCS"
-          >
-            🛡️ SWCS 安睡系统
+            <component :is="tab.icon" :size="16" />
+            <span>{{ tab.label }}</span>
           </button>
         </div>
+      </nav>
+
+      <div v-if="activeMode === 'swcs'" class="swcs-stage">
+        <SWCSDashboard
+          :isLoggedIn="isLoggedIn"
+          @openLogin="$emit('openLogin')"
+          @openBacktest="handleOpenPortfolioFromSWCS"
+        />
       </div>
 
-      <div v-if="isSWCSActive" class="swcs-stage">
-        <SWCSDashboard :isLoggedIn="isLoggedIn" @openLogin="$emit('openLogin')" />
+      <div v-else-if="activeMode === 'portfolio'" class="portfolio-stage">
+        <PortfolioStrategyPanel
+          :is-logged-in="isLoggedIn"
+          :catalog="catalog"
+          :sync-trigger="portfolioSyncTrigger"
+          @open-login="$emit('openLogin')"
+        />
       </div>
 
       <template v-else>
+        <div class="quant-overview">
+          <article v-for="card in overviewCards" :key="card.label" class="quant-metric" :class="`tone-${card.tone}`">
+            <div class="quant-metric-head">
+              <span>{{ card.label }}</span>
+              <component :is="card.icon" :size="16" />
+            </div>
+            <strong>{{ card.value }}<small v-if="card.suffix">{{ card.suffix }}</small></strong>
+          </article>
+        </div>
+
         <MarketIndexGrid
           :selected-symbol="form.symbol"
           :overview="marketOverview"
@@ -797,6 +859,26 @@ onUnmounted(() => {
           @change-range="handleRangeChange"
           @refresh="loadMarketsOverview(overviewRange, true)"
         />
+
+        <!-- 二级单标策略选项卡 -->
+        <div class="strategy-selector">
+          <div class="strategy-tabs" role="tablist" aria-label="单标策略切换">
+            <button
+              v-for="(strategy, idx) in strategies"
+              :key="strategy.type"
+              type="button"
+              role="tab"
+              :aria-selected="form.strategyType === strategy.type"
+              :tabindex="form.strategyType === strategy.type ? 0 : -1"
+              class="strategy-tab-btn"
+              :class="{ active: form.strategyType === strategy.type }"
+              @click="selectStrategy(strategy.type)"
+              @keydown="onStrategyKeydown($event, idx)"
+            >
+              {{ strategy.name }}
+            </button>
+          </div>
+        </div>
 
         <div class="quant-workbench">
           <aside class="quant-panel config-panel">
@@ -840,22 +922,68 @@ onUnmounted(() => {
                 <span>仓位比例 %</span>
                 <input v-model.number="form.positionRatio" type="number" min="1" max="100" :disabled="isLocked" />
               </label>
+
+              <template v-if="form.strategyType !== 'sentiment-dca'">
+                <label>
+                  <span>止盈 %(0不封顶)</span>
+                  <input v-model.number="form.takeProfit" type="number" min="0" :disabled="isLocked" />
+                </label>
+                <label>
+                  <span>固定止损 %</span>
+                  <input v-model.number="form.stopLoss" type="number" min="0" :disabled="isLocked" />
+                </label>
+                <label>
+                  <span>移动止损 %</span>
+                  <input v-model.number="form.trailingStop" type="number" min="0" max="90" :disabled="isLocked" />
+                </label>
+              </template>
+              <template v-else>
+                <label>
+                  <span>定投间隔(交易日)</span>
+                  <input v-model.number="form.dcaIntervalDays" type="number" min="1" max="90" :disabled="isLocked" />
+                </label>
+                <div class="dca-rule-hint">
+                  FNG&lt;25 或 VIX&gt;25 → 2×加码 · FNG&gt;75 → 止盈25%
+                </div>
+              </template>
+
               <label>
-                <span>止盈 %</span>
-                <input v-model.number="form.takeProfit" type="number" min="0" :disabled="isLocked" />
+                <span>单边费率 %</span>
+                <input v-model.number="form.feeRate" type="number" min="0" max="2" step="0.01" :disabled="isLocked" />
               </label>
               <label>
-                <span>止损 %</span>
-                <input v-model.number="form.stopLoss" type="number" min="0" :disabled="isLocked" />
+                <span>成交方式</span>
+                <select v-model="form.executionMode" :disabled="isLocked">
+                  <option value="next_open">T+1 开盘</option>
+                  <option value="close">当日收盘</option>
+                </select>
               </label>
-              <label>
-                <span>开始日期</span>
-                <input v-model="form.startDate" type="date" />
-              </label>
-              <label>
-                <span>结束日期</span>
-                <input v-model="form.endDate" type="date" />
-              </label>
+            </div>
+
+            <div class="date-section">
+              <div class="date-presets-row">
+                <span>回测区间</span>
+                <div class="date-preset-pills">
+                  <button
+                    v-for="p in datePresets"
+                    :key="p.label"
+                    type="button"
+                    @click="applyDatePreset(p.months)"
+                  >
+                    {{ p.label }}
+                  </button>
+                </div>
+              </div>
+              <div class="config-grid">
+                <label>
+                  <span>开始日期</span>
+                  <input v-model="form.startDate" type="date" />
+                </label>
+                <label>
+                  <span>结束日期</span>
+                  <input v-model="form.endDate" type="date" />
+                </label>
+              </div>
             </div>
 
             <div class="config-actions">
@@ -921,6 +1049,13 @@ onUnmounted(() => {
                 </div>
               </div>
 
+              <div v-if="summary" class="summary-meta-line">
+                <span v-if="summary.strategyNote">{{ summary.strategyNote }}</span>
+                <span>
+                  卡玛比率 {{ summary.calmar ?? '—' }} · 累计费用 ¥{{ (summary.totalFees ?? 0).toFixed(0) }}
+                </span>
+              </div>
+
               <div v-else class="summary-placeholder">
                 选择左侧标的、日期与策略参数后点击「运行回测」，系统将使用真实公开指数数据计算收益对比与交易明细。
               </div>
@@ -933,10 +1068,18 @@ onUnmounted(() => {
                   <h2>{{ chartMode === 'kline' ? `${activeIndexMeta?.name || form.symbol} 历史 K 线` : chartMode === 'equity' ? '策略净值 vs 买入持有' : '策略回撤曲线' }}</h2>
                   <span v-if="chartMode === 'kline' && klineData?.source" class="source-pill">{{ klineData.source }}</span>
                 </div>
-                <div class="chart-tabs">
-                  <button type="button" :class="{ active: chartMode === 'kline' }" @click="chartMode = 'kline'">指数 K 线</button>
-                  <button type="button" :class="{ active: chartMode === 'equity' }" @click="chartMode = 'equity'">策略 vs 基准</button>
-                  <button type="button" :class="{ active: chartMode === 'drawdown' }" @click="chartMode = 'drawdown'">回撤曲线</button>
+                <div class="chart-tabs" role="tablist" aria-label="图表视图切换">
+                  <button
+                    v-for="ct in chartModeTabs"
+                    :key="ct.key"
+                    type="button"
+                    role="tab"
+                    :aria-selected="chartMode === ct.key"
+                    :class="{ active: chartMode === ct.key }"
+                    @click="chartMode = ct.key"
+                  >
+                    {{ ct.label }}
+                  </button>
                 </div>
               </div>
 
@@ -968,19 +1111,39 @@ onUnmounted(() => {
               {{ isLocked ? '登录导出' : '导出结果' }}
             </button>
           </div>
-          <div v-if="tradeRecords.length" class="trade-table">
-            <div class="trade-row trade-head">
-              <span>时间</span><span>方向</span><span>标的</span><span>价格</span><span>数量</span><span>收益</span><span>备注</span>
-            </div>
-            <div v-for="trade in tradeRecords" :key="trade.id" class="trade-row">
-              <span>{{ trade.time }}</span>
-              <span :class="trade.side === 'BUY' ? 'side-buy' : 'side-sell'">{{ trade.side }}</span>
-              <span>{{ trade.symbol }}</span>
-              <span>{{ formatMoney(trade.price) }}</span>
-              <span>{{ trade.quantity }}</span>
-              <span :class="{ positive: trade.pnl > 0, negative: trade.pnl < 0 }">{{ formatPnl(trade.pnl) }}</span>
-              <span>{{ trade.note }}</span>
-            </div>
+          <div
+            v-if="tradeRecords.length"
+            tabindex="0"
+            role="region"
+            aria-label="回测交易记录"
+            class="table-wrapper"
+          >
+            <table class="responsive-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>方向</th>
+                  <th>标的</th>
+                  <th>价格</th>
+                  <th>数量</th>
+                  <th>收益</th>
+                  <th>备注</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="trade in tradeRecords" :key="trade.id">
+                  <th scope="row" data-label="时间">{{ trade.time }}</th>
+                  <td data-label="方向">
+                    <span :class="trade.side === 'BUY' ? 'side-buy' : 'side-sell'">{{ trade.side }}</span>
+                  </td>
+                  <td data-label="标的">{{ trade.symbol }}</td>
+                  <td data-label="价格">{{ formatMoney(trade.price) }}</td>
+                  <td data-label="数量">{{ trade.quantity }}</td>
+                  <td data-label="收益" :class="{ positive: trade.pnl > 0, negative: trade.pnl < 0 }">{{ formatPnl(trade.pnl) }}</td>
+                  <td data-label="备注">{{ trade.note }}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
           <div v-else class="trades-empty">
             暂无真实回测成交记录，运行回测后将在此展示逐笔买卖流水。
@@ -995,8 +1158,8 @@ onUnmounted(() => {
 .quant-page {
   min-height: 100dvh;
   padding: 5.75rem 0 4rem;
-  background: #ffffff;
-  color: #111111;
+  background: #f8fafc;
+  color: #0f172a;
 }
 
 .quant-inner {
@@ -1006,7 +1169,7 @@ onUnmounted(() => {
   padding: 0 1.25rem;
   box-sizing: border-box;
   display: grid;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 /* ── Institutional Minimal Dark Hero ── */
@@ -1245,55 +1408,121 @@ onUnmounted(() => {
   color: #dc2626 !important;
 }
 
-/* ── Strategy Tabs ── */
+/* ── Primary Workspace Bar & Secondary Strategy Tabs ── */
+.workspace-nav {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+.workspace-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0.35rem;
+}
+
+.workspace-tabs::-webkit-scrollbar,
+.strategy-tabs::-webkit-scrollbar,
+.chart-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.workspace-tab-btn {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.68rem 1.05rem;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.86rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.workspace-tab-btn:hover {
+  color: #0f172a;
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.workspace-tab-btn[aria-selected="true"] {
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.workspace-tab-btn[aria-selected="true"]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2.5px solid #0f172a;
+}
+
 .strategy-selector {
   margin-bottom: -0.25rem;
 }
 
 .strategy-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0.5rem;
+  padding-block: 0.1rem;
 }
 
 .strategy-tab-btn,
 .chart-tabs button {
-  min-height: 2.35rem;
-  padding: 0.45rem 1.15rem;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  flex: none;
+  min-height: 2.25rem;
+  padding: 0.4rem 1.05rem;
+  border: 1px solid rgba(15, 23, 42, 0.1);
   border-radius: 999px;
   background: #ffffff;
-  color: rgba(0, 0, 0, 0.65);
+  color: #475569;
   cursor: pointer;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 650;
   white-space: nowrap;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .strategy-tab-btn:hover,
 .chart-tabs button:hover {
-  border-color: #111111;
-  color: #111111;
+  border-color: #0f172a;
+  color: #0f172a;
 }
 
 .strategy-tab-btn.active,
-.chart-tabs button.active {
-  background: #111111;
+.chart-tabs button[aria-selected="true"] {
+  background: #0f172a;
   color: #ffffff;
-  border-color: #111111;
+  border-color: #0f172a;
 }
 
-.strategy-tab-btn.swcs-tab {
-  border-color: rgba(0, 0, 0, 0.14);
-  background: #fafaf9;
-  color: #111111;
+.dca-rule-hint {
+  grid-column: 1 / -1;
+  padding: 0.48rem 0.7rem;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 650;
 }
 
-.strategy-tab-btn.swcs-tab.active {
-  background: #FDF800;
-  border-color: #FDF800;
-  color: #111111;
+.summary-meta-line {
+  margin-top: 0.7rem;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.73rem;
+  color: #64748b;
 }
 
 /* ── Workbench Layout ── */
@@ -1308,8 +1537,53 @@ onUnmounted(() => {
   min-width: 0;
   border-radius: 16px;
   background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   transition: border-color 0.2s ease;
+}
+
+.config-panel {
+  position: sticky;
+  top: 5.25rem;
+}
+
+.date-section {
+  margin-top: 0.85rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.date-presets-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.date-presets-row > span {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.date-preset-pills {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.date-preset-pills button {
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.date-preset-pills button:hover {
+  border-color: #0f172a;
+  color: #0f172a;
 }
 
 .config-panel,
@@ -1619,35 +1893,61 @@ onUnmounted(() => {
   margin-bottom: 0.9rem;
 }
 
-.trade-table {
-  overflow-x: auto;
+/* Semantic Responsive Table */
+.table-wrapper {
+  container-type: inline-size;
+  max-block-size: min(440px, 65vh);
+  overflow: auto;
   scrollbar-gutter: stable;
+  overscroll-behavior: contain;
 }
 
-.trade-row {
-  min-width: 44rem;
-  display: grid;
-  grid-template-columns: 1fr 0.65fr 1fr 0.8fr 0.7fr 0.8fr 1.25fr;
-  gap: 0.8rem;
-  align-items: center;
-  padding: 0.82rem 0.4rem;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
-  color: rgba(0, 0, 0, 0.72);
-  font-size: 0.82rem;
-  font-weight: 600;
+.responsive-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.81rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.trade-head {
-  border-top: 0;
-  color: rgba(0, 0, 0, 0.45);
-  font-size: 0.74rem;
+.responsive-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: #ffffff;
+}
+
+.responsive-table th,
+.responsive-table td {
+  text-align: left;
+  padding: 0.74rem 0.65rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  color: #334155;
+  white-space: nowrap;
+}
+
+.responsive-table thead th {
+  color: #64748b;
+  font-size: 0.73rem;
   font-weight: 700;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+.responsive-table tbody th {
+  font-weight: 650;
+  color: #0f172a;
+}
+
+.responsive-table td:last-child {
+  white-space: normal;
+  min-width: 10rem;
 }
 
 .side-buy,
 .side-sell {
+  display: inline-block;
   width: max-content;
-  padding: 0.22rem 0.6rem;
+  padding: 0.18rem 0.55rem;
   border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 750;
@@ -1663,8 +1963,68 @@ onUnmounted(() => {
   color: #16a34a;
 }
 
+.workspace-tab-btn:focus-visible,
+.strategy-tab-btn:focus-visible,
+.chart-tabs button:focus-visible,
+.run-btn:focus-visible,
+.soft-btn:focus-visible,
+.export-btn:focus-visible,
+.table-wrapper:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@container (inline-size < 600px) {
+  .responsive-table,
+  .responsive-table thead,
+  .responsive-table tbody,
+  .responsive-table tr,
+  .responsive-table th,
+  .responsive-table td {
+    display: block;
+  }
+
+  .responsive-table thead {
+    display: none;
+  }
+
+  .responsive-table tr {
+    margin-block-end: 0.75rem;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 10px;
+    padding: 0.45rem 0.75rem;
+    background: #f8fafc;
+  }
+
+  .responsive-table tbody th,
+  .responsive-table td {
+    border-bottom: 1px dashed rgba(15, 23, 42, 0.06);
+    padding: 0.36rem 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: normal;
+  }
+
+  .responsive-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .responsive-table tbody th::before,
+  .responsive-table td::before {
+    content: attr(data-label);
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 650;
+  }
+}
+
 /* ── Responsive ── */
 @media (max-width: 900px) {
+  .config-panel {
+    position: static;
+  }
   .quant-hero {
     flex-direction: column;
     align-items: flex-start;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { AlertTriangle, Globe2, RefreshCw } from 'lucide-vue-next'
+import { AlertTriangle, ChevronDown, ChevronUp, Globe2, RefreshCw } from 'lucide-vue-next'
 import type {
   IndexCardSnapshot,
   MarketCode,
@@ -24,18 +24,34 @@ const emit = defineEmits<{
 
 type MarketFilter = 'ALL' | MarketCode
 const marketFilter = ref<MarketFilter>('ALL')
+const isCollapsed = ref(false)
+
+const filterTabs: Array<{ key: MarketFilter; label: string }> = [
+  { key: 'ALL', label: '全部' },
+  { key: 'CN', label: 'A股' },
+  { key: 'HK', label: '恒生科技' },
+  { key: 'US', label: '美股' },
+  { key: 'GOLD', label: '黄金' },
+  { key: 'MACRO', label: '债与情绪' },
+]
+
+const rangeTabs: Array<{ key: OverviewRange; label: string }> = [
+  { key: '1d', label: '分时' },
+  { key: '1m', label: '近1月' },
+  { key: '1y', label: '近1年' },
+]
 
 const SVG_W = 260
-const SVG_H = 112
+const SVG_H = 108
 const PAD_TOP = 6
 const PAD_BOTTOM = 6
 
 const marketLabels: Record<MarketCode, string> = {
   CN: 'A股',
-  HK: '恒生科技',
+  HK: '港科',
   US: '美股',
   GOLD: '黄金',
-  MACRO: '债/情绪',
+  MACRO: '宏观',
 }
 
 const filteredIndices = computed<IndexCardSnapshot[]>(() => {
@@ -68,6 +84,13 @@ function getToneClass(change?: number | null): string {
   return change > 0 ? 'tone-up' : 'tone-down'
 }
 
+function getStrokeColor(item: IndexCardSnapshot): string {
+  if (item.change === null || item.change === undefined || item.change === 0) {
+    return '#2563eb'
+  }
+  return item.change > 0 ? '#dc2626' : '#16a34a'
+}
+
 function getArrow(change?: number | null): string {
   if (change === null || change === undefined || change === 0) return ''
   return change > 0 ? '▲' : '▼'
@@ -88,6 +111,7 @@ interface ChartGeometry {
   avgPoints: string
   areaPoints: string
   gradId: string
+  strokeColor: string
 }
 
 function buildChartGeometry(item: IndexCardSnapshot): ChartGeometry | null {
@@ -156,6 +180,7 @@ function buildChartGeometry(item: IndexCardSnapshot): ChartGeometry | null {
     avgPoints: avgCoords.join(' '),
     areaPoints: areaCoords.join(' '),
     gradId: `spark-grad-${item.symbol}`,
+    strokeColor: getStrokeColor(item),
   }
 }
 
@@ -166,38 +191,35 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
   }
   return map
 })
+
+function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+  event.preventDefault()
+  const dir = event.key === 'ArrowRight' ? 1 : -1
+  const nextIdx = (currentIdx + dir + rangeTabs.length) % rangeTabs.length
+  emit('changeRange', rangeTabs[nextIdx].key)
+}
 </script>
 
 <template>
-  <section class="market-grid-section" aria-label="核心市场指数看板">
+  <section class="market-grid-section" aria-label="全球行情看板">
     <div class="market-grid-header">
-      <div class="market-title-group">
-        <div class="market-title-row">
-          <Globe2 :size="17" />
-          <h2>核心资产与情绪实时看板</h2>
-          <span v-if="overview?.updatedAt" class="updated-badge">
-            更新于 {{ overview.updatedAt }}
-          </span>
-        </div>
-        <p class="market-subtitle">
-          覆盖 A 股、恒生科技、美股（纳指 / 纳指100 / 标普500）、美债 10Y、上海/伦敦黄金及恐慌贪婪指数，点击任意卡片切换下方 K 线与回测标的。
-        </p>
+      <div class="market-title-row">
+        <Globe2 :size="17" class="title-icon" />
+        <h2>全球行情看板</h2>
+        <span v-if="overview?.updatedAt" class="updated-badge">
+          {{ overview.updatedAt }}
+        </span>
       </div>
 
       <div class="market-controls">
         <div class="filter-pills" role="group" aria-label="市场筛选">
           <button
-            v-for="tab in ([
-              { key: 'ALL', label: '全部' },
-              { key: 'CN', label: 'A股' },
-              { key: 'HK', label: '恒生科技' },
-              { key: 'US', label: '美股' },
-              { key: 'GOLD', label: '黄金' },
-              { key: 'MACRO', label: '美债与情绪' },
-            ] as const)"
+            v-for="tab in filterTabs"
             :key="tab.key"
             type="button"
             class="pill-btn"
+            :aria-pressed="marketFilter === tab.key"
             :class="{ active: marketFilter === tab.key }"
             @click="marketFilter = tab.key"
           >
@@ -205,35 +227,47 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
           </button>
         </div>
 
-        <div class="range-pills" role="tablist" aria-label="迷你图周期">
+        <div class="range-pills" role="tablist" aria-label="行情视图周期">
           <button
-            v-for="r in ([
-              { key: '1d', label: '分时' },
-              { key: '1m', label: '近1月' },
-              { key: '1y', label: '近1年' },
-            ] as const)"
+            v-for="(r, idx) in rangeTabs"
             :key="r.key"
             type="button"
             role="tab"
             :aria-selected="range === r.key"
+            :tabindex="range === r.key ? 0 : -1"
             class="pill-btn"
             :class="{ active: range === r.key }"
             @click="emit('changeRange', r.key)"
+            @keydown="onRangeKeydown($event, idx)"
           >
             {{ r.label }}
           </button>
         </div>
 
-        <button
-          type="button"
-          class="refresh-btn"
-          :disabled="loading"
-          title="刷新公开行情"
-          @click="emit('refresh')"
-        >
-          <RefreshCw :size="14" :class="{ spinning: loading }" />
-          <span>刷新</span>
-        </button>
+        <div class="action-cluster">
+          <button
+            type="button"
+            class="icon-pill-btn"
+            :disabled="loading"
+            title="刷新公开行情"
+            aria-label="刷新公开行情"
+            @click="emit('refresh')"
+          >
+            <RefreshCw :size="14" :class="{ spinning: loading }" />
+            <span>刷新</span>
+          </button>
+
+          <button
+            type="button"
+            class="icon-pill-btn"
+            :aria-expanded="!isCollapsed"
+            @click="isCollapsed = !isCollapsed"
+          >
+            <ChevronDown v-if="isCollapsed" :size="14" />
+            <ChevronUp v-else :size="14" />
+            <span>{{ isCollapsed ? '展开' : '收起' }}</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -245,245 +279,292 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
     <div v-else-if="unavailableList.length" class="market-alert" role="status">
       <AlertTriangle :size="16" />
       <span>
-        以下标的当前无可用公开数据：
+        部分标的暂不可用：
         <strong>{{ unavailableList.map(i => `${i.name}(${i.symbol})`).join('、') }}</strong>
-        — {{ unavailableList[0]?.error || '请稍后刷新重试' }}
       </span>
     </div>
 
-    <div v-if="loading && !overview" class="cards-grid">
-      <div v-for="n in 12" :key="n" class="index-card skeleton-card">
-        <div class="sk-line sk-title"></div>
-        <div class="sk-box"></div>
-        <div class="sk-line sk-foot"></div>
-      </div>
-    </div>
-
-    <div v-else class="cards-grid">
+    <!-- 收起模式：紧凑单行实时行情条 -->
+    <div v-if="isCollapsed" class="ticker-strip" role="list" aria-label="快捷标的切换">
       <button
         v-for="item in filteredIndices"
         :key="item.symbol"
         type="button"
-        class="index-card"
+        class="ticker-chip"
         :class="{ active: item.symbol === selectedSymbol, unavailable: !item.available }"
         @click="emit('select', item.symbol)"
       >
-        <div class="card-head">
-          <div class="card-name-wrap">
-            <strong class="card-name">{{ item.name }}</strong>
-            <span class="market-tag">{{ marketLabels[item.market] }}</span>
-            <span v-if="item.statusLabel" class="status-tag">{{ item.statusLabel }}</span>
-          </div>
-          <div v-if="item.available" class="card-quote" :class="getToneClass(item.change)">
-            <span class="quote-price">{{ formatPriceWithUnit(item) }}</span>
-            <span class="quote-delta">
-              {{ getArrow(item.change) }}{{ formatSigned(item.change) }}
-              ({{ formatSigned(item.changePct, '%') }})
-            </span>
-          </div>
-          <div v-else class="card-quote tone-flat">
-            <span class="quote-unavailable">暂无数据</span>
-          </div>
-        </div>
-
-        <div v-if="item.available" class="spark-stage">
-          <template v-if="chartGeometryMap[item.symbol]">
-            <svg
-              class="spark-svg"
-              :viewBox="`0 0 ${SVG_W} ${SVG_H}`"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient :id="chartGeometryMap[item.symbol]!.gradId" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#2563eb" stop-opacity="0.18" />
-                  <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01" />
-                </linearGradient>
-              </defs>
-              <line
-                x1="0"
-                :y1="chartGeometryMap[item.symbol]!.prevY"
-                :x2="SVG_W"
-                :y2="chartGeometryMap[item.symbol]!.prevY"
-                stroke="#cbd5e1"
-                stroke-width="1"
-                stroke-dasharray="3 3"
-                vector-effect="non-scaling-stroke"
-              />
-              <line
-                :x1="SVG_W / 2"
-                y1="0"
-                :x2="SVG_W / 2"
-                :y2="SVG_H"
-                stroke="#e2e8f0"
-                stroke-width="1"
-                stroke-dasharray="3 3"
-                vector-effect="non-scaling-stroke"
-              />
-              <polygon
-                :points="chartGeometryMap[item.symbol]!.areaPoints"
-                :fill="`url(#${chartGeometryMap[item.symbol]!.gradId})`"
-              />
-              <polyline
-                v-if="chartGeometryMap[item.symbol]!.avgPoints"
-                :points="chartGeometryMap[item.symbol]!.avgPoints"
-                fill="none"
-                stroke="#eab308"
-                stroke-width="1.2"
-                vector-effect="non-scaling-stroke"
-              />
-              <polyline
-                :points="chartGeometryMap[item.symbol]!.pricePoints"
-                fill="none"
-                stroke="#2563eb"
-                stroke-width="1.5"
-                vector-effect="non-scaling-stroke"
-              />
-            </svg>
-
-            <div class="axis-y-labels" aria-hidden="true">
-              <span class="y-top">{{ formatNum(chartGeometryMap[item.symbol]!.maxY) }}</span>
-              <span class="y-mid">{{ formatNum(chartGeometryMap[item.symbol]!.midLabel) }}</span>
-              <span class="y-bot">{{ formatNum(chartGeometryMap[item.symbol]!.minY) }}</span>
-            </div>
-          </template>
-        </div>
-
-        <div v-else class="spark-empty">
-          <AlertTriangle :size="18" />
-          <span>{{ item.error || '公开接口暂无可用数据' }}</span>
-        </div>
-
-        <div v-if="item.available" class="axis-x-labels">
-          <span v-for="(lbl, idx) in item.sessionLabels" :key="idx">{{ lbl }}</span>
-        </div>
-
-        <div class="card-foot">
-          <template v-if="item.available">
-            <span>高 {{ formatNum(item.high) }}</span>
-            <span>低 {{ formatNum(item.low) }}</span>
-            <span v-if="item.unit && item.unit !== '%' && item.unit !== '/100'">{{ item.unit }}</span>
-            <span v-else>振幅 {{ item.amplitude?.toFixed(2) ?? '0.00' }}%</span>
-            <span class="foot-source">{{ item.tradeDate?.slice(5) }} · {{ item.source }}</span>
-          </template>
-          <template v-else>
-            <span>{{ item.symbol }} · 数据缺失</span>
-          </template>
-        </div>
+        <span class="tc-name">{{ item.name }}</span>
+        <strong v-if="item.available" class="tc-price">{{ formatPriceWithUnit(item) }}</strong>
+        <span v-if="item.available" class="tc-pct" :class="getToneClass(item.change)">
+          {{ formatSigned(item.changePct, '%') }}
+        </span>
+        <span v-else class="tc-pct tone-flat">缺失</span>
       </button>
     </div>
+
+    <!-- 展开模式：网格卡片 -->
+    <template v-else>
+      <div v-if="loading && !overview" class="cards-grid">
+        <div v-for="n in 8" :key="n" class="index-card skeleton-card">
+          <div class="sk-line sk-title"></div>
+          <div class="sk-box"></div>
+          <div class="sk-line sk-foot"></div>
+        </div>
+      </div>
+
+      <div v-else class="cards-grid">
+        <button
+          v-for="item in filteredIndices"
+          :key="item.symbol"
+          type="button"
+          class="index-card"
+          :class="{ active: item.symbol === selectedSymbol, unavailable: !item.available }"
+          @click="emit('select', item.symbol)"
+        >
+          <div class="card-head">
+            <div class="card-name-wrap">
+              <strong class="card-name">{{ item.name }}</strong>
+              <span class="market-tag">{{ marketLabels[item.market] }}</span>
+              <span v-if="item.statusLabel" class="status-tag">{{ item.statusLabel }}</span>
+            </div>
+            <div v-if="item.available" class="card-quote" :class="getToneClass(item.change)">
+              <span class="quote-price">{{ formatPriceWithUnit(item) }}</span>
+              <span class="quote-delta">
+                {{ getArrow(item.change) }}{{ formatSigned(item.change) }}
+                ({{ formatSigned(item.changePct, '%') }})
+              </span>
+            </div>
+            <div v-else class="card-quote tone-flat">
+              <span class="quote-unavailable">暂无数据</span>
+            </div>
+          </div>
+
+          <div v-if="item.available" class="spark-stage">
+            <template v-if="chartGeometryMap[item.symbol]">
+              <svg
+                class="spark-svg"
+                :viewBox="`0 0 ${SVG_W} ${SVG_H}`"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient :id="chartGeometryMap[item.symbol]!.gradId" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" :stop-color="chartGeometryMap[item.symbol]!.strokeColor" stop-opacity="0.16" />
+                    <stop offset="100%" :stop-color="chartGeometryMap[item.symbol]!.strokeColor" stop-opacity="0.01" />
+                  </linearGradient>
+                </defs>
+                <line
+                  x1="0"
+                  :y1="chartGeometryMap[item.symbol]!.prevY"
+                  :x2="SVG_W"
+                  :y2="chartGeometryMap[item.symbol]!.prevY"
+                  stroke="#cbd5e1"
+                  stroke-width="1"
+                  stroke-dasharray="3 3"
+                  vector-effect="non-scaling-stroke"
+                />
+                <line
+                  :x1="SVG_W / 2"
+                  y1="0"
+                  :x2="SVG_W / 2"
+                  :y2="SVG_H"
+                  stroke="#e2e8f0"
+                  stroke-width="1"
+                  stroke-dasharray="3 3"
+                  vector-effect="non-scaling-stroke"
+                />
+                <polygon
+                  :points="chartGeometryMap[item.symbol]!.areaPoints"
+                  :fill="`url(#${chartGeometryMap[item.symbol]!.gradId})`"
+                />
+                <polyline
+                  v-if="chartGeometryMap[item.symbol]!.avgPoints"
+                  :points="chartGeometryMap[item.symbol]!.avgPoints"
+                  fill="none"
+                  stroke="#eab308"
+                  stroke-width="1.2"
+                  vector-effect="non-scaling-stroke"
+                />
+                <polyline
+                  :points="chartGeometryMap[item.symbol]!.pricePoints"
+                  fill="none"
+                  :stroke="chartGeometryMap[item.symbol]!.strokeColor"
+                  stroke-width="1.65"
+                  vector-effect="non-scaling-stroke"
+                />
+              </svg>
+
+              <div class="axis-y-labels" aria-hidden="true">
+                <span class="y-top">{{ formatNum(chartGeometryMap[item.symbol]!.maxY) }}</span>
+                <span class="y-mid">{{ formatNum(chartGeometryMap[item.symbol]!.midLabel) }}</span>
+                <span class="y-bot">{{ formatNum(chartGeometryMap[item.symbol]!.minY) }}</span>
+              </div>
+            </template>
+          </div>
+
+          <div v-else class="spark-empty">
+            <AlertTriangle :size="18" />
+            <span>{{ item.error || '公开接口暂无可用数据' }}</span>
+          </div>
+
+          <div v-if="item.available" class="axis-x-labels">
+            <span v-for="(lbl, idx) in item.sessionLabels" :key="idx">{{ lbl }}</span>
+          </div>
+
+          <div class="card-foot">
+            <template v-if="item.available">
+              <span>高 {{ formatNum(item.high) }}</span>
+              <span>低 {{ formatNum(item.low) }}</span>
+              <span v-if="item.unit && item.unit !== '%' && item.unit !== '/100'">{{ item.unit }}</span>
+              <span v-else>振幅 {{ item.amplitude?.toFixed(2) ?? '0.00' }}%</span>
+              <span class="foot-source">{{ item.tradeDate?.slice(5) }} · {{ item.source }}</span>
+            </template>
+            <template v-else>
+              <span>{{ item.symbol }} · 数据缺失</span>
+            </template>
+          </div>
+        </button>
+      </div>
+    </template>
   </section>
 </template>
 
 <style scoped>
 .market-grid-section {
+  container: market-grid / inline-size;
   border-radius: 16px;
   background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  padding: 1.25rem;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  padding: 1.15rem 1.25rem;
   display: grid;
-  gap: 1rem;
+  gap: 0.9rem;
 }
 
 .market-grid-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.85rem;
   flex-wrap: wrap;
 }
 
 .market-title-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   flex-wrap: wrap;
+}
+
+.title-icon {
+  color: #0f172a;
 }
 
 .market-title-row h2 {
   margin: 0;
-  font-size: 1.02rem;
+  font-size: 0.98rem;
   font-weight: 750;
-  color: #111111;
+  color: #0f172a;
 }
 
 .updated-badge {
-  padding: 0.16rem 0.55rem;
+  padding: 0.14rem 0.5rem;
   border-radius: 999px;
   background: #f1f5f9;
-  color: #475569;
+  color: #64748b;
   font-size: 0.7rem;
   font-weight: 600;
-}
-
-.market-subtitle {
-  margin: 0.35rem 0 0;
-  font-size: 0.8rem;
-  color: rgba(0, 0, 0, 0.55);
+  font-variant-numeric: tabular-nums;
 }
 
 .market-controls {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
+  min-inline-size: 0;
 }
 
 .filter-pills,
 .range-pills {
   display: inline-flex;
-  padding: 0.2rem;
+  padding: 0.18rem;
   border-radius: 999px;
   background: #f8fafc;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  gap: 0.15rem;
-  flex-wrap: wrap;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  gap: 0.12rem;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filter-pills::-webkit-scrollbar,
+.range-pills::-webkit-scrollbar,
+.ticker-strip::-webkit-scrollbar {
+  display: none;
 }
 
 .pill-btn {
+  flex: none;
   border: 0;
   background: transparent;
   color: #475569;
-  padding: 0.32rem 0.72rem;
+  padding: 0.3rem 0.68rem;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 650;
   cursor: pointer;
+  white-space: nowrap;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
 .pill-btn:hover {
-  color: #111111;
+  color: #0f172a;
 }
 
 .pill-btn.active {
-  background: #111111;
+  background: #0f172a;
   color: #ffffff;
 }
 
-.refresh-btn {
+.action-cluster {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.4rem 0.82rem;
+  gap: 0.4rem;
+}
+
+.icon-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.36rem 0.72rem;
   border-radius: 999px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(15, 23, 42, 0.12);
   background: #ffffff;
-  color: #111111;
-  font-size: 0.76rem;
+  color: #0f172a;
+  font-size: 0.75rem;
   font-weight: 650;
   cursor: pointer;
+  white-space: nowrap;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-.refresh-btn:hover:not(:disabled) {
-  border-color: #111111;
-  background: #fafaf9;
+.icon-pill-btn:hover:not(:disabled) {
+  border-color: #0f172a;
+  background: #f8fafc;
 }
 
-.refresh-btn:disabled {
+.icon-pill-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.pill-btn:focus-visible,
+.icon-pill-btn:focus-visible,
+.ticker-chip:focus-visible,
+.index-card:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .spinning {
@@ -500,13 +581,72 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.72rem 0.95rem;
+  padding: 0.65rem 0.9rem;
   border-radius: 10px;
   background: #fffbeb;
   border: 1px solid #fde68a;
   color: #92400e;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   line-height: 1.45;
+}
+
+.ticker-strip {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem;
+  scrollbar-width: none;
+}
+
+.ticker-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 0.76rem;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ticker-chip:hover {
+  border-color: #0f172a;
+}
+
+.ticker-chip.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.ticker-chip.active .tc-pct.tone-up {
+  color: #fca5a5;
+}
+
+.ticker-chip.active .tc-pct.tone-down {
+  color: #86efac;
+}
+
+.ticker-chip.active .tc-pct.tone-flat {
+  color: #cbd5e1;
+}
+
+.tc-name {
+  font-weight: 700;
+}
+
+.tc-price {
+  font-weight: 700;
+}
+
+.tc-pct {
+  font-weight: 700;
+  font-size: 0.72rem;
 }
 
 .cards-grid {
@@ -520,7 +660,7 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
   padding: 0;
   border-radius: 12px;
   background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.09);
   overflow: hidden;
   cursor: pointer;
   display: flex;
@@ -530,13 +670,13 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
 
 .index-card:hover {
   border-color: #2563eb;
-  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.08);
+  box-shadow: 0 8px 20px -10px rgba(37, 99, 235, 0.25);
   transform: translateY(-1px);
 }
 
 .index-card.active {
-  border-color: #111111;
-  box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.12);
+  border-color: #0f172a;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.14);
 }
 
 .index-card.unavailable {
@@ -545,33 +685,33 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
 }
 
 .card-head {
-  padding: 0.68rem 0.78rem 0.4rem;
+  padding: 0.65rem 0.75rem 0.38rem;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 0.35rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.05);
 }
 
 .card-name-wrap {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.28rem;
   min-width: 0;
   flex-wrap: wrap;
 }
 
 .card-name {
-  font-size: 0.82rem;
+  font-size: 0.81rem;
   font-weight: 750;
-  color: #111111;
+  color: #0f172a;
   white-space: nowrap;
 }
 
 .market-tag {
   font-size: 0.62rem;
   font-weight: 700;
-  padding: 0.08rem 0.34rem;
+  padding: 0.08rem 0.32rem;
   border-radius: 4px;
   background: #f1f5f9;
   color: #475569;
@@ -581,7 +721,7 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
 .status-tag {
   font-size: 0.62rem;
   font-weight: 700;
-  padding: 0.08rem 0.34rem;
+  padding: 0.08rem 0.32rem;
   border-radius: 4px;
   background: #fef3c7;
   color: #92400e;
@@ -629,7 +769,7 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
 
 .spark-stage {
   position: relative;
-  height: 112px;
+  height: 108px;
   background: #ffffff;
 }
 
@@ -646,7 +786,7 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
   flex-direction: column;
   justify-content: space-between;
   pointer-events: none;
-  font-size: 0.64rem;
+  font-size: 0.63rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff;
@@ -667,15 +807,15 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
 .axis-x-labels {
   display: flex;
   justify-content: space-between;
-  padding: 0.2rem 0.6rem 0.32rem;
-  font-size: 0.65rem;
+  padding: 0.18rem 0.6rem 0.3rem;
+  font-size: 0.64rem;
   font-weight: 600;
   color: #64748b;
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  border-top: 1px solid rgba(15, 23, 42, 0.05);
 }
 
 .spark-empty {
-  height: 130px;
+  height: 126px;
   padding: 0.85rem;
   display: flex;
   flex-direction: column;
@@ -690,9 +830,9 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
 
 .card-foot {
   margin-top: auto;
-  padding: 0.38rem 0.65rem;
+  padding: 0.36rem 0.65rem;
   background: #f8fafc;
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  border-top: 1px solid rgba(15, 23, 42, 0.05);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -729,7 +869,7 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
 }
 
 .sk-box {
-  height: 112px;
+  height: 108px;
   width: 100%;
 }
 
@@ -747,15 +887,34 @@ const chartGeometryMap = computed<Record<string, ChartGeometry | null>>(() => {
   }
 }
 
-@media (max-width: 1100px) {
+@container market-grid (inline-size < 960px) {
+  .cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container market-grid (inline-size < 720px) {
   .cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 640px) {
+@container market-grid (inline-size < 460px) {
   .cards-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .index-card,
+  .pill-btn,
+  .icon-pill-btn {
+    transition: none;
+  }
+  .spinning,
+  .sk-line,
+  .sk-box {
+    animation: none;
   }
 }
 </style>

@@ -1266,7 +1266,9 @@ export async function fetchKnowledgeStats(): Promise<KnowledgeStatsVo> {
    量化实验室 (Quant Lab) 接口
    ========================================================================= */
 
-export type StrategyType = 'ma-cross' | 'momentum' | 'rsi' | 'custom'
+export type StrategyType = 'ma-cross' | 'momentum' | 'rsi' | 'sentiment-dca' | 'custom'
+export type ExecutionMode = 'next_open' | 'close'
+export type PortfolioStrategyType = 'momentum-rotation' | 'all-weather' | 'custom-allocation'
 export type MarketCode = 'CN' | 'HK' | 'US' | 'GOLD' | 'MACRO'
 export type OverviewRange = '1d' | '1m' | '1y'
 
@@ -1345,6 +1347,10 @@ export interface BacktestRequest {
   positionRatio: number
   takeProfit: number
   stopLoss: number
+  trailingStop?: number
+  feeRate?: number
+  executionMode?: ExecutionMode
+  dcaIntervalDays?: number
   startDate: string
   endDate: string
 }
@@ -1354,9 +1360,11 @@ export interface BacktestSummary {
   annualReturn: number
   maxDrawdown: number
   sharpe: number
+  calmar?: number
   winRate: number
   trades: number
   profitFactor: number
+  totalFees?: number
   lastRunAt: string
   benchmarkReturn?: number
   excessReturn?: number
@@ -1365,6 +1373,7 @@ export interface BacktestSummary {
   dataSource?: string
   actualStartDate?: string
   actualEndDate?: string
+  strategyNote?: string
 }
 
 export interface CurvePoint {
@@ -1460,6 +1469,101 @@ export async function runQuantBacktest(payload: BacktestRequest): Promise<Backte
     return res.data.data
   }
   throw new Error(res.data.message || '回测计算失败')
+}
+
+export interface PortfolioBacktestRequest {
+  strategyType: PortfolioStrategyType
+  symbols: string[]
+  initialCapital: number
+  startDate: string
+  endDate: string
+  rebalanceDays: number
+  lookbackDays: number
+  topN: number
+  trendFilterMa: number
+  cashYieldPct: number
+  defensiveRatio: number
+  stockRatio?: number
+  bondRatio?: number
+  goldRatio?: number
+  cashRatio?: number
+  bondYieldPct?: number
+  feeRate: number
+  benchmarkSymbol: string
+}
+
+export interface PortfolioSummary {
+  strategyType: PortfolioStrategyType
+  strategyName: string
+  totalReturn: number
+  annualReturn: number
+  benchmarkReturn: number
+  benchmarkName: string
+  excessReturn: number
+  maxDrawdown: number
+  sharpe: number
+  calmar: number
+  annualVolatility: number
+  totalRebalances: number
+  totalFees: number
+  avgCashRatio: number
+  actualStartDate: string
+  actualEndDate: string
+  lastRunAt: string
+  strategyNote: string
+}
+
+export interface PortfolioHoldingItem {
+  symbol: string
+  name: string
+  market: string
+  weight: number
+  momentumPct?: number | null
+  volatilityPct?: number | null
+  aboveTrend?: boolean | null
+  price?: number | null
+  signal: string
+}
+
+export interface PortfolioWeightSnapshot {
+  date: string
+  weights: Record<string, number>
+}
+
+export interface PortfolioTradeRecord {
+  id: number
+  date: string
+  side: 'BUY' | 'SELL'
+  symbol: string
+  name: string
+  price: number
+  amount: number
+  targetWeight: number
+  note: string
+}
+
+export interface PortfolioBacktestResponse {
+  summary: PortfolioSummary
+  equityCurve: CurvePoint[]
+  benchmarkCurve: CurvePoint[]
+  drawdownCurve: CurvePoint[]
+  weightsHistory: PortfolioWeightSnapshot[]
+  currentHoldings: PortfolioHoldingItem[]
+  assetNames: Record<string, string>
+  trades: PortfolioTradeRecord[]
+}
+
+/**
+ * 运行跨市场多资产组合策略回测
+ */
+export async function runQuantPortfolioBacktest(
+  payload: PortfolioBacktestRequest,
+): Promise<PortfolioBacktestResponse> {
+  const res = await axios.post<ResultResponse<PortfolioBacktestResponse>>('/api/quant/portfolio/backtest', payload)
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '组合回测计算失败')
 }
 
 /**
@@ -1637,4 +1741,67 @@ export async function fetchAssetKLine(symbol: string, startDate: string, endDate
   const res = await axios.get<ResultResponse<KLineResponse> | KLineResponse>(`/api/quant/swcs/kline/${symbol}?start_date=${startDate}&end_date=${endDate}`)
   const payload = (res.data as any)?.data ?? res.data
   return payload
+}
+
+export type RiskProfile = 'conservative' | 'balanced' | 'aggressive'
+
+export interface SWCSAllocationPlanRequest {
+  totalAssets: number
+  currentStock: number
+  currentBond: number
+  currentGold: number
+  currentCash: number
+  riskProfile: RiskProfile
+}
+
+export interface SWCSBucketPlan {
+  key: 'stock' | 'bond' | 'gold' | 'cash'
+  label: string
+  currentPct: number
+  targetPct: number
+  deltaPct: number
+  currentAmount: number
+  targetAmount: number
+  deltaAmount: number
+  action: '加仓' | '减仓' | '维持'
+  instruments: string[]
+  rationale: string
+}
+
+export interface SWCSLiveSignals {
+  erp: number
+  csi300PE: number
+  cn10yYield: number
+  erpSignal: string
+  us10yYield?: number | null
+  fngScore?: number | null
+  fngLabel?: string | null
+  vixValue?: number | null
+  goldTrend: string
+}
+
+export interface SWCSAllocationPlanResponse {
+  sleepWellScore: number
+  riskStatus: string
+  headline: string
+  rebalanceNeeded: boolean
+  totalAssets: number
+  riskProfile: RiskProfile
+  signals: SWCSLiveSignals
+  buckets: SWCSBucketPlan[]
+  executionSteps: string[]
+  updatedAt: string
+}
+
+/**
+ * 基于用户当前股/债/黄金/现金配置与实时宏观信号生成 SWCS 安睡方案
+ */
+export async function generateSWCSAllocationPlan(
+  payload: SWCSAllocationPlanRequest,
+): Promise<SWCSAllocationPlanResponse> {
+  const res = await axios.post<ResultResponse<SWCSAllocationPlanResponse>>('/api/quant/swcs/allocation-plan', payload)
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || 'SWCS 安睡方案生成失败')
 }

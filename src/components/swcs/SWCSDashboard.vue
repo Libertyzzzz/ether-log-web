@@ -2,6 +2,14 @@
 import { ref, onMounted, nextTick, onUnmounted, computed } from 'vue'
 import * as echarts from 'echarts'
 import {
+  AlertTriangle,
+  Award,
+  CheckCircle2,
+  Lightbulb,
+  ShieldCheck,
+  X,
+} from 'lucide-vue-next'
+import {
   fetchSWCSPool,
   fetchSWCSMarketOverview,
   runSWCSBacktest,
@@ -12,12 +20,17 @@ import {
   type FactorScoreResult,
   fetchAssetKLine
 } from '../../api'
+import { toast } from '../../utils/toast'
+import SWCSAllocationPlanner from './SWCSAllocationPlanner.vue'
 
 const props = defineProps<{
   isLoggedIn: boolean
 }>()
 
-const emit = defineEmits(['openLogin'])
+const emit = defineEmits<{
+  openLogin: []
+  openBacktest: []
+}>()
 
 // 状态
 const loadingMarket = ref(true)
@@ -86,17 +99,24 @@ const finalSelectedETFs = computed(() => {
     return [...attack, ...core.filter(e => !e.name.includes('国债'))]
   } else if (erp >= 2.0) {
     // 正常区间，稳健配置
-    return [...core.filter(e => !e.name.includes('国债')), attack[0]]
+    return [...core.filter(e => !e.name.includes('国债')), ...(attack[0] ? [attack[0]] : [])]
   } else {
     // 高估防守，主推国债和红利
     return [...core]
   }
 })
 
+function handleKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && drawerOpen.value) {
+    closeDetails()
+  }
+}
+
 // 初始化
 onMounted(async () => {
   await loadMarketData()
   window.addEventListener('resize', handleResize)
+  window.addEventListener('keydown', handleKeydown)
   // 默认跑一次近期回测
   if (props.isLoggedIn) {
     handleRunBacktest()
@@ -105,6 +125,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize)
+  window.removeEventListener('keydown', handleKeydown)
   mainChart?.dispose()
   allocChart?.dispose()
 })
@@ -145,7 +166,7 @@ const handleRunBacktest = async () => {
       renderAllocChart()
     })
   } catch (error: any) {
-    alert(error.message || '回测执行失败')
+    toast(error.message || '回测执行失败', 'error')
   } finally {
     loadingBacktest.value = false
   }
@@ -370,13 +391,15 @@ const getScoreColor = (score: number) => {
     <!-- 顶部控制条 (Control Strip) -->
     <header class="control-strip">
       <div class="brand">
-        <div class="logo-shield">🛡️</div>
+        <div class="logo-shield">
+          <ShieldCheck :size="22" />
+        </div>
         <div>
-          <h1 class="brand-title">SWCS 安睡系统</h1>
-          <p class="brand-subtitle">企业级价值投资与资产配置引擎</p>
+          <h2 class="brand-title">SWCS 安睡复利系统</h2>
+          <p class="brand-subtitle">ERP 动态配置与行为纪律引擎</p>
         </div>
       </div>
-      
+
       <div class="global-filters">
         <div class="filter-group">
           <label>分析区间</label>
@@ -393,16 +416,22 @@ const getScoreColor = (score: number) => {
             <input type="number" v-model="form.initialCapital" :disabled="!isLoggedIn" />
           </div>
         </div>
-        <button 
-          class="btn-primary" 
+        <button
+          type="button"
+          class="btn-primary"
           :disabled="loadingBacktest || !isLoggedIn"
           @click="handleRunBacktest"
         >
           <span v-if="loadingBacktest" class="loader-spinner"></span>
-          <span v-else>生成策略与报告</span>
+          <span v-else>运行 SWCS 回测</span>
         </button>
       </div>
     </header>
+
+    <SWCSAllocationPlanner
+      @apply-capital="(val) => { form.initialCapital = val }"
+      @open-backtest="$emit('openBacktest')"
+    />
 
     <main class="dashboard-content" v-if="backtestResult">
       <!-- 核心指标卡片 -->
@@ -488,7 +517,7 @@ const getScoreColor = (score: number) => {
             </div>
             
             <div class="selection-list">
-              <h4 class="list-title">🏆 核心价值股票池</h4>
+              <h4 class="list-title"><Award :size="14" /> 核心价值股票池</h4>
               <div 
                 v-for="stock in finalSelectedStocks" 
                 :key="stock.symbol" 
@@ -507,7 +536,7 @@ const getScoreColor = (score: number) => {
                 </div>
               </div>
 
-              <h4 class="list-title mt-6">🛡️ 宏观对冲基金池</h4>
+              <h4 class="list-title mt-6"><ShieldCheck :size="14" /> 宏观对冲基金池</h4>
               <div 
                 v-for="etf in finalSelectedETFs" 
                 :key="etf.symbol" 
@@ -538,9 +567,11 @@ const getScoreColor = (score: number) => {
 
     <!-- 侧边详情抽屉 (Drawer) -->
     <div class="drawer-overlay" :class="{ open: drawerOpen }" @click="closeDetails"></div>
-    <div class="drawer-content" :class="{ open: drawerOpen }">
+    <div class="drawer-content" :class="{ open: drawerOpen }" role="dialog" aria-modal="true" :aria-label="selectedAsset?.name || '标的详情'">
       <div v-if="selectedAsset" class="drawer-inner">
-        <button class="drawer-close" @click="closeDetails">✕</button>
+        <button type="button" class="drawer-close" aria-label="关闭详情" @click="closeDetails">
+          <X :size="16" />
+        </button>
         
         <header class="drawer-header">
           <h2>{{ selectedAsset.name }}</h2>
@@ -583,7 +614,7 @@ const getScoreColor = (score: number) => {
                   <span class="fi-score">{{ selectedAsset.roeScore }} / 100</span>
                 </div>
                 <div class="fi-bar"><div class="fi-fill" :style="{ width: selectedAsset.roeScore + '%' }"></div></div>
-                <div class="fi-note">💡 {{ selectedAsset.details?.roe?.note || '数据充足' }}</div>
+                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.roe?.note || '数据充足' }}</div>
               </div>
               
               <!-- FCF -->
@@ -593,7 +624,7 @@ const getScoreColor = (score: number) => {
                   <span class="fi-score">{{ selectedAsset.fcfScore }} / 100</span>
                 </div>
                 <div class="fi-bar"><div class="fi-fill" :style="{ width: selectedAsset.fcfScore + '%' }"></div></div>
-                <div class="fi-note">💡 {{ selectedAsset.details?.fcf?.note || '自由现金流良好' }}</div>
+                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.fcf?.note || '自由现金流良好' }}</div>
               </div>
 
               <!-- 估值 -->
@@ -603,7 +634,7 @@ const getScoreColor = (score: number) => {
                   <span class="fi-score">{{ selectedAsset.valuationScore }} / 100</span>
                 </div>
                 <div class="fi-bar"><div class="fi-fill" :style="{ width: selectedAsset.valuationScore + '%' }"></div></div>
-                <div class="fi-note">💡 {{ selectedAsset.details?.valuation?.note || '估值处于安全边际内' }}</div>
+                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.valuation?.note || '估值处于安全边际内' }}</div>
               </div>
 
               <!-- 股息 -->
@@ -613,7 +644,7 @@ const getScoreColor = (score: number) => {
                   <span class="fi-score">{{ selectedAsset.dividendScore }} / 100</span>
                 </div>
                 <div class="fi-bar"><div class="fi-fill" :style="{ width: selectedAsset.dividendScore + '%' }"></div></div>
-                <div class="fi-note">💡 {{ selectedAsset.details?.dividend?.note || '具有长效分红能力' }}</div>
+                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.dividend?.note || '具有长效分红能力' }}</div>
               </div>
 
               <!-- PEG -->
@@ -623,7 +654,7 @@ const getScoreColor = (score: number) => {
                   <span class="fi-score">{{ selectedAsset.pegScore }} / 100</span>
                 </div>
                 <div class="fi-bar"><div class="fi-fill" :style="{ width: selectedAsset.pegScore + '%' }"></div></div>
-                <div class="fi-note">💡 {{ selectedAsset.details?.peg?.note || '成长的溢价合理' }}</div>
+                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.peg?.note || '成长的溢价合理' }}</div>
               </div>
             </div>
           </div>
@@ -631,10 +662,10 @@ const getScoreColor = (score: number) => {
           <div class="insight-section">
             <h3>行为纪律审查 (Guardrail Checks)</h3>
             <ul class="guardrail-checks">
-              <li><span class="check-icon">✅</span> 未处于 30 天防冲动交易冷静期内。</li>
-              <li><span class="check-icon">✅</span> 仓位测算未超单票 {{ form.maxSinglePosition }}% 及行业 {{ form.maxSectorPosition }}% 极值限制。</li>
-              <li v-if="backtestResult?.summary.maxDrawdown! < -15"><span class="check-icon">⚠️</span> 系统处于防守状态，按 SOP 已触发半仓保护。</li>
-              <li v-else><span class="check-icon">✅</span> 当前最大回撤在安全水位，允许执行该建仓指令。</li>
+              <li><CheckCircle2 :size="15" class="check-icon ok" /> 未处于 30 天防冲动交易冷静期内。</li>
+              <li><CheckCircle2 :size="15" class="check-icon ok" /> 仓位测算未超单票 {{ form.maxSinglePosition }}% 及行业 {{ form.maxSectorPosition }}% 极值限制。</li>
+              <li v-if="(backtestResult?.summary.maxDrawdown ?? 0) < -15"><AlertTriangle :size="15" class="check-icon warn" /> 系统处于防守状态，按 SOP 已触发半仓保护。</li>
+              <li v-else><CheckCircle2 :size="15" class="check-icon ok" /> 当前最大回撤在安全水位，允许执行该建仓指令。</li>
             </ul>
           </div>
         </div>
@@ -646,149 +677,156 @@ const getScoreColor = (score: number) => {
 <style scoped>
 /* 企业级大厂风格 (Vercel / Stripe 灵感) */
 .swcs-enterprise-dashboard {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #11181c;
-  background: #fbfcfd;
-  min-height: 100%;
+  font-family: inherit;
+  color: #0f172a;
+  background: transparent;
+  display: grid;
+  gap: 1.25rem;
 }
 
 /* --- Control Strip --- */
 .control-strip {
   background: #ffffff;
-  border-bottom: 1px solid #eaeaea;
-  padding: 16px 32px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  padding: 1.1rem 1.35rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  position: sticky;
-  top: 0;
-  z-index: 20;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .logo-shield {
-  font-size: 28px;
-  background: #f1f3f5;
-  width: 48px;
-  height: 48px;
+  background: #0f172a;
+  color: #ffffff;
+  width: 42px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 12px;
+  flex-shrink: 0;
 }
 
 .brand-title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 1rem;
+  font-weight: 750;
+  color: #0f172a;
+  letter-spacing: -0.01em;
 }
 
 .brand-subtitle {
   margin: 2px 0 0;
-  font-size: 13px;
-  color: #687076;
+  font-size: 0.76rem;
+  color: #64748b;
 }
 
 .global-filters {
   display: flex;
-  align-items: center;
-  gap: 24px;
+  align-items: flex-end;
+  gap: 0.9rem;
+  flex-wrap: wrap;
 }
 
 .filter-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.3rem;
 }
 
 .filter-group label {
-  font-size: 12px;
-  font-weight: 500;
-  color: #687076;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
 }
 
 .date-range {
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: #fff;
-  border: 1px solid #e1e4e8;
-  border-radius: 6px;
-  padding: 2px 8px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+  gap: 0.45rem;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 10px;
+  padding: 0 0.65rem;
+  height: 2.4rem;
 }
 
 .date-range input {
   border: none;
-  font-size: 13px;
+  font-size: 0.8rem;
   font-family: inherit;
-  color: #11181c;
+  font-weight: 600;
+  color: #0f172a;
   outline: none;
   background: transparent;
 }
 
 .date-range span {
-  color: #889096;
-  font-size: 12px;
+  color: #94a3b8;
+  font-size: 0.74rem;
 }
 
 .input-prefix {
   display: flex;
   align-items: center;
-  background: #fff;
-  border: 1px solid #e1e4e8;
-  border-radius: 6px;
-  padding: 2px 8px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 10px;
+  padding: 0 0.65rem;
+  height: 2.4rem;
 }
 
 .input-prefix span {
-  color: #889096;
-  margin-right: 4px;
-  font-size: 13px;
+  color: #64748b;
+  margin-right: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
 .input-prefix input {
   border: none;
-  font-size: 13px;
-  width: 100px;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 700;
+  width: 6.2rem;
   outline: none;
-  color: #11181c;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
 }
 
 .btn-primary {
-  background: #000000;
+  background: #0f172a;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
-  padding: 10px 20px;
-  font-size: 14px;
-  font-weight: 500;
+  border-radius: 999px;
+  padding: 0 1.25rem;
+  font-size: 0.82rem;
+  font-weight: 700;
   cursor: pointer;
-  height: 40px;
-  display: flex;
+  height: 2.4rem;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 140px;
-  transition: background 0.2s;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  min-width: 8.5rem;
+  transition: opacity 0.15s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #333333;
+  opacity: 0.9;
 }
 
 .btn-primary:disabled {
-  background: #e1e4e8;
-  color: #889096;
+  background: #e2e8f0;
+  color: #94a3b8;
   cursor: not-allowed;
-  box-shadow: none;
 }
 
 /* Loader */
@@ -805,27 +843,25 @@ const getScoreColor = (score: number) => {
 
 /* --- Main Dashboard --- */
 .dashboard-content {
-  padding: 32px;
-  max-width: 1440px;
-  margin: 0 auto;
-  animation: fadeIn 0.4s ease;
+  padding: 0;
+  margin: 0;
+  animation: fadeIn 0.35s ease;
 }
 
-@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
 .metrics-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-bottom: 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .metric-card {
   background: #ffffff;
-  border: 1px solid #eaeaea;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  padding: 1.15rem 1.25rem;
 }
 
 .mc-title {
@@ -884,9 +920,8 @@ const getScoreColor = (score: number) => {
 
 .panel {
   background: #ffffff;
-  border: 1px solid #eaeaea;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
   display: flex;
   flex-direction: column;
 }
@@ -980,8 +1015,11 @@ const getScoreColor = (score: number) => {
 .list-title {
   margin: 0 0 12px;
   font-size: 13px;
-  color: #687076;
-  font-weight: 600;
+  color: #475569;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .mt-6 { margin-top: 24px; }
@@ -1025,7 +1063,10 @@ const getScoreColor = (score: number) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: calc(100vh - 150px);
+  padding: 2.25rem 1.5rem;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px dashed rgba(15, 23, 42, 0.14);
 }
 
 .empty-hero {
@@ -1034,14 +1075,17 @@ const getScoreColor = (score: number) => {
 }
 
 .empty-hero h2 {
-  font-size: 24px;
-  margin-bottom: 12px;
-  letter-spacing: -0.02em;
+  font-size: 1.1rem;
+  font-weight: 750;
+  color: #0f172a;
+  margin: 0 0 0.45rem;
 }
 
 .empty-hero p {
-  color: #687076;
-  line-height: 1.6;
+  margin: 0;
+  color: #64748b;
+  font-size: 0.84rem;
+  line-height: 1.55;
 }
 
 /* --- Side Drawer Modal --- */
@@ -1079,6 +1123,8 @@ const getScoreColor = (score: number) => {
   flex-direction: column;
   height: 100%;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
   position: relative;
 }
 
@@ -1185,7 +1231,10 @@ const getScoreColor = (score: number) => {
 
 .fi-note {
   font-size: 12px;
-  color: #687076;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .guardrail-checks {
@@ -1212,6 +1261,15 @@ const getScoreColor = (score: number) => {
 
 .check-icon {
   flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.check-icon.ok {
+  color: #16a34a;
+}
+
+.check-icon.warn {
+  color: #d97706;
 }
 
 .kline-loader {
@@ -1223,5 +1281,23 @@ const getScoreColor = (score: number) => {
   background: rgba(255, 255, 255, 0.8);
   z-index: 10;
   border-radius: 8px;
+}
+
+@media (max-width: 980px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .main-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+  .global-filters {
+    width: 100%;
+  }
 }
 </style>
