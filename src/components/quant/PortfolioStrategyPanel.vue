@@ -257,6 +257,7 @@ function getBucketColor(symbol: string): string {
   if (symbol === 'BOND') return '#2563eb'
   if (symbol === 'CASH') return '#64748b'
   if (symbol === 'XAUUSD' || symbol === 'SHGOLD') return '#d97706'
+  if (symbol === 'BTCUSD') return '#f97316'
   return '#0f172a'
 }
 

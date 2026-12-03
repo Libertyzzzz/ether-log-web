@@ -142,6 +142,7 @@ const groupedCatalog = computed(() => ([
   { label: '香港市场指数', items: catalog.value.filter(i => i.market === 'HK') },
   { label: '美国市场指数', items: catalog.value.filter(i => i.market === 'US') },
   { label: '黄金现货', items: catalog.value.filter(i => i.market === 'GOLD') },
+  { label: '加密资产 (CME)', items: catalog.value.filter(i => i.market === 'CRYPTO') },
   { label: '美债与市场情绪', items: catalog.value.filter(i => i.market === 'MACRO') },
 ]))
 
@@ -180,7 +181,7 @@ const overviewCards = computed(() => {
     ]
   }
 
-  const totalCount = marketOverview.value?.indices.length ?? 13
+  const totalCount = marketOverview.value?.indices.length ?? 14
   const okCount = marketOverview.value?.indices.filter(i => i.available).length ?? 0
   const card = activeOverviewCard.value
   const pct = card?.changePct

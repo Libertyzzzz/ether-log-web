@@ -32,6 +32,7 @@ const filterTabs: Array<{ key: MarketFilter; label: string }> = [
   { key: 'HK', label: '恒生科技' },
   { key: 'US', label: '美股' },
   { key: 'GOLD', label: '黄金' },
+  { key: 'CRYPTO', label: '比特币' },
   { key: 'MACRO', label: '债与情绪' },
 ]
 
@@ -51,6 +52,7 @@ const marketLabels: Record<MarketCode, string> = {
   HK: '港科',
   US: '美股',
   GOLD: '黄金',
+  CRYPTO: '加密',
   MACRO: '宏观',
 }
 

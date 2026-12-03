@@ -1269,7 +1269,7 @@ export async function fetchKnowledgeStats(): Promise<KnowledgeStatsVo> {
 export type StrategyType = 'ma-cross' | 'momentum' | 'rsi' | 'sentiment-dca' | 'custom'
 export type ExecutionMode = 'next_open' | 'close'
 export type PortfolioStrategyType = 'momentum-rotation' | 'all-weather' | 'custom-allocation'
-export type MarketCode = 'CN' | 'HK' | 'US' | 'GOLD' | 'MACRO'
+export type MarketCode = 'CN' | 'HK' | 'US' | 'GOLD' | 'CRYPTO' | 'MACRO'
 export type OverviewRange = '1d' | '1m' | '1y'
 
 export interface QuantStrategy {
@@ -1412,6 +1412,7 @@ export const DEFAULT_INDEX_CATALOG: IndexCatalogItem[] = [
   { symbol: 'US10Y', name: '十年期美债收益率', market: 'MACRO', featured: true, currency: 'USD', unit: '%', sessionLabels: ['08:20', '12:00', '15:00 ET'] },
   { symbol: 'SHGOLD', name: '上海黄金 Au99.99', market: 'GOLD', featured: true, currency: 'CNY', unit: '元/克', sessionLabels: ['20:00', '09:00', '15:30'] },
   { symbol: 'XAUUSD', name: '伦敦金现货', market: 'GOLD', featured: true, currency: 'USD', unit: '美元/盎司', sessionLabels: ['00:00', '12:00', '24:00'] },
+  { symbol: 'BTCUSD', name: '比特币 CME', market: 'CRYPTO', featured: true, currency: 'USD', unit: '美元', sessionLabels: ['06:00', '14:00', '24:00'] },
   { symbol: 'FNG', name: '贪婪指数 F&G', market: 'MACRO', featured: true, currency: 'IDX', unit: '/100', sessionLabels: ['近30日', '中性 50', '最新'] },
   { symbol: 'VIX', name: '恐慌指数 VIX', market: 'MACRO', featured: true, currency: 'IDX', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
   { symbol: 'SH000905', name: '中证500', market: 'CN', featured: false, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
