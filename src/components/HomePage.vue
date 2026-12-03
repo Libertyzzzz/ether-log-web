@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, nextTick, ref } from 'vue'
+import { computed, onMounted, onUnmounted, nextTick, ref, watch } from 'vue'
 import {
   ArrowUp,
   ArrowUpRight,
   BookOpen,
   Bot,
+  FileText,
   MessageSquare,
   Search,
   Sparkles,
   X,
 } from 'lucide-vue-next'
 import type { ArticleListItem, Category, Tag as BlogTag, LoginUser } from '../types/blog'
+import { searchArticles } from '../api'
 import { useAIAssistant } from '../composables/useAIAssistantGlobal'
 
 const props = defineProps<{
@@ -110,6 +112,9 @@ const aiPromptPresets: readonly PromptPreset[] = [
   },
 ]
 
+type BrainMode = 'rag' | 'search'
+
+const stageMode = ref<BrainMode>('rag')
 const aiQuery = ref('')
 const activePresetId = ref<string | null>(null)
 const stageQuestion = ref('')
@@ -117,6 +122,176 @@ const stageAnswer = ref('')
 const stageSource = ref<'live' | 'preset' | 'error'>('preset')
 const stageAction = ref<{ label: string; run: () => void } | null>(null)
 const isStageThinking = ref(false)
+
+const searchResults = ref<ArticleListItem[]>([])
+const isSearching = ref(false)
+const hasSearched = ref(false)
+const lastSearchQuery = ref('')
+const searchError = ref('')
+let searchReqSeq = 0
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+
+const fallbackSearchKeywords = ['Vue', 'RAG', '量化', '性能', '架构']
+
+const searchQuickKeywords = computed(() => {
+  const catNames = (props.categories || [])
+    .slice(0, 4)
+    .map(c => (c.name || '').trim())
+    .filter(Boolean)
+  const merged = [...catNames, ...fallbackSearchKeywords]
+  const unique: string[] = []
+  for (const kw of merged) {
+    if (!unique.includes(kw)) {
+      unique.push(kw)
+    }
+    if (unique.length >= 5) break
+  }
+  return unique
+})
+
+function escapeRegExp(val: string): string {
+  return val.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function splitHighlight(text: string, keyword: string): Array<{ text: string; match: boolean }> {
+  const cleanKw = keyword.trim()
+  if (!text || !cleanKw) {
+    return [{ text: text || '', match: false }]
+  }
+  const regex = new RegExp(`(${escapeRegExp(cleanKw)})`, 'gi')
+  const parts = text.split(regex)
+  const lowerKw = cleanKw.toLowerCase()
+  return parts
+    .filter(Boolean)
+    .map(part => ({
+      text: part,
+      match: part.toLowerCase() === lowerKw,
+    }))
+}
+
+function filterLocalArticles(keyword: string): ArticleListItem[] {
+  const kw = keyword.toLowerCase()
+  return props.articles
+    .filter((art) => {
+      const title = (art.title || '').toLowerCase()
+      const subtitle = (art.subtitle || '').toLowerCase()
+      const summary = (art.summary || '').toLowerCase()
+      const category = (art.categoryName || '').toLowerCase()
+      const tags = (art.tagNames || []).join(' ').toLowerCase()
+      return (
+        title.includes(kw) ||
+        subtitle.includes(kw) ||
+        summary.includes(kw) ||
+        category.includes(kw) ||
+        tags.includes(kw)
+      )
+    })
+    .slice(0, 6)
+}
+
+async function runArticleSearch(rawKeyword: string) {
+  const trimmed = rawKeyword.trim()
+  if (!trimmed) {
+    searchReqSeq += 1
+    searchResults.value = []
+    hasSearched.value = false
+    lastSearchQuery.value = ''
+    searchError.value = ''
+    isSearching.value = false
+    return
+  }
+
+  const seq = ++searchReqSeq
+  isSearching.value = true
+  lastSearchQuery.value = trimmed
+  searchError.value = ''
+
+  try {
+    const apiList = await searchArticles(trimmed, 1, 6)
+    if (seq !== searchReqSeq) return
+    if (apiList.length > 0) {
+      searchResults.value = apiList
+    } else {
+      searchResults.value = filterLocalArticles(trimmed)
+    }
+    hasSearched.value = true
+  } catch (err: any) {
+    if (seq !== searchReqSeq) return
+    const localHits = filterLocalArticles(trimmed)
+    if (localHits.length > 0) {
+      searchResults.value = localHits
+      searchError.value = ''
+    } else {
+      searchResults.value = []
+      searchError.value = err?.message || '站内搜索暂不可用，请稍后再试'
+    }
+    hasSearched.value = true
+  } finally {
+    if (seq === searchReqSeq) {
+      isSearching.value = false
+    }
+  }
+}
+
+watch(aiQuery, (val) => {
+  if (stageMode.value !== 'search') return
+  if (searchTimer) clearTimeout(searchTimer)
+  const trimmed = val.trim()
+  if (!trimmed) {
+    searchReqSeq += 1
+    searchResults.value = []
+    hasSearched.value = false
+    lastSearchQuery.value = ''
+    searchError.value = ''
+    isSearching.value = false
+    return
+  }
+  searchTimer = setTimeout(() => {
+    runArticleSearch(trimmed)
+  }, 280)
+})
+
+function switchStageMode(mode: BrainMode) {
+  if (stageMode.value === mode) return
+  stageMode.value = mode
+  if (mode === 'search' && aiQuery.value.trim()) {
+    runArticleSearch(aiQuery.value)
+  }
+}
+
+function handoffToRag() {
+  const q = (lastSearchQuery.value || aiQuery.value).trim()
+  stageMode.value = 'rag'
+  if (q) {
+    askStage(q)
+  }
+}
+
+function handoffToSearch() {
+  const q = (stageQuestion.value || aiQuery.value).trim()
+  stageMode.value = 'search'
+  if (q) {
+    aiQuery.value = q
+    runArticleSearch(q)
+  }
+}
+
+function clearSearchResults() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchReqSeq += 1
+  aiQuery.value = ''
+  searchResults.value = []
+  hasSearched.value = false
+  lastSearchQuery.value = ''
+  searchError.value = ''
+  isSearching.value = false
+}
+
+function selectQuickSearch(kw: string) {
+  if (searchTimer) clearTimeout(searchTimer)
+  aiQuery.value = kw
+  runArticleSearch(kw)
+}
 
 function runPresetAction(target?: StageTarget) {
   if (!target) return
@@ -180,7 +355,13 @@ async function askStage(question: string, preset?: PromptPreset) {
 
 function handleStageSubmit() {
   const trimmed = aiQuery.value.trim()
-  if (!trimmed || isStageThinking.value || isAiGlobalLoading.value) return
+  if (!trimmed) return
+  if (stageMode.value === 'search') {
+    if (searchTimer) clearTimeout(searchTimer)
+    runArticleSearch(trimmed)
+    return
+  }
+  if (isStageThinking.value || isAiGlobalLoading.value) return
   aiQuery.value = ''
   askStage(trimmed)
 }
@@ -223,7 +404,10 @@ function setupReveal() {
 onMounted(() => {
   nextTick(setupReveal)
 })
-onUnmounted(() => revealObserver?.disconnect())
+onUnmounted(() => {
+  revealObserver?.disconnect()
+  if (searchTimer) clearTimeout(searchTimer)
+})
 </script>
 
 <template>
@@ -532,56 +716,103 @@ onUnmounted(() => revealObserver?.disconnect())
       </div>
     </section>
 
-    <!-- ===== AI DIGITAL TWIN PROMPT STAGE ===== -->
+    <!-- ===== AI DIGITAL TWIN + SEARCH STAGE ===== -->
     <section id="about" class="pf-section pf-ai-section">
       <div class="pf-section-inner">
         <div class="pf-section-intro pf-reveal">
-          <span class="pf-badge">AI Digital Twin · RAG</span>
+          <span class="pf-badge">AI Digital Twin · Search</span>
           <h2>Ask Cassian's Brain.</h2>
           <p class="pf-section-desc">
-            把站内文章、系统架构与实验项目装进对话窗口 —— 点选下方话题，或直接向我的知识库提问。
+            向站内知识库提问，或直接检索原创文章与技术笔记 —— 一个入口搞定 RAG 对话与站内搜索。
           </p>
         </div>
 
         <div class="pf-ai-stage pf-reveal">
           <div class="pf-ai-topbar">
-            <div class="pf-ai-engine">
-              <i class="pf-live-dot" aria-hidden="true"></i>
-              <span>Nextify RAG Engine</span>
-              <span class="pf-ai-model-tag">Qwen · Vector Search</span>
+            <div class="pf-topbar-left">
+              <div class="pf-mode-switch" role="tablist" aria-label="引擎模式切换">
+                <button
+                  type="button"
+                  role="tab"
+                  class="pf-mode-btn"
+                  :aria-selected="stageMode === 'rag'"
+                  @click="switchStageMode('rag')"
+                >
+                  <Sparkles :size="13" />
+                  <span>RAG 引擎</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="pf-mode-btn"
+                  :aria-selected="stageMode === 'search'"
+                  @click="switchStageMode('search')"
+                >
+                  <Search :size="13" />
+                  <span>搜站内文章</span>
+                </button>
+              </div>
+              <span class="pf-ai-model-tag">
+                {{ stageMode === 'rag' ? 'Qwen · Vector RAG' : 'Full-Text · 实时索引' }}
+              </span>
             </div>
+
             <div class="pf-ai-status-group">
               <span class="pf-stage-pill">
                 <BookOpen :size="12" />
                 {{ articleCountText }}
               </span>
-              <span class="pf-status-pill" :class="{ 'pf-status-muted': !isAuthenticated }">
+              <span
+                v-if="stageMode === 'rag'"
+                class="pf-status-pill"
+                :class="{ 'pf-status-muted': !isAuthenticated }"
+              >
                 {{ isAuthenticated ? '实时 RAG 已就绪' : '互动预览模式' }}
               </span>
+              <span v-else class="pf-status-pill">全文检索已就绪</span>
             </div>
           </div>
 
           <form class="pf-ai-composer" @submit.prevent="handleStageSubmit">
-            <Sparkles :size="16" class="pf-ai-input-icon" aria-hidden="true" />
+            <Sparkles v-if="stageMode === 'rag'" :size="16" class="pf-ai-input-icon" aria-hidden="true" />
+            <Search v-else :size="16" class="pf-ai-input-icon" aria-hidden="true" />
             <input
               v-model="aiQuery"
               type="text"
               class="pf-ai-input"
-              placeholder="问点什么：技术栈、只读预览架构、性能优化，或推荐一篇文章…"
-              :disabled="isStageThinking || isAiGlobalLoading"
-              aria-label="向 Nextify AI 数字分身提问"
+              :placeholder="
+                stageMode === 'rag'
+                  ? '问点什么：技术栈、只读预览架构、性能优化，或推荐一篇文章…'
+                  : '输入关键词搜索站内文章标题、标签或摘要…'
+              "
+              :disabled="stageMode === 'rag' && (isStageThinking || isAiGlobalLoading)"
+              :aria-label="stageMode === 'rag' ? '向 Nextify AI 数字分身提问' : '搜索站内文章'"
             />
+            <button
+              v-if="aiQuery"
+              type="button"
+              class="pf-ai-input-clear"
+              aria-label="清空输入"
+              @click="stageMode === 'search' ? clearSearchResults() : (aiQuery = '')"
+            >
+              <X :size="14" />
+            </button>
             <button
               type="submit"
               class="pf-ai-submit"
-              :disabled="!aiQuery.trim() || isStageThinking || isAiGlobalLoading"
-              aria-label="发送问题"
+              :disabled="
+                !aiQuery.trim() ||
+                (stageMode === 'rag' && (isStageThinking || isAiGlobalLoading))
+              "
+              :aria-label="stageMode === 'rag' ? '发送问题' : '搜索文章'"
             >
-              <ArrowUp :size="16" />
+              <ArrowUp v-if="stageMode === 'rag'" :size="16" />
+              <Search v-else :size="16" />
             </button>
           </form>
 
-          <div class="pf-ai-chips" role="group" aria-label="热门引导问题">
+          <!-- RAG 模式引导话题 -->
+          <div v-if="stageMode === 'rag'" class="pf-ai-chips" role="group" aria-label="热门引导问题">
             <button
               v-for="preset in aiPromptPresets"
               :key="preset.id"
@@ -595,7 +826,22 @@ onUnmounted(() => revealObserver?.disconnect())
             </button>
           </div>
 
-          <div v-if="stageQuestion" class="pf-ai-response" aria-live="polite">
+          <!-- 站内搜索模式快捷词 -->
+          <div v-else class="pf-ai-chips" role="group" aria-label="热门搜索关键词">
+            <button
+              v-for="kw in searchQuickKeywords"
+              :key="kw"
+              type="button"
+              class="pf-ai-chip"
+              :class="{ 'pf-ai-chip-active': lastSearchQuery === kw }"
+              @click="selectQuickSearch(kw)"
+            >
+              # {{ kw }}
+            </button>
+          </div>
+
+          <!-- RAG 回答面板 -->
+          <div v-if="stageMode === 'rag' && stageQuestion" class="pf-ai-response" aria-live="polite">
             <div class="pf-ai-response-head">
               <div class="pf-ai-response-q">
                 <span class="pf-mini-role">Q</span>
@@ -645,6 +891,10 @@ onUnmounted(() => revealObserver?.disconnect())
                   {{ stageAction.label }}
                   <ArrowUpRight :size="14" />
                 </button>
+                <button type="button" class="pf-ai-action-secondary" @click="handoffToSearch">
+                  <Search :size="13" />
+                  <span>搜相关文章</span>
+                </button>
                 <button type="button" class="pf-ai-action-primary" @click="continueInDrawer">
                   <Bot :size="14" />
                   <span>在 AI 助手中继续深聊</span>
@@ -654,12 +904,105 @@ onUnmounted(() => revealObserver?.disconnect())
             </div>
           </div>
 
+          <!-- 站内文章搜索结果面板 -->
+          <div
+            v-if="stageMode === 'search' && (isSearching || hasSearched)"
+            class="pf-ai-response pf-search-results"
+            aria-live="polite"
+          >
+            <div class="pf-ai-response-head">
+              <div class="pf-ai-response-q">
+                <Search :size="15" />
+                <span v-if="isSearching">正在搜索「{{ lastSearchQuery }}」…</span>
+                <span v-else-if="searchError">{{ searchError }}</span>
+                <span v-else-if="searchResults.length">
+                  找到 {{ searchResults.length }} 篇与「{{ lastSearchQuery }}」相关的文章
+                </span>
+                <span v-else>未找到「{{ lastSearchQuery }}」相关文章</span>
+              </div>
+              <div class="pf-search-head-actions">
+                <button type="button" class="pf-search-handoff" @click="handoffToRag">
+                  <Sparkles :size="12" />
+                  <span>改用 RAG 提问</span>
+                </button>
+                <button
+                  type="button"
+                  class="pf-ai-clear"
+                  aria-label="清空搜索结果"
+                  @click="clearSearchResults"
+                >
+                  <X :size="14" />
+                </button>
+              </div>
+            </div>
+
+            <div v-if="isSearching" class="pf-ai-thinking">
+              <span class="pf-thinking-dots" aria-hidden="true">
+                <i></i><i></i><i></i>
+              </span>
+              <span>正在匹配站内文章标题与摘要…</span>
+            </div>
+
+            <div v-else-if="searchResults.length" class="pf-search-list">
+              <button
+                v-for="art in searchResults"
+                :key="art.id"
+                type="button"
+                class="pf-search-item"
+                @click="emit('openArticle', art)"
+              >
+                <FileText :size="16" class="pf-search-item-icon" aria-hidden="true" />
+                <div class="pf-search-item-body">
+                  <div class="pf-search-item-top">
+                    <span class="pf-search-item-title">
+                      <template v-for="(seg, idx) in splitHighlight(art.title, lastSearchQuery)" :key="idx">
+                        <mark v-if="seg.match" class="pf-search-mark">{{ seg.text }}</mark>
+                        <template v-else>{{ seg.text }}</template>
+                      </template>
+                    </span>
+                    <span v-if="art.categoryName" class="pf-search-cat">{{ art.categoryName }}</span>
+                    <span v-if="art.createTime" class="pf-search-date">{{ art.createTime.slice(0, 10) }}</span>
+                  </div>
+                  <p v-if="art.summary || art.subtitle" class="pf-search-item-desc">
+                    {{ art.summary || art.subtitle }}
+                  </p>
+                </div>
+                <ArrowUpRight :size="15" class="pf-search-item-arrow" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div v-else class="pf-search-empty">
+              <span>{{ searchError || '换个关键词试试，或点击右上角「改用 RAG 提问」从知识库中综合解答。' }}</span>
+            </div>
+
+            <div v-if="searchResults.length && !isSearching" class="pf-ai-response-actions">
+              <button
+                type="button"
+                class="pf-ai-action-secondary"
+                @click="emit('openSearch', lastSearchQuery)"
+              >
+                <span>在全局搜索中查看更多</span>
+                <ArrowUpRight :size="14" />
+              </button>
+            </div>
+          </div>
+
           <div class="pf-ai-footer">
-            <span class="pf-ai-hint">Enter 发送 · 支持站内知识库上下文检索</span>
+            <span class="pf-ai-hint">
+              {{
+                stageMode === 'rag'
+                  ? 'Enter 发送 · 支持站内知识库上下文检索'
+                  : '实时检索站内文章 · 点击结果直接阅读'
+              }}
+            </span>
             <div class="pf-ai-footer-links">
               <button type="button" class="pf-text-link" @click="openAIAssistant()">
                 <Bot :size="14" />
                 打开完整 AI 助手
+              </button>
+              <button type="button" class="pf-text-link" @click="emit('openSearch', aiQuery.trim())">
+                <Search :size="13" />
+                全局搜索
               </button>
               <button type="button" class="pf-text-link" @click="emit('navigate', 'blog')">
                 浏览全部文章
@@ -695,66 +1038,6 @@ onUnmounted(() => revealObserver?.disconnect())
         </div>
       </div>
     </section>
-
-    <!-- ===== CASE STUDY / DARK SECTION ===== -->
-    <section class="pf-section pf-section-dark pf-case">
-      <div class="pf-section-inner">
-        <div class="pf-section-intro pf-reveal">
-          <span class="pf-badge pf-badge-dark">Case Study</span>
-          <h2>Bringing clarity<br />to personal knowledge.</h2>
-        </div>
-
-        <div class="pf-case-grid pf-reveal">
-          <div class="pf-case-meta">
-            <div class="pf-case-meta-item">
-              <span class="pf-case-label">Project</span>
-              <span class="pf-case-val">Nextify Personal Platform</span>
-            </div>
-            <div class="pf-case-meta-item">
-              <span class="pf-case-label">Role</span>
-              <span class="pf-case-val">Builder / Writer / Product Designer</span>
-            </div>
-            <div class="pf-case-meta-item">
-              <span class="pf-case-label">Year</span>
-              <span class="pf-case-val">2023 — Present</span>
-            </div>
-          </div>
-
-          <div class="pf-case-body">
-            <p>
-              Nextify started as a personal blog but quickly evolved into something more — a digital
-              studio where writing, AI tools, and product experiments coexist. The goal was simple:
-              create a space where ideas can be captured, connected, and shared without friction.
-            </p>
-            <h3>Creating a System, Not Just a Website</h3>
-            <p>
-              Rather than treating each project as a standalone product, I built Nextify as an
-              integrated system. The blog feeds into the AI assistant's knowledge base. The
-              assessment tool shares data with the quantitative lab. Every component reinforces
-              every other.
-            </p>
-            <h3>A Living, Breathing Workspace</h3>
-            <p>
-              Nextify is never "finished." It grows as I learn, shifts as I experiment, and
-              documents the journey in real time. This site is both the tool and the artifact —
-              a portfolio that demonstrates its own values by existing.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== CLOSING ===== -->
-    <section class="pf-section pf-closing">
-      <div class="pf-section-inner pf-closing-inner pf-reveal">
-        <Search :size="24" class="pf-closing-icon" />
-        <h2>Looking for a specific thought?</h2>
-        <p>Search across all writings, assessments, and experiments.</p>
-        <button class="pf-btn pf-btn-outline" type="button" @click="$emit('openSearch', '')">
-          Search Nextify
-        </button>
-      </div>
-    </section>
   </main>
 </template>
 
@@ -777,13 +1060,7 @@ onUnmounted(() => revealObserver?.disconnect())
 }
 
 .pf-section-light {
-  background: #f8f8f8;
-}
-
-.pf-section-dark {
-  background: #1a1a1a;
-  color: #ffffff;
-  border-bottom-color: rgba(255, 255, 255, 0.08);
+  background: #f8fafc;
 }
 
 .pf-section-inner {
@@ -819,11 +1096,6 @@ onUnmounted(() => revealObserver?.disconnect())
   border-radius: 999px;
 }
 
-.pf-badge-dark {
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.7);
-}
-
 .pf-section-intro h2 {
   margin: 0 0 0.75rem;
   font-size: clamp(2.4rem, 5vw, 3.8rem);
@@ -831,10 +1103,6 @@ onUnmounted(() => revealObserver?.disconnect())
   line-height: 1.08;
   letter-spacing: -0.02em;
   color: inherit;
-}
-
-.pf-section-dark .pf-section-intro h2 {
-  color: #ffffff;
 }
 
 .pf-section-desc {
@@ -853,9 +1121,8 @@ onUnmounted(() => revealObserver?.disconnect())
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(64px + 2rem) 1.5rem 2rem;
+  padding: calc(64px + 2rem) 1.5rem 3rem;
   text-align: center;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .pf-hero-bg {
@@ -879,8 +1146,9 @@ onUnmounted(() => revealObserver?.disconnect())
   background: linear-gradient(
     to bottom,
     rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.55) 40%,
-    rgba(255, 255, 255, 0.88) 100%
+    rgba(255, 255, 255, 0.45) 48%,
+    rgba(255, 255, 255, 0.88) 82%,
+    #ffffff 100%
   );
 }
 
@@ -987,6 +1255,7 @@ onUnmounted(() => revealObserver?.disconnect())
 }
 
 .pf-bento-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   border-radius: 14px;
@@ -999,10 +1268,34 @@ onUnmounted(() => revealObserver?.disconnect())
     border-color 0.25s ease;
 }
 
+.pf-bento-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(28rem 18rem at 15% 0%, rgba(192, 132, 252, 0.14), transparent 60%),
+    radial-gradient(28rem 18rem at 90% 100%, rgba(56, 189, 248, 0.12), transparent 60%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.32s ease;
+}
+
+.pf-bento-card > * {
+  position: relative;
+  z-index: 1;
+}
+
 .pf-bento-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.08);
-  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow:
+    0 18px 42px rgba(15, 23, 42, 0.07),
+    0 6px 24px -6px rgba(139, 92, 246, 0.12);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.pf-bento-card:hover::before {
+  opacity: 1;
 }
 
 .pf-bento-card:focus-visible,
@@ -1032,9 +1325,17 @@ onUnmounted(() => revealObserver?.disconnect())
   color: #ffffff;
 }
 
+.pf-bento-dark::before {
+  background:
+    radial-gradient(28rem 18rem at 15% 0%, rgba(168, 85, 247, 0.22), transparent 60%),
+    radial-gradient(28rem 18rem at 90% 100%, rgba(56, 189, 248, 0.2), transparent 60%);
+}
+
 .pf-bento-dark:hover {
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.25);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.28),
+    0 8px 28px -8px rgba(139, 92, 246, 0.25);
 }
 
 .pf-bento-dark:focus-visible {
@@ -1488,7 +1789,43 @@ onUnmounted(() => revealObserver?.disconnect())
 
 /* ===== AI DIGITAL TWIN PROMPT STAGE ===== */
 .pf-ai-section {
-  background: radial-gradient(circle at 50% 0%, rgba(17, 17, 17, 0.025), transparent 65%), #ffffff;
+  position: relative;
+  overflow: clip;
+  background: #ffffff;
+}
+
+.pf-ai-section::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: min(980px, 94vw);
+  height: 440px;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(closest-side at 28% 45%, rgba(192, 132, 252, 0.22), transparent 72%),
+    radial-gradient(closest-side at 72% 52%, rgba(56, 189, 248, 0.2), transparent 72%),
+    radial-gradient(closest-side at 50% 62%, rgba(244, 114, 182, 0.14), transparent 70%);
+  filter: blur(54px);
+  pointer-events: none;
+  z-index: 0;
+  animation: pfAuroraBreathe 14s ease-in-out infinite alternate;
+}
+
+@keyframes pfAuroraBreathe {
+  0% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+}
+
+.pf-ai-section .pf-section-inner {
+  position: relative;
+  z-index: 1;
 }
 
 .pf-ai-stage {
@@ -1496,9 +1833,13 @@ onUnmounted(() => revealObserver?.disconnect())
   margin: 0 auto;
   padding: 1.45rem 1.55rem;
   border-radius: 18px;
-  background: #fafafa;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.045);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 24px 60px -18px rgba(99, 102, 241, 0.14),
+    0 8px 24px rgba(0, 0, 0, 0.04);
   display: flex;
   flex-direction: column;
   gap: 1.05rem;
@@ -1512,17 +1853,66 @@ onUnmounted(() => revealObserver?.disconnect())
   flex-wrap: wrap;
 }
 
-.pf-ai-engine {
+.pf-topbar-left {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.82rem;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.pf-mode-switch {
+  display: inline-flex;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.045);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  gap: 0.15rem;
+}
+
+.pf-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.78rem;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: rgba(0, 0, 0, 0.58);
+  font: inherit;
+  font-size: 0.76rem;
   font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.pf-mode-btn:hover {
   color: #111111;
 }
 
-.pf-ai-engine .pf-live-dot {
-  color: #10b981;
+.pf-mode-btn[aria-selected="true"] {
+  background: #ffffff;
+  color: #111111;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.pf-ai-input-clear {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: rgba(0, 0, 0, 0.4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pf-ai-input-clear:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: #111111;
 }
 
 .pf-ai-model-tag {
@@ -1830,6 +2220,136 @@ onUnmounted(() => revealObserver?.disconnect())
   flex-wrap: wrap;
 }
 
+/* Search results inside Prompt Stage */
+.pf-search-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.pf-search-handoff {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.11);
+  background: #fafafa;
+  color: #111111;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.pf-search-handoff:hover {
+  border-color: #111111;
+  background: #ffffff;
+}
+
+.pf-search-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.pf-search-item {
+  width: 100%;
+  text-align: left;
+  padding: 0.78rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  background: #fafafa;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.68rem;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+}
+
+.pf-search-item:hover {
+  border-color: rgba(0, 0, 0, 0.25);
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.pf-search-item-icon {
+  color: rgba(0, 0, 0, 0.45);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.pf-search-item-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.pf-search-item-top {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.pf-search-item-title {
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: #111111;
+  line-height: 1.4;
+}
+
+.pf-search-mark {
+  background: rgba(250, 204, 21, 0.34);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.pf-search-cat {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  color: rgba(0, 0, 0, 0.62);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.pf-search-date {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: rgba(0, 0, 0, 0.4);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-search-item-desc {
+  margin: 0;
+  font-size: 0.78rem;
+  color: rgba(0, 0, 0, 0.56);
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-search-item-arrow {
+  color: rgba(0, 0, 0, 0.35);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.pf-search-item:hover .pf-search-item-arrow {
+  color: #111111;
+}
+
+.pf-search-empty {
+  font-size: 0.82rem;
+  color: rgba(0, 0, 0, 0.52);
+  padding: 0.35rem 0;
+}
+
 /* ===== NOW ===== */
 .pf-now-grid {
   display: grid;
@@ -1888,96 +2408,6 @@ onUnmounted(() => revealObserver?.disconnect())
   opacity: 0.65;
 }
 
-/* ===== CASE STUDY ===== */
-.pf-case-grid {
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: 3rem;
-}
-
-.pf-case-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding-top: 0.25rem;
-}
-
-.pf-case-meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.pf-case-label {
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.4);
-}
-
-.pf-case-val {
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.85);
-  line-height: 1.5;
-}
-
-.pf-case-body p {
-  margin: 0 0 1.2rem;
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 0.95rem;
-  line-height: 1.8;
-}
-
-.pf-case-body h3 {
-  margin: 2rem 0 0.75rem;
-  color: #ffffff;
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.pf-case-body h3:first-child {
-  margin-top: 0;
-}
-
-/* ===== CLOSING ===== */
-.pf-closing {
-  text-align: center;
-}
-
-.pf-closing-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-}
-
-.pf-closing-icon {
-  color: rgba(0, 0, 0, 0.3);
-}
-
-.pf-closing h2 {
-  margin: 0;
-  font-size: clamp(2.4rem, 5vw, 3.8rem);
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  color: #111111;
-}
-
-.pf-closing p {
-  margin: 0;
-  color: rgba(0, 0, 0, 0.45);
-  font-size: 1rem;
-  line-height: 1.7;
-}
-
-.pf-closing .pf-btn {
-  margin-top: 0.5rem;
-}
-
 /* ===== REVEAL ANIMATION ===== */
 .pf-reveal {
   opacity: 0;
@@ -1996,6 +2426,14 @@ onUnmounted(() => revealObserver?.disconnect())
   .pf-hero-bg svg animate,
   .pf-hero-bg svg animateTransform {
     display: none;
+  }
+
+  .pf-ai-section::before {
+    animation: none;
+  }
+
+  .pf-bento-card::before {
+    transition: none;
   }
 
   .pf-reveal {
@@ -2022,17 +2460,6 @@ onUnmounted(() => revealObserver?.disconnect())
 
   .pf-ai-stage {
     padding: 1.2rem;
-  }
-
-  .pf-case-grid {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-  }
-
-  .pf-case-meta {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 1.5rem 2.5rem;
   }
 }
 
@@ -2186,32 +2613,6 @@ onUnmounted(() => revealObserver?.disconnect())
     font-size: 1.3rem;
   }
   .pf-section-desc {
-    font-size: 0.82rem;
-  }
-
-  /* ── Case Study ── */
-  .pf-case-grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-  .pf-case-meta {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.75rem 1.2rem;
-  }
-  .pf-case-val {
-    font-size: 0.8rem;
-  }
-  .pf-case-body p {
-    font-size: 0.82rem;
-    line-height: 1.6;
-  }
-
-  /* ── Closing ── */
-  .pf-closing h2 {
-    font-size: 1.5rem;
-  }
-  .pf-closing p {
     font-size: 0.82rem;
   }
 }
