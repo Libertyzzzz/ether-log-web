@@ -1267,12 +1267,74 @@ export async function fetchKnowledgeStats(): Promise<KnowledgeStatsVo> {
    ========================================================================= */
 
 export type StrategyType = 'ma-cross' | 'momentum' | 'rsi' | 'custom'
+export type MarketCode = 'CN' | 'HK' | 'US' | 'GOLD' | 'MACRO'
+export type OverviewRange = '1d' | '1m' | '1y'
 
 export interface QuantStrategy {
   id: number
   name: string
   type: StrategyType
   description: string
+}
+
+export interface IndexCatalogItem {
+  symbol: string
+  name: string
+  market: MarketCode
+  featured: boolean
+  currency: string
+  unit?: string | null
+  sessionLabels: string[]
+}
+
+export interface IndexSparkPoint {
+  time: string
+  price: number
+  avg?: number | null
+}
+
+export interface IndexCardSnapshot {
+  symbol: string
+  name: string
+  market: MarketCode
+  available: boolean
+  error?: string | null
+  source?: string | null
+  tradeDate?: string | null
+  price?: number | null
+  prevClose?: number | null
+  change?: number | null
+  changePct?: number | null
+  high?: number | null
+  low?: number | null
+  amplitude?: number | null
+  unit?: string | null
+  statusLabel?: string | null
+  fixedRange?: number[] | null
+  sessionLabels: string[]
+  points: IndexSparkPoint[]
+}
+
+export interface MarketOverviewResponse {
+  range: OverviewRange
+  updatedAt: string
+  indices: IndexCardSnapshot[]
+  unavailableSymbols: string[]
+}
+
+export interface IndexKLineResponse {
+  symbol: string
+  name: string
+  market: string
+  available: boolean
+  error?: string | null
+  source?: string | null
+  dates: string[]
+  kline: [number, number, number, number][]
+  volumes: number[]
+  ma5: (number | null)[]
+  ma20: (number | null)[]
+  drawdowns: number[]
 }
 
 export interface BacktestRequest {
@@ -1296,6 +1358,13 @@ export interface BacktestSummary {
   trades: number
   profitFactor: number
   lastRunAt: string
+  benchmarkReturn?: number
+  excessReturn?: number
+  symbolName?: string
+  market?: string
+  dataSource?: string
+  actualStartDate?: string
+  actualEndDate?: string
 }
 
 export interface CurvePoint {
@@ -1318,8 +1387,26 @@ export interface BacktestResponse {
   summary: BacktestSummary
   equityCurve: CurvePoint[]
   drawdownCurve: CurvePoint[]
+  benchmarkCurve?: CurvePoint[]
   trades: TradeRecord[]
 }
+
+export const DEFAULT_INDEX_CATALOG: IndexCatalogItem[] = [
+  { symbol: 'SH000001', name: '上证指数', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+  { symbol: 'SZ399006', name: '创业板指', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+  { symbol: 'SH000300', name: '沪深300', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+  { symbol: 'SH000688', name: '科创50', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+  { symbol: 'HSTECH', name: '恒生科技', market: 'HK', featured: true, currency: 'HKD', sessionLabels: ['09:30', '12:00/13:00', '16:00'] },
+  { symbol: 'IXIC', name: '纳斯达克综合', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
+  { symbol: 'NDX', name: '纳斯达克100', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
+  { symbol: 'SPX', name: '标普500', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
+  { symbol: 'US10Y', name: '十年期美债收益率', market: 'MACRO', featured: true, currency: 'USD', unit: '%', sessionLabels: ['08:20', '12:00', '15:00 ET'] },
+  { symbol: 'SHGOLD', name: '上海黄金 Au99.99', market: 'GOLD', featured: true, currency: 'CNY', unit: '元/克', sessionLabels: ['20:00', '09:00', '15:30'] },
+  { symbol: 'XAUUSD', name: '伦敦金现货', market: 'GOLD', featured: true, currency: 'USD', unit: '美元/盎司', sessionLabels: ['00:00', '12:00', '24:00'] },
+  { symbol: 'FNG', name: '贪婪指数 F&G', market: 'MACRO', featured: true, currency: 'IDX', unit: '/100', sessionLabels: ['近30日', '中性 50', '最新'] },
+  { symbol: 'VIX', name: '恐慌指数 VIX', market: 'MACRO', featured: true, currency: 'IDX', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
+  { symbol: 'SH000905', name: '中证500', market: 'CN', featured: false, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+]
 
 /**
  * 获取系统支持的量化策略列表
@@ -1327,6 +1414,41 @@ export interface BacktestResponse {
 export async function fetchQuantStrategies(): Promise<QuantStrategy[]> {
   const res = await axios.get<ResultResponse<QuantStrategy[]>>('/api/quant/strategies')
   return res.data.data || []
+}
+
+/**
+ * 获取核心指数分时/阶段看板（A股 + 恒生科技 + 美股）
+ */
+export async function fetchQuantMarketsOverview(
+  range: OverviewRange = '1d',
+  force = false,
+): Promise<MarketOverviewResponse> {
+  const res = await axios.get<ResultResponse<MarketOverviewResponse>>('/api/quant/markets/overview', {
+    params: { range, force },
+  })
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '市场看板加载失败')
+}
+
+/**
+ * 获取指定指数的历史 K 线与均线数据
+ */
+export async function fetchQuantIndexKLine(
+  symbol: string,
+  startDate: string,
+  endDate: string,
+  timeframe = '1D',
+): Promise<IndexKLineResponse> {
+  const res = await axios.get<ResultResponse<IndexKLineResponse>>(
+    `/api/quant/kline/${encodeURIComponent(symbol)}`,
+    { params: { start_date: startDate, end_date: endDate, timeframe } },
+  )
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || 'K 线数据获取失败')
 }
 
 /**
@@ -1351,9 +1473,29 @@ export async function saveQuantStrategy(payload: BacktestRequest & { name?: stri
 /**
  * 获取可用标的与周期选项
  */
-export async function fetchQuantSymbols(): Promise<{ symbols: string[]; timeframes: string[] }> {
-  const res = await axios.get<ResultResponse<{ symbols: string[]; timeframes: string[] }>>('/api/quant/symbols')
-  return res.data.data || { symbols: ['BTC-USDT', 'ETH-USDT'], timeframes: ['15m', '1H', '4H', '1D'] }
+export async function fetchQuantSymbols(): Promise<{
+  catalog: IndexCatalogItem[]
+  symbols: string[]
+  timeframes: string[]
+}> {
+  const res = await axios.get<ResultResponse<{
+    catalog?: IndexCatalogItem[]
+    symbols: string[]
+    timeframes: string[]
+  }>>('/api/quant/symbols')
+  const data = res.data.data
+  if (data) {
+    return {
+      catalog: data.catalog?.length ? data.catalog : DEFAULT_INDEX_CATALOG,
+      symbols: data.symbols?.length ? data.symbols : DEFAULT_INDEX_CATALOG.map(i => i.symbol),
+      timeframes: data.timeframes?.length ? data.timeframes : ['1D', '1W', '1M'],
+    }
+  }
+  return {
+    catalog: DEFAULT_INDEX_CATALOG,
+    symbols: DEFAULT_INDEX_CATALOG.map(i => i.symbol),
+    timeframes: ['1D', '1W', '1M'],
+  }
 }
 // ═══ SWCS 安睡复利系统接口 ═══
 

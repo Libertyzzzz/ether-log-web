@@ -32,10 +32,11 @@ const selectedAsset = ref<FactorScoreResult | any>(null)
 const selectedAssetType = ref<'stock' | 'etf'>('stock')
 
 // 表单
+const todayStr = new Date().toISOString().slice(0, 10)
 const form = ref<SWCSBacktestRequest>({
   initialCapital: 1000000,
   startDate: '2020-01-01',
-  endDate: '2026-09-01',
+  endDate: todayStr,
   rebalanceFreq: 'monthly',
   stockPool: ['600900', '601088', '600519', '600941'],
   etfPool: ['512890', '510030', '511010', '513180', '588000', '512480'],
