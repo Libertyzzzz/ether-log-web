@@ -1442,6 +1442,29 @@ export async function fetchQuantMarketsOverview(
   throw new Error(res.data.message || '市场看板加载失败')
 }
 
+export interface MarketCardRefreshResponse {
+  card: IndexCardSnapshot
+  updatedAt: string
+}
+
+/**
+ * 单标的卡片刷新（悬停单卡刷新，仅抓取指定标的并回填缓存）
+ */
+export async function fetchQuantMarketCard(
+  symbol: string,
+  range: OverviewRange = '1d',
+  force = true,
+): Promise<MarketCardRefreshResponse> {
+  const res = await axios.get<ResultResponse<MarketCardRefreshResponse>>(
+    `/api/quant/markets/card/${encodeURIComponent(symbol)}`,
+    { params: { range, force } },
+  )
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '单标的行情刷新失败')
+}
+
 /**
  * 获取指定指数的历史 K 线与均线数据
  */

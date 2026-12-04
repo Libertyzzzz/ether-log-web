@@ -20,6 +20,7 @@ import {
 import {
   DEFAULT_INDEX_CATALOG,
   fetchQuantIndexKLine,
+  fetchQuantMarketCard,
   fetchQuantMarketsOverview,
   fetchQuantStrategies,
   fetchQuantSymbols,
@@ -93,6 +94,23 @@ const overviewRange = ref<OverviewRange>('1d')
 const marketOverview = ref<MarketOverviewResponse | null>(null)
 const overviewLoading = ref(false)
 const overviewError = ref<string | null>(null)
+const refreshingCards = reactive<Record<string, boolean>>({})
+
+const AUTO_REFRESH_STORAGE_KEY = 'quant_auto_refresh_60s'
+const AUTO_REFRESH_INTERVAL_MS = 60_000
+
+function readStoredAutoRefresh(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(AUTO_REFRESH_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+const autoRefreshEnabled = ref<boolean>(readStoredAutoRefresh())
+const isDocumentVisible = ref<boolean>(typeof document !== 'undefined' ? document.visibilityState === 'visible' : true)
+let lastOverviewFetchedAt = 0
+let autoRefreshTimer: ReturnType<typeof setInterval> | null = null
 
 // Index K-line state
 const klineData = ref<IndexKLineResponse | null>(null)
@@ -133,6 +151,13 @@ const chartModeTabs: Array<{ key: ChartMode; label: string }> = [
 ]
 
 const isLocked = computed(() => !props.isLoggedIn)
+const autoRefreshActive = computed(
+  () =>
+    autoRefreshEnabled.value
+    && activeMode.value === 'single'
+    && overviewRange.value === '1d'
+    && isDocumentVisible.value,
+)
 const activeStrategy = computed(() => strategies.value.find(item => item.type === form.strategyType) || strategies.value[0])
 const activeIndexMeta = computed(() => catalog.value.find(item => item.symbol === form.symbol) || catalog.value[0])
 const activeOverviewCard = computed(() => marketOverview.value?.indices.find(item => item.symbol === form.symbol) || null)
@@ -541,15 +566,108 @@ function renderChart() {
   chart.setOption(option, true)
 }
 
-async function loadMarketsOverview(range: OverviewRange = overviewRange.value, force = false) {
-  overviewLoading.value = true
-  overviewError.value = null
+function stopAutoRefreshTimer() {
+  if (autoRefreshTimer !== null) {
+    clearInterval(autoRefreshTimer)
+    autoRefreshTimer = null
+  }
+}
+
+function syncAutoRefreshTimer() {
+  stopAutoRefreshTimer()
+  if (!autoRefreshActive.value) return
+  autoRefreshTimer = setInterval(() => {
+    if (autoRefreshActive.value) {
+      void loadMarketsOverview('1d', false, true)
+    }
+  }, AUTO_REFRESH_INTERVAL_MS)
+}
+
+async function loadMarketsOverview(
+  range: OverviewRange = overviewRange.value,
+  force = false,
+  silent = false,
+) {
+  if (silent && overviewLoading.value) return
+  if (!silent) {
+    overviewLoading.value = true
+    overviewError.value = null
+  }
   try {
-    marketOverview.value = await fetchQuantMarketsOverview(range, force)
+    const data = await fetchQuantMarketsOverview(range, force)
+    if (overviewRange.value === range) {
+      marketOverview.value = data
+      overviewError.value = null
+      lastOverviewFetchedAt = Date.now()
+    }
+    if (force && !silent && autoRefreshActive.value) {
+      syncAutoRefreshTimer()
+    }
   } catch (err: any) {
-    overviewError.value = err?.message || '无法连接量化行情服务，请检查服务是否启动'
+    if (!silent) {
+      overviewError.value = err?.message || '无法连接量化行情服务，请检查服务是否启动'
+    }
   } finally {
-    overviewLoading.value = false
+    if (!silent) {
+      overviewLoading.value = false
+    }
+  }
+}
+
+async function handleRefreshSingleCard(symbol: string) {
+  if (refreshingCards[symbol]) return
+  const reqRange = overviewRange.value
+  refreshingCards[symbol] = true
+  try {
+    const { card, updatedAt } = await fetchQuantMarketCard(symbol, reqRange, true)
+    if (marketOverview.value && overviewRange.value === reqRange) {
+      const exists = marketOverview.value.indices.some(item => item.symbol === card.symbol)
+      const nextIndices = exists
+        ? marketOverview.value.indices.map(item => (item.symbol === card.symbol ? card : item))
+        : [...marketOverview.value.indices, card]
+      marketOverview.value = {
+        ...marketOverview.value,
+        updatedAt,
+        indices: nextIndices,
+        unavailableSymbols: nextIndices.filter(item => !item.available).map(item => item.symbol),
+      }
+    }
+    if (!card.available) {
+      toast(`${card.name} 暂未获取到最新公开行情`, 'info')
+    }
+  } catch (err: any) {
+    toast(err?.message || '单标的行情刷新失败', 'error')
+  } finally {
+    refreshingCards[symbol] = false
+  }
+}
+
+function handleToggleAutoRefresh() {
+  const next = !autoRefreshEnabled.value
+  autoRefreshEnabled.value = next
+  try {
+    window.localStorage.setItem(AUTO_REFRESH_STORAGE_KEY, next ? '1' : '0')
+  } catch {
+    // 忽略隐私模式存储异常
+  }
+  if (!next) {
+    toast('已关闭 60s 自动刷新', 'info')
+    return
+  }
+  if (overviewRange.value !== '1d') {
+    toast('已开启 60s 自动刷新（切回「分时」视图后生效）', 'info')
+    return
+  }
+  toast('已开启前台 60s 自动刷新（仅分时且标签页可见时生效）', 'success')
+  if (autoRefreshActive.value && Date.now() - lastOverviewFetchedAt >= AUTO_REFRESH_INTERVAL_MS) {
+    void loadMarketsOverview('1d', false, true)
+  }
+}
+
+function handleVisibilityChange() {
+  isDocumentVisible.value = typeof document === 'undefined' ? true : document.visibilityState === 'visible'
+  if (autoRefreshActive.value && Date.now() - lastOverviewFetchedAt >= AUTO_REFRESH_INTERVAL_MS) {
+    void loadMarketsOverview('1d', false, true)
   }
 }
 
@@ -715,6 +833,10 @@ watch(activeMode, async (mode) => {
   }
 })
 
+watch(autoRefreshActive, () => {
+  syncAutoRefreshTimer()
+})
+
 onMounted(async () => {
   try {
     const [strategyList, symbolsMeta] = await Promise.all([
@@ -737,10 +859,14 @@ onMounted(async () => {
     loadIndexKLine(),
   ])
   window.addEventListener('resize', handleResize)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
+  syncAutoRefreshTimer()
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
+  stopAutoRefreshTimer()
   chart?.dispose()
   chart = null
 })
@@ -856,9 +982,14 @@ onUnmounted(() => {
           :loading="overviewLoading"
           :range="overviewRange"
           :error-message="overviewError"
+          :refreshing-symbols="refreshingCards"
+          :auto-refresh="autoRefreshEnabled"
+          :auto-refresh-active="autoRefreshActive"
           @select="handleSelectSymbolFromGrid"
           @change-range="handleRangeChange"
           @refresh="loadMarketsOverview(overviewRange, true)"
+          @refresh-card="handleRefreshSingleCard"
+          @toggle-auto-refresh="handleToggleAutoRefresh"
         />
 
         <!-- 二级单标策略选项卡 -->

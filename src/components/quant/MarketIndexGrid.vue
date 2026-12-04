@@ -14,12 +14,17 @@ const props = defineProps<{
   loading: boolean
   range: OverviewRange
   errorMessage: string | null
+  refreshingSymbols?: Record<string, boolean>
+  autoRefresh?: boolean
+  autoRefreshActive?: boolean
 }>()
 
 const emit = defineEmits<{
   select: [symbol: string]
   changeRange: [range: OverviewRange]
   refresh: []
+  refreshCard: [symbol: string]
+  toggleAutoRefresh: []
 }>()
 
 type MarketFilter = 'ALL' | MarketCode
@@ -249,6 +254,27 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
         <div class="action-cluster">
           <button
             type="button"
+            class="icon-pill-btn live-toggle-btn"
+            :class="{
+              armed: Boolean(autoRefresh),
+              live: Boolean(autoRefresh && range === '1d'),
+            }"
+            :aria-pressed="Boolean(autoRefresh)"
+            :title="
+              autoRefresh
+                ? range === '1d'
+                  ? '已开启前台 60s 自动刷新（后台标签页自动暂停，仅分时视图生效）'
+                  : '已开启 60s 自动刷新（切回「分时」视图后自动生效）'
+                : '开启前台可见时每 60s 自动刷新分时行情'
+            "
+            @click="emit('toggleAutoRefresh')"
+          >
+            <span class="live-dot" :class="{ pulsing: Boolean(autoRefreshActive) }" aria-hidden="true"></span>
+            <span>{{ autoRefresh ? (range === '1d' ? '60s 自动' : '60s 待机') : '自动' }}</span>
+          </button>
+
+          <button
+            type="button"
             class="icon-pill-btn"
             :disabled="loading"
             title="刷新公开行情"
@@ -316,13 +342,20 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
       </div>
 
       <div v-else class="cards-grid">
-        <button
+        <article
           v-for="item in filteredIndices"
           :key="item.symbol"
-          type="button"
+          role="button"
+          tabindex="0"
           class="index-card"
-          :class="{ active: item.symbol === selectedSymbol, unavailable: !item.available }"
+          :class="{
+            active: item.symbol === selectedSymbol,
+            unavailable: !item.available,
+            'is-refreshing': Boolean(refreshingSymbols?.[item.symbol]),
+          }"
           @click="emit('select', item.symbol)"
+          @keydown.enter.prevent="emit('select', item.symbol)"
+          @keydown.space.prevent="emit('select', item.symbol)"
         >
           <div class="card-head">
             <div class="card-name-wrap">
@@ -420,13 +453,29 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
               <span>低 {{ formatNum(item.low) }}</span>
               <span v-if="item.unit && item.unit !== '%' && item.unit !== '/100'">{{ item.unit }}</span>
               <span v-else>振幅 {{ item.amplitude?.toFixed(2) ?? '0.00' }}%</span>
-              <span class="foot-source">{{ item.tradeDate?.slice(5) }} · {{ item.source }}</span>
             </template>
             <template v-else>
               <span>{{ item.symbol }} · 数据缺失</span>
             </template>
+
+            <div class="foot-right">
+              <span v-if="item.available" class="foot-source">{{ item.tradeDate?.slice(5) }} · {{ item.source }}</span>
+              <button
+                type="button"
+                class="card-refresh-btn"
+                :disabled="Boolean(refreshingSymbols?.[item.symbol])"
+                :title="`仅刷新 ${item.name} 行情`"
+                :aria-label="`仅刷新 ${item.name} 行情`"
+                @click.stop="emit('refreshCard', item.symbol)"
+                @keydown.enter.stop
+                @keydown.space.stop
+              >
+                <RefreshCw :size="11" :class="{ spinning: Boolean(refreshingSymbols?.[item.symbol]) }" />
+                <span>{{ refreshingSymbols?.[item.symbol] ? '更新中' : '刷新' }}</span>
+              </button>
+            </div>
           </div>
-        </button>
+        </article>
       </div>
     </template>
   </section>
@@ -564,9 +613,56 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
 .pill-btn:focus-visible,
 .icon-pill-btn:focus-visible,
 .ticker-chip:focus-visible,
-.index-card:focus-visible {
+.index-card:focus-visible,
+.card-refresh-btn:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
+}
+
+.live-toggle-btn {
+  gap: 0.36rem;
+}
+
+.live-toggle-btn.armed {
+  border-color: rgba(245, 158, 11, 0.38);
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.live-toggle-btn.armed.live {
+  border-color: rgba(16, 185, 129, 0.38);
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #94a3b8;
+  flex: none;
+}
+
+.live-toggle-btn.armed .live-dot {
+  background: #f59e0b;
+}
+
+.live-toggle-btn.armed.live .live-dot {
+  background: #10b981;
+}
+
+.live-dot.pulsing {
+  animation: livePulse 2.2s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0);
+  }
 }
 
 .spinning {
@@ -846,8 +942,91 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
   flex-wrap: wrap;
 }
 
+.foot-right {
+  position: relative;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 20px;
+  min-width: 54px;
+}
+
 .foot-source {
   color: #94a3b8;
+  transition: opacity 0.16s ease;
+}
+
+.card-refresh-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%) scale(0.94);
+  opacity: 0;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.14rem 0.44rem;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  background: #ffffff;
+  color: #1d4ed8;
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: opacity 0.16s ease, transform 0.16s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.card-refresh-btn:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+
+.card-refresh-btn:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.index-card:hover .foot-source,
+.index-card:focus-within .foot-source,
+.index-card.is-refreshing .foot-source {
+  opacity: 0;
+}
+
+.index-card:hover .card-refresh-btn,
+.index-card:focus-within .card-refresh-btn,
+.index-card.is-refreshing .card-refresh-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scale(1);
+}
+
+.index-card.unavailable .card-refresh-btn {
+  position: static;
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .foot-right {
+    gap: 0.35rem;
+  }
+  .card-refresh-btn {
+    position: static;
+    transform: none;
+    opacity: 0.88;
+    pointer-events: auto;
+  }
+  .index-card:hover .foot-source,
+  .index-card:focus-within .foot-source,
+  .index-card.is-refreshing .foot-source {
+    opacity: 1;
+  }
 }
 
 /* Skeleton */
@@ -910,10 +1089,13 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
 @media (prefers-reduced-motion: reduce) {
   .index-card,
   .pill-btn,
-  .icon-pill-btn {
+  .icon-pill-btn,
+  .foot-source,
+  .card-refresh-btn {
     transition: none;
   }
   .spinning,
+  .live-dot.pulsing,
   .sk-line,
   .sk-box {
     animation: none;
