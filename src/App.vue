@@ -51,6 +51,7 @@ import { useArticles } from './composables/useArticles'
 import { useGate } from './composables/useGate'
 import { useDarkMode } from './composables/useDarkMode'
 import { useComments } from './composables/useComments'
+import { completeSplashAfter, isSplashActive, setSplashProgress } from './utils/splash'
 import {
   fetchCategories as apiFetchCategories,
   fetchTags as apiFetchTags,
@@ -98,6 +99,7 @@ const adminTotal = ref(0)
 const ADMIN_PAGE_SIZE = 6
 
 const { accessGranted, isCheckingGate, checkGateStatus, validateAccessCode } = useGate()
+const splashBlocking = ref(isSplashActive())
 
 const {
   isLoggedIn,
@@ -1239,6 +1241,15 @@ onMounted(async () => {
     showAppToast(`🚫 ${friendlyMessage}`, 'error')
   })
 
+  const fontsReadyPromise =
+    typeof document !== 'undefined' && document.fonts?.ready
+      ? document.fonts.ready.catch(() => undefined)
+      : Promise.resolve()
+
+  if (splashBlocking.value) {
+    setSplashProgress(0.45)
+  }
+
   const gatePromise = checkGateStatus()
 
   // 优先识别专属预览链接参数 (?preview=xxx)，先换取真实后端 JWT 再初始化后续数据请求
@@ -1252,13 +1263,33 @@ onMounted(async () => {
     initFromLocalStorage()
   }
 
-  await Promise.all([
+  const startupTasks = [
     gatePromise,
     fetchUserProfile(true),
     fetchCategories(),
     fetchTags(),
     refreshArticleData(),
-  ])
+    fontsReadyPromise,
+  ]
+  let settledCount = 0
+  const totalTasks = startupTasks.length
+  const trackedTasks = startupTasks.map((task) =>
+    Promise.resolve(task).finally(() => {
+      settledCount += 1
+      if (splashBlocking.value) {
+        setSplashProgress(0.45 + (settledCount / totalTasks) * 0.49)
+      }
+    }),
+  )
+  const bootPromise = Promise.allSettled(trackedTasks)
+
+  if (splashBlocking.value) {
+    void completeSplashAfter(bootPromise, { minDurationMs: 900, maxDurationMs: 2800 }).finally(() => {
+      splashBlocking.value = false
+    })
+  }
+
+  await bootPromise
   if (canAccessDashboard.value && isAdminConsolePage.value) {
     try {
       fetchPendingComments(true)
@@ -1291,8 +1322,8 @@ onUnmounted(() => {
 <template>
   <div class="app-container" :class="{ 'gate-pending': isCheckingGate }">
     <!-- 全局初始加载 Loading -->
-    <div v-if="isCheckingGate" class="app-init-loader">
-      <div class="loader-logo">E</div>
+    <div v-if="isCheckingGate && !splashBlocking" class="app-init-loader">
+      <div class="loader-logo">N</div>
       <div class="loader-line"></div>
     </div>
 
