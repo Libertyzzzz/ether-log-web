@@ -8,6 +8,7 @@ import {
   CandlestickChart,
   Database,
   Download,
+  Flame,
   Globe2,
   Layers,
   Play,
@@ -39,6 +40,7 @@ import {
 import { toast } from '../utils/toast'
 import MarketIndexGrid from './quant/MarketIndexGrid.vue'
 import PortfolioStrategyPanel from './quant/PortfolioStrategyPanel.vue'
+import XhsSentimentPanel from './quant/XhsSentimentPanel.vue'
 import SWCSDashboard from './swcs/SWCSDashboard.vue'
 
 const props = defineProps<{
@@ -125,16 +127,17 @@ const tradeRecords = ref<TradeRecord[]>([])
 const backtestError = ref<string | null>(null)
 
 const chartMode = ref<ChartMode>('kline')
-const activeMode = ref<'single' | 'portfolio' | 'swcs'>('single')
+const activeMode = ref<'single' | 'portfolio' | 'swcs' | 'xhs'>('single')
 const portfolioSyncTrigger = ref(0)
 const isRunning = ref(false)
 const chartRef = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
 
-const workspaceTabs: Array<{ key: 'single' | 'portfolio' | 'swcs'; label: string; icon: any }> = [
+const workspaceTabs: Array<{ key: 'single' | 'portfolio' | 'swcs' | 'xhs'; label: string; icon: any }> = [
   { key: 'single', label: '行情与单标回测', icon: CandlestickChart },
   { key: 'portfolio', label: '全球组合策略', icon: Layers },
   { key: 'swcs', label: 'SWCS 安睡系统', icon: ShieldCheck },
+  { key: 'xhs', label: '小红书指数', icon: Flame },
 ]
 
 const datePresets: Array<{ label: string; months: number }> = [
@@ -783,7 +786,7 @@ function selectStrategy(type: QuantStrategy['type']) {
   form.strategyType = type
 }
 
-function selectWorkspace(mode: 'single' | 'portfolio' | 'swcs') {
+function selectWorkspace(mode: 'single' | 'portfolio' | 'swcs' | 'xhs') {
   activeMode.value = mode
 }
 
@@ -916,13 +919,13 @@ onUnmounted(() => {
         <div class="quant-hero-aside">
           <div class="quant-aside-item">
             <span class="aside-label">MODEL</span>
-            <strong>{{ activeMode === 'swcs' ? 'SWCS 安睡系统' : activeMode === 'portfolio' ? '全球组合配置' : activeStrategy.name }}</strong>
+            <strong>{{ activeMode === 'swcs' ? 'SWCS 安睡系统' : activeMode === 'portfolio' ? '全球组合配置' : activeMode === 'xhs' ? '小红书破圈指数' : activeStrategy.name }}</strong>
           </div>
           <div class="quant-aside-divider"></div>
           <div class="quant-aside-item">
             <span class="aside-label">{{ activeMode === 'single' ? 'TARGET' : 'UNIVERSE' }}</span>
             <strong>
-              {{ activeMode === 'swcs' ? '股 / 债 / 金 / 现' : activeMode === 'portfolio' ? '跨市场轮动 · 全天候' : (activeIndexMeta?.name || form.symbol) }}<em v-if="activeMode === 'single'" class="aside-tf">{{ form.timeframe }}</em>
+              {{ activeMode === 'swcs' ? '股 / 债 / 金 / 现' : activeMode === 'portfolio' ? '跨市场轮动 · 全天候' : activeMode === 'xhs' ? '擦鞋童逆向情绪雷达' : (activeIndexMeta?.name || form.symbol) }}<em v-if="activeMode === 'single'" class="aside-tf">{{ form.timeframe }}</em>
             </strong>
           </div>
         </div>
@@ -962,6 +965,14 @@ onUnmounted(() => {
           :catalog="catalog"
           :sync-trigger="portfolioSyncTrigger"
           @open-login="$emit('openLogin')"
+        />
+      </div>
+
+      <div v-else-if="activeMode === 'xhs'" class="xhs-stage">
+        <XhsSentimentPanel
+          :is-logged-in="isLoggedIn"
+          @open-login="$emit('openLogin')"
+          @open-swcs="activeMode = 'swcs'"
         />
       </div>
 

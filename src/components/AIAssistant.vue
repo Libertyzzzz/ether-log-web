@@ -25,13 +25,14 @@ const {
   sendFreeChat,
   conversations,
   activeConversationId,
-  createConversation,
+  activeConversation,
+  startNewConversation,
   switchConversation,
   refreshConversations,
   renameConversation,
   deleteConversation,
 } = useAIAssistant()
-const showSessionPanel = ref(true)
+const showSessionPanel = ref(false)
 
 const copiedId = ref<string | null>(null)
 const editingId = ref<string | null>(null)
@@ -57,15 +58,15 @@ async function onToggleSessionPanel() {
   }
 }
 
-async function onCreateConversation() {
-  const created = await createConversation()
-  if (created) {
-    toast('已创建新会话', 'success')
-  }
+function onCreateConversation() {
+  startNewConversation()
+  showSessionPanel.value = false
+  toast('已开启新对话，发送首条消息后自动保存', 'info')
 }
 
-function onSwitchConversation(conversationId: string) {
-  switchConversation(conversationId)
+async function onSwitchConversation(conversationId: string) {
+  await switchConversation(conversationId)
+  showSessionPanel.value = false
 }
 
 function startEdit(item: any) {
@@ -212,7 +213,7 @@ const contextIntro = computed(() => {
           <button class="ai-icon-btn" @click="onToggleSessionPanel" title="会话历史">
             <History :size="14" />
           </button>
-          <button class="ai-icon-btn ai-header-action" @click="clearChat" title="重置对话">
+          <button class="ai-icon-btn ai-header-action" @click="clearChat" title="开启新对话">
             <RefreshCw :size="14" />
           </button>
           <button class="ai-icon-btn" @click="close" title="关闭（Esc）">
@@ -375,6 +376,37 @@ const contextIntro = computed(() => {
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- 当前会话归属提示（贴靠打字框上方） -->
+      <div class="ai-session-status-bar">
+        <div class="ai-session-status-left">
+          <span class="ai-session-dot" :class="{ active: Boolean(activeConversationId) }"></span>
+          <span class="ai-session-status-text">
+            <template v-if="activeConversationId">
+              当前会话：<strong>{{ activeConversation?.title || '历史会话' }}</strong>
+            </template>
+            <template v-else>
+              新对话草稿 · 首条消息发送后自动保存
+            </template>
+          </span>
+        </div>
+        <button
+          v-if="activeConversationId"
+          type="button"
+          class="ai-session-status-btn"
+          @click="onCreateConversation"
+        >
+          新对话
+        </button>
+        <button
+          v-else-if="conversations.length > 0"
+          type="button"
+          class="ai-session-status-btn"
+          @click="onToggleSessionPanel"
+        >
+          历史 ({{ conversations.length }})
+        </button>
       </div>
 
       <!-- 输入栏 -->
@@ -742,6 +774,70 @@ const contextIntro = computed(() => {
 .ai-header-session span {
   font-size: 12px;
   line-height: 1;
+}
+
+/* 会话归属状态栏 */
+.ai-session-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 18px;
+  background: var(--ai-surface);
+  border-top: 1px solid var(--ai-border-soft);
+  flex-shrink: 0;
+}
+
+.ai-session-status-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ai-session-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ai-text-muted);
+  flex-shrink: 0;
+}
+
+.ai-session-dot.active {
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+}
+
+.ai-session-status-text {
+  font-size: 11px;
+  color: var(--ai-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ai-session-status-text strong {
+  color: var(--ai-text);
+  font-weight: 600;
+}
+
+.ai-session-status-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--ai-border);
+  background: var(--ai-bg);
+  color: var(--ai-text-soft);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.ai-session-status-btn:hover {
+  border-color: var(--ai-brand);
+  color: var(--ai-brand);
 }
 
 /* 会话列表 */

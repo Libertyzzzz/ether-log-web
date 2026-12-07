@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import {
   ArrowLeft,
   Sparkles,
@@ -50,6 +50,10 @@ const pageSize = ref(10)
 const chunkCounts = ref<Record<string, number>>({})
 const totalChunks = ref(0)
 const indexedArticleCount = ref(0)
+const publishedArticleCount = ref<number | null>(null)
+const embeddingProvider = ref('')
+const embeddingModel = ref('')
+const embeddingDimension = ref(0)
 const sliceFilter = ref<'all' | 'indexed' | 'unindexed'>('all')
 
 // 全局操作 loading
@@ -78,7 +82,7 @@ const unindexedCount = computed(() => articles.value.length - indexedCount.value
 async function loadArticles() {
   isLoadingArticles.value = true
   try {
-    const res = await fetchAdminArticles()
+    const res = await fetchAdminArticles(1, 500)
     articles.value = res.articles || []
     totalArticles.value = res.total || articles.value.length
   } catch (error: any) {
@@ -94,10 +98,18 @@ async function loadStats() {
     chunkCounts.value = res.chunkCounts || {}
     totalChunks.value = res.totalChunks || 0
     indexedArticleCount.value = res.indexedArticleCount || 0
+    publishedArticleCount.value = typeof res.publishedArticleCount === 'number' ? res.publishedArticleCount : null
+    embeddingProvider.value = res.embeddingProvider || ''
+    embeddingModel.value = res.embeddingModel || ''
+    embeddingDimension.value = res.embeddingDimension || 0
   } catch (error: any) {
     console.error('获取知识库统计失败', error)
   }
 }
+
+watch([sliceFilter, searchKeyword], () => {
+  currentPage.value = 1
+})
 
 const filteredArticles = computed(() => {
   let list = articles.value
@@ -257,7 +269,9 @@ onMounted(() => {
             <BookOpen :size="20" />
           </div>
           <div class="kb-metric-info">
-            <span class="kb-metric-label">文章库收录</span>
+            <span class="kb-metric-label">
+              文章库收录<template v-if="publishedArticleCount !== null">（已发布 {{ publishedArticleCount }}）</template>
+            </span>
             <span class="kb-metric-val">{{ totalArticles }} <small>篇</small></span>
           </div>
         </div>
@@ -284,8 +298,10 @@ onMounted(() => {
             <Database :size="20" />
           </div>
           <div class="kb-metric-info">
-            <span class="kb-metric-label">Embedding 模型</span>
-            <span class="kb-metric-val">Text-Embedding-v3</span>
+            <span class="kb-metric-label">
+              Embedding 模型<template v-if="embeddingProvider"> · {{ embeddingProvider }}</template><template v-if="embeddingDimension"> ({{ embeddingDimension }}d)</template>
+            </span>
+            <span class="kb-metric-val kb-metric-val-model">{{ embeddingModel || '未配置' }}</span>
           </div>
         </div>
       </div>
@@ -682,6 +698,11 @@ onMounted(() => {
   font-size: 1.25rem;
   font-weight: 800;
   color: #0f172a;
+}
+.kb-metric-val-model {
+  font-size: 1rem;
+  line-height: 1.3;
+  word-break: break-word;
 }
 .kb-metric-val small {
   font-size: 0.82rem;

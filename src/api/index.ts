@@ -1250,6 +1250,11 @@ export interface KnowledgeStatsVo {
   chunkCounts: Record<string, number>
   totalChunks: number
   indexedArticleCount: number
+  publishedArticleCount?: number
+  totalArticleCount?: number
+  embeddingProvider?: string
+  embeddingModel?: string
+  embeddingDimension?: number
 }
 
 /**
@@ -1828,4 +1833,116 @@ export async function generateSWCSAllocationPlan(
     return res.data.data
   }
   throw new Error(res.data.message || 'SWCS 安睡方案生成失败')
+}
+
+// ════════════════════════════════════════════════════════════════
+// 付鹏「小红书指数 · 散户破圈情绪雷达」
+// ════════════════════════════════════════════════════════════════
+
+export type XhsAssetKey = 'ALL' | 'US' | 'GOLD' | 'CRYPTO' | 'CN' | 'HK'
+export type XhsTrackedAssetKey = 'US' | 'GOLD' | 'CRYPTO' | 'CN' | 'HK'
+export type XhsZone = '冰点冷清' | '理性温和' | '破圈升温' | '擦鞋童警报'
+export type XhsPolarity = 'euphoria' | 'neutral' | 'panic'
+
+export interface XhsAssetHeat {
+  assetKey: XhsTrackedAssetKey
+  name: string
+  symbol: string
+  score: number
+  zone: XhsZone
+  etfCode?: string | null
+  etfName?: string | null
+  etfPremiumPct?: number | null
+  momentumStretchPct?: number | null
+  hotSearchHits: number
+  drivers: string[]
+  available: boolean
+}
+
+export interface XhsDimensionBreakdown {
+  key: 'etf_premium' | 'social_buzz' | 'market_stretch' | 'global_sentiment'
+  label: string
+  score: number
+  weight: number
+  detail: string
+  source: string
+}
+
+export interface XhsHotTopic {
+  platform: '微博热搜' | '百度热搜' | '头条热榜'
+  title: string
+  matchedAsset: string
+  rank: number
+  polarity: XhsPolarity
+}
+
+export interface XhsCheckinItem {
+  id: number
+  createdAt: string
+  dateKey: string
+  assetKey: XhsAssetKey
+  assetLabel: string
+  heatLevel: number
+  score: number
+  observation: string
+  tags: string[]
+  objectiveScoreAtTime?: number | null
+}
+
+export interface XhsCheckinCreateRequest {
+  assetKey: XhsAssetKey
+  heatLevel: number
+  observation: string
+  tags: string[]
+}
+
+export interface XhsHistoryPoint {
+  date: string
+  objectiveScore: number
+  compositeScore: number
+  etfPremiumAvg?: number | null
+  cryptoFng?: number | null
+  cnnFng?: number | null
+  checkinScore?: number | null
+  checkinNote?: string | null
+}
+
+export interface XhsOverviewResponse {
+  compositeScore: number
+  objectiveScore: number
+  subjectiveScore?: number | null
+  subjectiveWeight: number
+  zone: XhsZone
+  contrarianAction: string
+  swcsHint: string
+  dimensions: XhsDimensionBreakdown[]
+  assets: XhsAssetHeat[]
+  hotTopics: XhsHotTopic[]
+  history: XhsHistoryPoint[]
+  checkins: XhsCheckinItem[]
+  updatedAt: string
+  sources: string[]
+}
+
+export async function fetchXhsSentimentOverview(force = false): Promise<XhsOverviewResponse> {
+  const res = await axios.get<ResultResponse<XhsOverviewResponse>>('/api/quant/xhs-index/overview', {
+    params: { force },
+  })
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '小红书破圈指数加载失败')
+}
+
+export async function createXhsCheckin(payload: XhsCheckinCreateRequest): Promise<XhsCheckinItem> {
+  const res = await axios.post<ResultResponse<XhsCheckinItem>>('/api/quant/xhs-index/checkins', payload)
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '风向标打卡提交失败')
+}
+
+export async function deleteXhsCheckin(checkinId: number): Promise<boolean> {
+  const res = await axios.delete<ResultResponse<boolean>>(`/api/quant/xhs-index/checkins/${checkinId}`)
+  return res.data.code === 200 && res.data.data === true
 }

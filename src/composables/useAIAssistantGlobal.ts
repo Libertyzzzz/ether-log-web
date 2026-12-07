@@ -234,9 +234,20 @@ function buildUserPromptForAction(
   }
 }
 
+function buildConversationTitle(userPrompt: string, fallbackTitle?: string): string {
+  const normalized = userPrompt.replace(/\s+/g, ' ').trim()
+  if (normalized) {
+    return normalized.length > 18 ? `${normalized.slice(0, 18)}…` : normalized
+  }
+  return fallbackTitle?.trim() || '新会话'
+}
+
 export function useAIAssistant() {
   const route = useRoute()
 
+  const activeConversation = computed(
+    () => _conversations.value.find((c) => c.id === _activeConversationId.value) || null,
+  )
   const quickActions = computed(() => quickActionMap[_context.value.key] || quickActionMap.generic)
   const contextLabel = computed(() => {
     const map: Record<AIAssistantContextKey, string> = {
@@ -264,9 +275,6 @@ export function useAIAssistant() {
         title: item.title || '新会话',
         updatedAt: item.updatedAt || item.createdAt || '',
       })).filter((item) => item.id)
-      if (!_activeConversationId.value && _conversations.value.length > 0) {
-        _activeConversationId.value = _conversations.value[0].id
-      }
     } catch {
       _conversations.value = []
     }
@@ -291,28 +299,26 @@ export function useAIAssistant() {
     }
   }
 
+  function startNewConversation() {
+    _activeConversationId.value = null
+    _conversationHistory.value = []
+    _messages.value = []
+    ensureWelcomeMessage()
+  }
+
   async function deleteConversation(conversationId: string) {
     const idx = _conversations.value.findIndex((c) => c.id === conversationId)
-    const prev = idx >= 0 ? _conversations.value[idx] : null
+    const prev = idx >= 0 ? { ..._conversations.value[idx] } : null
     if (idx >= 0) _conversations.value.splice(idx, 1)
     if (_activeConversationId.value === conversationId) {
-      _activeConversationId.value = _conversations.value.length > 0 ? _conversations.value[0].id : null
-      _messages.value = [
-        {
-          id: 'switched-' + Date.now(),
-          role: 'assistant',
-          content: '已切换到新的会话。',
-          timestamp: Date.now(),
-          action: 'chat',
-        },
-      ]
+      startNewConversation()
     }
     try {
       const deleted = await deleteAIAssistantConversation(conversationId)
       if (!deleted) throw new Error('删除会话失败')
     } catch (e) {
       // rollback
-      if (prev) _conversations.value.splice(idx, 0, prev)
+      if (prev && idx >= 0) _conversations.value.splice(idx, 0, prev)
       throw e
     }
   }
@@ -397,22 +403,14 @@ export function useAIAssistant() {
   }
 
   function clearChat() {
-    _messages.value = [
-      {
-        id: 'reset-' + Date.now(),
-        role: 'assistant',
-        content: '对话已重置 ✨\n\n我们重新开始吧，有什么想聊的？',
-        timestamp: Date.now(),
-        action: 'chat',
-      },
-    ]
+    startNewConversation()
   }
 
-  async function ensureConversation(ctx: AIAssistantContext): Promise<string | null> {
+  async function ensureConversation(ctx: AIAssistantContext, initialPrompt?: string): Promise<string | null> {
     if (_activeConversationId.value) return _activeConversationId.value
     try {
       const conversation = await createAIAssistantConversation({
-        title: ctx.title || '新会话',
+        title: buildConversationTitle(initialPrompt || '', ctx.title),
         contextKey: resolveContextKey(ctx.key),
       })
       const conversationId = conversation.id || conversation.conversationId
@@ -444,7 +442,7 @@ export function useAIAssistant() {
     scrollToBottom()
 
     try {
-      const conversationId = await ensureConversation(ctx)
+      const conversationId = await ensureConversation(ctx, userPrompt)
       const response = await chatWithAI({
         action: actualAction,
         message: userPrompt,
@@ -464,6 +462,7 @@ export function useAIAssistant() {
         originalText: ctx.selection || undefined,
       }
       _messages.value.push(msg)
+      void loadConversations()
       return msg
     } catch (err) {
       _messages.value.push({
@@ -496,7 +495,7 @@ export function useAIAssistant() {
     scrollToBottom()
 
     try {
-      const conversationId = await ensureConversation(ctx)
+      const conversationId = await ensureConversation(ctx, userText)
       const response = await chatWithAI({
         action: 'chat',
         message: userText,
@@ -515,6 +514,7 @@ export function useAIAssistant() {
         action: 'chat',
       }
       _messages.value.push(msg)
+      void loadConversations()
       return msg
     } catch (err) {
       _messages.value.push({
@@ -586,12 +586,14 @@ export function useAIAssistant() {
     styles,
     conversations: _conversations,
     activeConversationId: _activeConversationId,
+    activeConversation,
     // 方法
     open,
     close,
     toggle,
     setContext,
     clearChat,
+    startNewConversation,
     createConversation,
     switchConversation,
     refreshConversations,
