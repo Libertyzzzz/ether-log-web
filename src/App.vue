@@ -1589,8 +1589,8 @@ onUnmounted(() => {
           <div class="donate-dialog">
             <button class="donate-close" type="button" @click="isDonateOpen = false">×</button>
             <div class="donate-icon">☕</div>
-            <h3>请作者喝杯咖啡</h3>
-            <p>感谢你的支持与认可 🙏</p>
+            <h3>来杯咖啡吧</h3>
+            <p>别卷了 🙏</p>
             <div class="donate-qr-box">
               <canvas ref="donateQrCanvasRef" width="188" height="188"></canvas>
             </div>

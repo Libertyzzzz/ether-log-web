@@ -2,6 +2,7 @@ import { ref, computed, nextTick } from 'vue'
 import axios from 'axios'
 import { chatWithAI, createAIAssistantConversation, fetchAIAssistantConversations, updateAIAssistantConversation, deleteAIAssistantConversation, fetchAIAssistantConversationContext } from '../api'
 import { useRoute } from 'vue-router'
+import { isLoggedIn, hasAuthToken } from './useAuth'
 import type {
   AIChatAction,
   AIChatMessage,
@@ -17,7 +18,7 @@ function extractErrorMessage(err: unknown): string {
     const code = data?.code
     // 后端返回的 code 优先级更高（注意：后端可能返回 HTTP 200 + code: 401）
     if (code === 1003 || code === 1004) return '登录态已失效，请重新登录后继续使用 AI 助手'
-    if (code === 401 || status === 401) return '你尚未登录，请先登录后再使用 AI 助手'
+    if (code === 401 || status === 401) return 'AI 助手功能需要登录后使用；如暂无账号，请前往留言板联系博主开通。'
     if (status === 403) return '暂无权限使用 AI 助手'
     if (status && status >= 500) return '服务暂时繁忙，请稍后再试'
     if (status) return `请求失败，请稍后再试`
@@ -152,12 +153,24 @@ const _conversations = ref<Array<{ id: string; title: string; updatedAt: string 
 const _activeConversationId = ref<string | null>(null)
 const _conversationHistory = ref<AgentMessageVo[]>([])
 
-function scrollToBottom() {
+function scrollToLatestTurn(behavior: ScrollBehavior = 'smooth') {
   nextTick(() => {
-    const el = _chatContainerRef.value
-    if (el) {
-      el.scrollTop = el.scrollHeight
-    }
+    requestAnimationFrame(() => {
+      const container = _chatContainerRef.value
+      if (!container) return
+      const latestTurn = container.querySelector('.ai-turn.is-latest') as HTMLElement | null
+      if (!latestTurn) {
+        container.scrollTo({ top: 0, behavior })
+        return
+      }
+      const containerRect = container.getBoundingClientRect()
+      const turnRect = latestTurn.getBoundingClientRect()
+      const targetTop = container.scrollTop + (turnRect.top - containerRect.top) - 12
+      container.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior,
+      })
+    })
   })
 }
 
@@ -234,6 +247,19 @@ function buildUserPromptForAction(
   }
 }
 
+function isAiAuthenticated(): boolean {
+  return Boolean(isLoggedIn.value || hasAuthToken())
+}
+
+function promptAiLogin() {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(
+    new CustomEvent('auth:need-login', {
+      detail: { message: 'AI 助手需要登录后使用；暂无账号请联系博主开通' },
+    }),
+  )
+}
+
 function buildConversationTitle(userPrompt: string, fallbackTitle?: string): string {
   const normalized = userPrompt.replace(/\s+/g, ' ').trim()
   if (normalized) {
@@ -304,6 +330,9 @@ export function useAIAssistant() {
     _conversationHistory.value = []
     _messages.value = []
     ensureWelcomeMessage()
+    nextTick(() => {
+      _chatContainerRef.value?.scrollTo({ top: 0, behavior: 'auto' })
+    })
   }
 
   async function deleteConversation(conversationId: string) {
@@ -362,6 +391,7 @@ export function useAIAssistant() {
         timestamp: new Date(item.createTime).getTime() || Date.now(),
         action: 'chat',
       }))
+      scrollToLatestTurn('auto')
     } catch (err) {
       _messages.value = [
         {
@@ -382,7 +412,12 @@ export function useAIAssistant() {
       autoDetectContextFromRoute()
     }
     _isOpen.value = true
-    await refreshConversations()
+    if (isAiAuthenticated()) {
+      await refreshConversations()
+    } else {
+      _conversations.value = []
+      _activeConversationId.value = null
+    }
     nextTick(() => ensureWelcomeMessage())
   }
 
@@ -426,6 +461,10 @@ export function useAIAssistant() {
   }
 
   async function sendQuickAction(action: AIChatAction | 'chat', promptOverride?: string): Promise<AIChatMessage | null> {
+    if (!isAiAuthenticated()) {
+      promptAiLogin()
+      return null
+    }
     if (_isLoading.value) return null
     const ctx = _context.value
     const userPrompt = buildUserPromptForAction(action, ctx, promptOverride)
@@ -439,7 +478,7 @@ export function useAIAssistant() {
       action: actualAction,
     })
     _isLoading.value = true
-    scrollToBottom()
+    scrollToLatestTurn('smooth')
 
     try {
       const conversationId = await ensureConversation(ctx, userPrompt)
@@ -475,11 +514,14 @@ export function useAIAssistant() {
       return null
     } finally {
       _isLoading.value = false
-      scrollToBottom()
     }
   }
 
   async function sendFreeChat(userText: string): Promise<AIChatMessage | null> {
+    if (!isAiAuthenticated()) {
+      promptAiLogin()
+      return null
+    }
     if (!userText.trim() || _isLoading.value) return null
     const ctx = _context.value
 
@@ -492,7 +534,7 @@ export function useAIAssistant() {
     })
     _userInput.value = ''
     _isLoading.value = true
-    scrollToBottom()
+    scrollToLatestTurn('smooth')
 
     try {
       const conversationId = await ensureConversation(ctx, userText)
@@ -527,7 +569,6 @@ export function useAIAssistant() {
       return null
     } finally {
       _isLoading.value = false
-      scrollToBottom()
     }
   }
 
@@ -601,6 +642,7 @@ export function useAIAssistant() {
     deleteConversation,
     sendQuickAction,
     sendFreeChat,
+    scrollToLatestTurn,
     autoDetectContextFromRoute,
   }
 }

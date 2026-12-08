@@ -2147,9 +2147,53 @@ input[type='range'].heat-slider:focus-visible {
   }
 }
 
+@container xhs-panel (inline-size < 540px) {
+  .xhs-card {
+    padding: 0.95rem 0.9rem;
+    border-radius: 14px;
+  }
+  .xhs-trend-chart {
+    height: 220px;
+  }
+  .topic-row {
+    flex-wrap: wrap;
+    row-gap: 0.3rem;
+    padding: 0.55rem 0.65rem;
+  }
+  .topic-title {
+    flex: 1 1 100%;
+    order: 10;
+    white-space: normal;
+    line-height: 1.45;
+  }
+  .swcs-jump-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 @container xhs-panel (inline-size < 430px) {
   .asset-matrix {
     grid-template-columns: 1fr;
+  }
+  .gauge-svg {
+    max-width: 215px;
+  }
+  .gauge-readout {
+    margin-top: -46px;
+  }
+  .gauge-score {
+    font-size: 2rem;
+  }
+  .choice-chip,
+  .tag-chip {
+    padding: 0.34rem 0.68rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .obs-textarea {
+    font-size: 16px;
   }
 }
 

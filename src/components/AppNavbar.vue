@@ -274,7 +274,7 @@ onUnmounted(() => {
             v-if="!isBlogContext"
             type="button"
             class="portfolio-coffee-btn"
-            title="请我喝杯咖啡"
+            title="来杯咖啡吧"
             @click="emit('openDonate')"
           >
             <Coffee :size="17" />
@@ -1591,6 +1591,9 @@ kbd {
    iOS 移动端 Portfolio 导航重设计
    ════════════════════════════════ */
 @media (max-width: 768px) {
+  .portfolio-nav {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
   .portfolio-nav-inner {
     flex-wrap: nowrap;
     height: 52px;
@@ -1701,6 +1704,33 @@ kbd {
   .portfolio-links > button.active::after {
     display: none;
   }
+  .portfolio-links > .nav-ai-toggle {
+    flex-shrink: 0;
+    padding: 0.28rem 0.6rem;
+    font-size: 0.72rem;
+    min-height: 28px;
+    background: rgba(245, 243, 255, 0.92);
+    border: 1px solid rgba(196, 181, 253, 0.65);
+    color: #4f46e5;
+  }
+  .portfolio-links > .portfolio-coffee-btn {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.05);
+    color: #111111;
+  }
+}
+
+@media (max-width: 480px) {
+  .portfolio-search-placeholder {
+    display: none;
+  }
+  .portfolio-links > .portfolio-search-btn {
+    padding: 0.28rem 0.5rem;
+  }
 }
 
 @media (max-width: 420px) {
@@ -1729,6 +1759,16 @@ kbd {
   .portfolio-links > button {
     padding: 0.25rem 0.55rem;
     font-size: 0.68rem;
+    min-height: 26px;
+  }
+  .portfolio-links > .nav-ai-toggle {
+    padding: 0.24rem 0.5rem;
+    font-size: 0.68rem;
+    min-height: 26px;
+  }
+  .portfolio-links > .portfolio-coffee-btn {
+    width: 26px;
+    height: 26px;
     min-height: 26px;
   }
 }

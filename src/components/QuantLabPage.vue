@@ -1700,6 +1700,7 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .date-presets-row > span {
@@ -2190,7 +2191,7 @@ onUnmounted(() => {
 
 @media (max-width: 640px) {
   .quant-page {
-    padding: 4.75rem 0 3rem;
+    padding: calc(4.25rem + env(safe-area-inset-top, 0px)) 0 calc(2.75rem + env(safe-area-inset-bottom, 0px));
   }
   .quant-inner {
     padding: 0 0.9rem;
@@ -2204,6 +2205,11 @@ onUnmounted(() => {
   .quant-hero-aside {
     padding: 0.8rem 1rem;
     gap: 0.9rem;
+    flex-wrap: wrap;
+  }
+  .workspace-tab-btn {
+    padding: 0.58rem 0.8rem;
+    font-size: 0.8rem;
   }
   .quant-subtitle {
     font-size: 0.8rem;
@@ -2232,7 +2238,10 @@ onUnmounted(() => {
   .config-grid input,
   .config-grid select {
     min-height: 2.75rem;
-    font-size: 0.9rem;
+    font-size: 16px;
+  }
+  .quant-chart {
+    height: 16.5rem;
   }
   .config-actions,
   .chart-toolbar {
@@ -2242,6 +2251,12 @@ onUnmounted(() => {
   }
   .strategy-desc {
     min-height: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .quant-aside-divider {
+    display: none;
   }
 }
 </style>

@@ -51,8 +51,21 @@ defineEmits<{
             已登录为 <strong>{{ getLoginUserName(loginUser) }}</strong>。
             <button class="logout-link" @click.prevent="$emit('logout')">退出登录</button>
           </p>
+          <p v-if="!isLoggedIn" class="login-account-tip">
+            暂无账号？可前往留言板联系博主开通体验账号。
+          </p>
         </form>
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.login-account-tip {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: rgba(100, 116, 139, 0.9);
+  text-align: center;
+}
+</style>

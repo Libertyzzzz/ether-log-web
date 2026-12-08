@@ -321,9 +321,13 @@ async function askStage(question: string, preset?: PromptPreset) {
     }
     stageSource.value = 'preset'
     stageAnswer.value =
-      '已为你打开完整 AI 助手窗口；登录或通过专属预览链接进入后，即可对站内知识库发起任意自由提问。'
-    await openAIAssistant({ key: 'home', title: 'Nextify 数字分身' })
-    await sendFreeChat(trimmed)
+      'AI 自由提问功能需要登录后使用；如暂无账号，可前往留言板联系博主开通体验账号。'
+    stageAction.value = { label: '联系博主开通', run: () => emit('navigate', 'guestbook') }
+    window.dispatchEvent(
+      new CustomEvent('auth:need-login', {
+        detail: { message: 'AI 自由提问需要登录后使用；暂无账号请联系博主开通' },
+      }),
+    )
     return
   }
 
@@ -1044,6 +1048,7 @@ onUnmounted(() => {
 <style scoped>
 .pf-page {
   min-height: 100vh;
+  min-height: 100svh;
   background: #ffffff;
   color: #111111;
   padding: 0;
@@ -1118,6 +1123,7 @@ onUnmounted(() => {
   position: relative;
   overflow: hidden;
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2463,6 +2469,15 @@ onUnmounted(() => {
   }
 }
 
+@media (hover: none) {
+  .pf-bento-card:hover,
+  .pf-now-card:hover,
+  .pf-ai-chip:hover:not(:disabled),
+  .pf-search-item:hover {
+    transform: none;
+  }
+}
+
 /* ════════════════════════════════
    iOS 移动端响应式
    ════════════════════════════════ */
@@ -2478,7 +2493,8 @@ onUnmounted(() => {
   /* ── Hero：紧凑排版 ── */
   .pf-hero {
     min-height: 100vh;
-    padding: calc(52px + 1rem) 0.85rem 1.5rem;
+    min-height: 100svh;
+    padding: calc(52px + env(safe-area-inset-top, 0px) + 1rem) 0.85rem 1.5rem;
   }
   .pf-hero-inner {
     max-width: 100%;
@@ -2491,7 +2507,8 @@ onUnmounted(() => {
     line-height: 1.5;
   }
   .pf-hero-heading {
-    font-size: clamp(1.05rem, 6vw, 1.35rem);
+    font-size: clamp(1rem, 5.2vw, 1.35rem);
+    max-width: 100%;
     white-space: nowrap;
     margin-bottom: 0.6rem;
     line-height: 1.1;
@@ -2553,6 +2570,13 @@ onUnmounted(() => {
     font-size: 0.78rem;
     margin-bottom: 0.7rem;
   }
+  .pf-mini-answer {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .pf-gb-bubble-reply {
+    margin-left: 1rem;
+  }
 
   /* ── AI Prompt Stage ── */
   .pf-ai-stage {
@@ -2560,26 +2584,77 @@ onUnmounted(() => {
     border-radius: 14px;
     gap: 0.85rem;
   }
+  .pf-ai-topbar {
+    gap: 0.5rem;
+  }
+  .pf-topbar-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .pf-mode-btn {
+    padding: 0.32rem 0.65rem;
+    font-size: 0.74rem;
+  }
   .pf-ai-composer {
     padding: 0.45rem 0.5rem 0.45rem 0.75rem;
     border-radius: 12px;
   }
   .pf-ai-input {
-    font-size: 0.85rem;
+    font-size: 16px;
+  }
+  .pf-ai-input::placeholder {
+    font-size: 0.84rem;
   }
   .pf-ai-submit {
     width: 34px;
     height: 34px;
   }
+  .pf-ai-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .pf-ai-chips::-webkit-scrollbar {
+    display: none;
+  }
   .pf-ai-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
     font-size: 0.74rem;
     padding: 0.38rem 0.72rem;
   }
   .pf-ai-response {
     padding: 0.9rem;
   }
+  .pf-ai-response-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .pf-search-head-actions {
+    margin-left: auto;
+  }
+  .pf-search-item-desc {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
   .pf-ai-answer-text {
     font-size: 0.82rem;
+  }
+  .pf-ai-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .pf-ai-footer-links {
+    gap: 0.8rem;
+  }
+  .pf-ai-footer-links .pf-text-link {
+    font-size: 0.78rem;
   }
 
   /* ── Now ── */
@@ -2617,9 +2692,25 @@ onUnmounted(() => {
   }
 }
 
+@media (max-width: 480px) {
+  .pf-ai-response-actions {
+    width: 100%;
+  }
+  .pf-ai-action-primary {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 @media (max-width: 420px) {
   .pf-section { padding: 1.75rem 0.7rem; }
-  .pf-hero { min-height: 100vh; padding: calc(84px + 0.75rem) 0.7rem 1.25rem; }
+  .pf-hero {
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: calc(48px + env(safe-area-inset-top, 0px) + 0.85rem) 0.7rem 1.25rem;
+  }
+  .pf-hero-heading { font-size: clamp(0.92rem, 5vw, 1.15rem); }
+  .pf-gb-bubble-reply { margin-left: 0.65rem; }
   .pf-hero-greeting { font-size: 0.74rem; }
   .pf-hero-desc { font-size: 0.76rem; margin-bottom: 1rem; }
   .pf-hero-actions { gap: 0.4rem; }

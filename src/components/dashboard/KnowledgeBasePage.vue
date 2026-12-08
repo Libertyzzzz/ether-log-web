@@ -1319,4 +1319,66 @@ onMounted(() => {
   gap: 0.75rem;
   justify-content: center;
 }
+
+@media (max-width: 640px) {
+  .sys-hero-right {
+    width: 100%;
+  }
+  .sys-hero-right .sys-btn {
+    flex: 1;
+  }
+  .kb-metric-card {
+    padding: 1rem 1.1rem;
+  }
+  .kb-table-header {
+    padding: 0.95rem 1rem;
+    gap: 0.75rem;
+  }
+  .kb-header-left,
+  .kb-header-right {
+    width: 100%;
+    gap: 0.6rem;
+  }
+  .kb-filter-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .kb-filter-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .kb-filter-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .kb-search-box {
+    width: 100%;
+  }
+  .kb-search-input {
+    font-size: 16px;
+  }
+  .kb-header-btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .kb-table-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
+    text-align: center;
+  }
+  .kb-pagination {
+    justify-content: center;
+  }
+  .kb-modal-card {
+    padding: 1.35rem 1.15rem;
+  }
+  .kb-modal-actions {
+    flex-direction: column-reverse;
+  }
+  .kb-modal-actions .sys-btn {
+    width: 100%;
+  }
+}
 </style>

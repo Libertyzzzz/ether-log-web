@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, nextTick } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
-import { Bot, Sparkles, X, Check, RefreshCw, Send, MessageSquarePlus, History, Trash2 } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
+import { Bot, Sparkles, X, Check, RefreshCw, Send, MessageSquarePlus, History, Trash2, Lock } from 'lucide-vue-next'
 import { useAIAssistant } from '../composables/useAIAssistantGlobal'
 import type { AIQuickAction } from '../composables/useAIAssistantGlobal'
+import type { AIChatMessage } from '../types/blog'
+import { isLoggedIn } from '../composables/useAuth'
 import { toast } from '../utils/toast'
 import { formatTime } from '../utils/format'
+
+const router = useRouter()
 
 const {
   isOpen,
@@ -37,24 +42,115 @@ const showSessionPanel = ref(false)
 const copiedId = ref<string | null>(null)
 const editingId = ref<string | null>(null)
 const editingTitle = ref<string>('')
+const chatViewportHeight = ref(0)
+let chatResizeObserver: ResizeObserver | null = null
+
+function updateChatViewportHeight(el: HTMLElement | null) {
+  chatViewportHeight.value = el ? el.clientHeight : 0
+}
 
 function setChatContainerRef(el: Element | ComponentPublicInstance | null) {
-  chatContainerRef.value = el as HTMLElement | null
+  const htmlEl = el as HTMLElement | null
+  if (chatResizeObserver) {
+    chatResizeObserver.disconnect()
+    chatResizeObserver = null
+  }
+  chatContainerRef.value = htmlEl
+  updateChatViewportHeight(htmlEl)
+  if (htmlEl && typeof ResizeObserver !== 'undefined') {
+    chatResizeObserver = new ResizeObserver(() => {
+      updateChatViewportHeight(htmlEl)
+    })
+    chatResizeObserver.observe(htmlEl)
+  }
+}
+
+const chatScrollStyle = computed<Record<string, string> | undefined>(() => {
+  if (chatViewportHeight.value <= 0) return undefined
+  return { '--ai-turn-min-height': `${Math.max(240, chatViewportHeight.value - 28)}px` }
+})
+
+const hasConversationTurns = computed(() =>
+  isLoading.value ||
+  messages.value.some((m) => m.role === 'user' || (!m.id.startsWith('welcome-') && !m.id.startsWith('ctx-'))),
+)
+
+const welcomeMessages = computed(() =>
+  messages.value.filter((m) => m.id.startsWith('welcome-') || m.id.startsWith('ctx-')),
+)
+
+interface ChatTurn {
+  id: string
+  userMsg: AIChatMessage | null
+  assistantMsgs: AIChatMessage[]
+  isThinking: boolean
+}
+
+const chatTurns = computed<ChatTurn[]>(() => {
+  const turns: ChatTurn[] = []
+  const visibleMessages = messages.value.filter((m) => !m.id.startsWith('welcome-'))
+  for (const msg of visibleMessages) {
+    if (msg.role === 'user') {
+      turns.push({ id: msg.id, userMsg: msg, assistantMsgs: [], isThinking: false })
+    } else {
+      const current = turns[turns.length - 1]
+      if (current) {
+        current.assistantMsgs.push(msg)
+      } else {
+        turns.push({ id: msg.id, userMsg: null, assistantMsgs: [msg], isThinking: false })
+      }
+    }
+  }
+  if (isLoading.value) {
+    const last = turns[turns.length - 1]
+    if (last && last.assistantMsgs.length === 0) {
+      last.isThinking = true
+    } else {
+      turns.push({ id: 'thinking-turn', userMsg: null, assistantMsgs: [], isThinking: true })
+    }
+  }
+  return turns
+})
+
+function triggerLogin() {
+  window.dispatchEvent(
+    new CustomEvent('auth:need-login', {
+      detail: { message: '请先登录后使用 AI 助手；暂无账号请联系博主开通' },
+    }),
+  )
+}
+
+function goToContactBlogger() {
+  close()
+  router.push('/guestbook')
 }
 
 function onQuickAction(action: AIQuickAction) {
+  if (!isLoggedIn.value) {
+    triggerLogin()
+    return
+  }
   void sendQuickAction(action.key, action.hint)
 }
 
 function onSendChat() {
+  if (!isLoggedIn.value) {
+    triggerLogin()
+    return
+  }
   if (!userInput.value.trim() || isLoading.value) return
   void sendFreeChat(userInput.value)
 }
 
 async function onToggleSessionPanel() {
   showSessionPanel.value = !showSessionPanel.value
-  if (showSessionPanel.value && conversations.value.length === 0) {
-    await refreshConversations()
+  if (showSessionPanel.value) {
+    nextTick(() => {
+      chatContainerRef.value?.scrollTo({ top: 0, behavior: 'smooth' })
+    })
+    if (conversations.value.length === 0) {
+      await refreshConversations()
+    }
   }
 }
 
@@ -163,6 +259,10 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onGlobalKey)
+  if (chatResizeObserver) {
+    chatResizeObserver.disconnect()
+    chatResizeObserver = null
+  }
 })
 
 const summary = computed(() => {
@@ -223,7 +323,7 @@ const contextIntro = computed(() => {
       </header>
 
       <!-- 可滚动内容区：推荐标签 + 对话内容一起滚动 -->
-      <div :ref="setChatContainerRef" class="ai-chat-scroll">
+      <div :ref="setChatContainerRef" class="ai-chat-scroll" :style="chatScrollStyle">
         <section v-if="showSessionPanel" class="ai-session-panel">
           <div class="ai-session-head">
             <div class="ai-session-title-wrap">
@@ -260,8 +360,8 @@ const contextIntro = computed(() => {
           </div>
         </section>
 
-        <!-- 当前页任务面板 -->
-        <section class="ai-task-panel">
+        <!-- 当前页任务面板（空态显示，开聊后自动收起） -->
+        <section v-if="!hasConversationTurns" class="ai-task-panel">
           <div class="ai-task-head">
             <div>
               <p class="ai-task-eyebrow">当前页任务</p>
@@ -308,78 +408,138 @@ const contextIntro = computed(() => {
 
         <!-- 对话消息 -->
         <div class="ai-chat-messages">
-          <template v-for="msg in messages" :key="msg.id">
-          <!-- 用户消息 -->
-          <div v-if="msg.role === 'user'" class="ai-bubble-wrap ai-user-wrap">
-            <div class="ai-bubble ai-user-bubble">
-              <span>{{ msg.content }}</span>
-            </div>
-          </div>
+          <template v-if="!hasConversationTurns">
+            <div
+              v-for="msg in welcomeMessages"
+              :key="msg.id"
+              class="ai-bubble-wrap ai-assistant-wrap"
+            >
+              <div class="ai-bubble ai-assistant-bubble">
+                <div class="ai-assistant-avatar">
+                  <Bot :size="14" />
+                </div>
+                <div class="ai-assistant-content">
+                  <pre class="ai-assistant-text">{{ msg.content }}</pre>
 
-          <!-- AI 消息 -->
-          <div v-else class="ai-bubble-wrap ai-assistant-wrap">
-            <div class="ai-bubble ai-assistant-bubble">
-              <div class="ai-assistant-avatar">
-                <Bot :size="14" />
-              </div>
-              <div class="ai-assistant-content">
-                <pre class="ai-assistant-text">{{ msg.content }}</pre>
-
-                <!-- 候选结果列表 -->
-                <div v-if="msg.candidates && msg.candidates.length > 0" class="ai-candidates">
-                  <div
-                    v-for="(c, idx) in msg.candidates"
-                    :key="idx"
-                    class="ai-candidate-item"
-                  >
-                    <span class="ai-candidate-text">{{ c }}</span>
-                    <button
-                      class="ai-candidate-apply"
-                      @click="applyCandidate(c)"
+                  <!-- 候选结果列表 -->
+                  <div v-if="msg.candidates && msg.candidates.length > 0" class="ai-candidates">
+                    <div
+                      v-for="(c, idx) in msg.candidates"
+                      :key="idx"
+                      class="ai-candidate-item"
                     >
+                      <span class="ai-candidate-text">{{ c }}</span>
+                      <button
+                        class="ai-candidate-apply"
+                        @click="applyCandidate(c)"
+                      >
                         <Check :size="12" />
                         复制
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 操作按钮 -->
+                  <div class="ai-bubble-actions">
+                    <button class="ai-bubble-btn" @click="copyContent(msg.content, msg.id)">
+                      <template v-if="copiedId === msg.id">
+                        <Check :size="12" />
+                        已复制
+                      </template>
+                      <template v-else>
+                        <span style="font-size:12px;">📋</span>
+                        复制
+                      </template>
                     </button>
                   </div>
                 </div>
+              </div>
+            </div>
+          </template>
 
-                <!-- 操作按钮 -->
-                <div class="ai-bubble-actions">
-                  <button class="ai-bubble-btn" @click="copyContent(msg.content, msg.id)">
-                    <template v-if="copiedId === msg.id">
-                      <Check :size="12" />
-                      已复制
-                    </template>
-                    <template v-else>
-                      <span style="font-size:12px;">📋</span>
-                      复制
-                    </template>
-                  </button>
+          <template v-else>
+            <div
+              v-for="(turn, idx) in chatTurns"
+              :key="turn.id"
+              class="ai-turn"
+              :class="{ 'is-latest': idx === chatTurns.length - 1 }"
+            >
+              <!-- 用户消息 -->
+              <div v-if="turn.userMsg" class="ai-bubble-wrap ai-user-wrap">
+                <div class="ai-bubble ai-user-bubble">
+                  <span>{{ turn.userMsg.content }}</span>
+                </div>
+              </div>
+
+              <!-- AI 消息 -->
+              <div
+                v-for="msg in turn.assistantMsgs"
+                :key="msg.id"
+                class="ai-bubble-wrap ai-assistant-wrap"
+              >
+                <div class="ai-bubble ai-assistant-bubble">
+                  <div class="ai-assistant-avatar">
+                    <Bot :size="14" />
+                  </div>
+                  <div class="ai-assistant-content">
+                    <pre class="ai-assistant-text">{{ msg.content }}</pre>
+
+                    <!-- 候选结果列表 -->
+                    <div v-if="msg.candidates && msg.candidates.length > 0" class="ai-candidates">
+                      <div
+                        v-for="(c, cIdx) in msg.candidates"
+                        :key="cIdx"
+                        class="ai-candidate-item"
+                      >
+                        <span class="ai-candidate-text">{{ c }}</span>
+                        <button
+                          class="ai-candidate-apply"
+                          @click="applyCandidate(c)"
+                        >
+                          <Check :size="12" />
+                          复制
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="ai-bubble-actions">
+                      <button class="ai-bubble-btn" @click="copyContent(msg.content, msg.id)">
+                        <template v-if="copiedId === msg.id">
+                          <Check :size="12" />
+                          已复制
+                        </template>
+                        <template v-else>
+                          <span style="font-size:12px;">📋</span>
+                          复制
+                        </template>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 加载指示 -->
+              <div v-if="turn.isThinking" class="ai-bubble-wrap ai-assistant-wrap">
+                <div class="ai-bubble ai-assistant-bubble is-thinking">
+                  <div class="ai-assistant-avatar">
+                    <Bot :size="14" />
+                  </div>
+                  <div class="ai-thinking">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <em>正在思考…</em>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </template>
-
-          <!-- 加载指示 -->
-          <div v-if="isLoading" class="ai-bubble-wrap ai-assistant-wrap">
-            <div class="ai-bubble ai-assistant-bubble is-thinking">
-              <div class="ai-assistant-avatar">
-                <Bot :size="14" />
-              </div>
-              <div class="ai-thinking">
-                <span></span>
-                <span></span>
-                <span></span>
-                <em>正在思考…</em>
-              </div>
-            </div>
-          </div>
+          </template>
         </div>
       </div>
 
-      <!-- 当前会话归属提示（贴靠打字框上方） -->
-      <div class="ai-session-status-bar">
+      <!-- 当前会话归属提示（仅登录态显示，贴靠打字框上方） -->
+      <div v-if="isLoggedIn" class="ai-session-status-bar">
         <div class="ai-session-status-left">
           <span class="ai-session-dot" :class="{ active: Boolean(activeConversationId) }"></span>
           <span class="ai-session-status-text">
@@ -411,22 +571,40 @@ const contextIntro = computed(() => {
 
       <!-- 输入栏 -->
       <footer class="ai-input-area">
-        <textarea
-          v-model="userInput"
-          class="ai-input"
-          placeholder="问 AI 任何问题…（Enter 发送 / Shift+Enter 换行）"
-          rows="2"
-          :disabled="isLoading"
-          @keydown="handleKeydown"
-        ></textarea>
-        <button
-          class="ai-send-btn"
-          :class="{ active: userInput.trim().length > 0 }"
-          :disabled="isLoading || !userInput.trim()"
-          @click="onSendChat"
-        >
-          <Send :size="16" />
-        </button>
+        <template v-if="isLoggedIn">
+          <textarea
+            v-model="userInput"
+            class="ai-input"
+            placeholder="问 AI 任何问题…（Enter 发送 / Shift+Enter 换行）"
+            rows="2"
+            :disabled="isLoading"
+            @keydown="handleKeydown"
+          ></textarea>
+          <button
+            class="ai-send-btn"
+            :class="{ active: userInput.trim().length > 0 }"
+            :disabled="isLoading || !userInput.trim()"
+            @click="onSendChat"
+          >
+            <Send :size="16" />
+          </button>
+        </template>
+        <div v-else class="ai-auth-bar">
+          <div class="ai-auth-bar-left">
+            <span class="ai-auth-bar-icon">
+              <Lock :size="14" />
+            </span>
+            <div class="ai-auth-bar-copy">
+              <span class="ai-auth-bar-title">登录后体验 AI 助手</span>
+              <button type="button" class="ai-auth-bar-link" @click="goToContactBlogger">
+                暂无账号？<span>联系博主开通</span>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="ai-auth-bar-cta" @click="triggerLogin">
+            登录
+          </button>
+        </div>
       </footer>
     </aside>
   </transition>
@@ -657,6 +835,7 @@ const contextIntro = computed(() => {
   top: 0;
   right: 0;
   height: 100vh;
+  height: 100dvh;
   width: 400px;
   max-width: 92vw;
   background: var(--ai-bg);
@@ -1029,13 +1208,14 @@ const contextIntro = computed(() => {
   line-height: 1.55;
 }
 
-/* 风格切换（位于滚动区内部，随对话一起滚动） */
+/* 风格切换（位于滚动区内部，单行紧凑横滚） */
 .ai-style-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 18px;
+  gap: 8px;
+  padding: 8px 18px;
   border-bottom: 1px solid var(--ai-border-soft);
+  flex-shrink: 0;
 }
 
 .ai-style-label {
@@ -1048,21 +1228,31 @@ const contextIntro = computed(() => {
 
 .ai-style-chips {
   display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.ai-style-chips::-webkit-scrollbar {
+  display: none;
 }
 
 .ai-style-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
+  padding: 3px 9px;
   background: var(--ai-surface);
   border: 1px solid var(--ai-border);
   border-radius: 999px;
   font-size: 11px;
   color: var(--ai-text-soft);
   cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 
@@ -1174,11 +1364,12 @@ const contextIntro = computed(() => {
 
 /* 可滚动内容区：包含推荐标签 + 风格切换 + 对话消息，全部一起滚动 */
 .ai-chat-scroll {
+  position: relative;
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -1196,7 +1387,18 @@ const contextIntro = computed(() => {
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
+  gap: 16px;
+}
+
+.ai-turn {
+  display: flex;
+  flex-direction: column;
   gap: 12px;
+}
+
+.ai-turn.is-latest {
+  min-height: var(--ai-turn-min-height, calc(100vh - 220px));
+  min-height: var(--ai-turn-min-height, calc(100dvh - 220px));
 }
 
 .ai-bubble-wrap {
@@ -1395,6 +1597,97 @@ const contextIntro = computed(() => {
   flex-shrink: 0;
 }
 
+.ai-auth-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 12px;
+  background: var(--ai-surface);
+  border: 1px solid var(--ai-border);
+}
+
+.ai-auth-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ai-auth-bar-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--ai-brand-soft);
+  color: var(--ai-brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ai-auth-bar-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ai-auth-bar-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ai-text);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ai-auth-bar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--ai-text-muted);
+  cursor: pointer;
+  text-align: left;
+  width: fit-content;
+}
+
+.ai-auth-bar-link span {
+  color: var(--ai-brand);
+  font-weight: 500;
+}
+
+.ai-auth-bar-link:hover span {
+  text-decoration: underline;
+}
+
+.ai-auth-bar-cta {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--ai-brand);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.ai-auth-bar-cta:hover {
+  filter: brightness(1.06);
+}
+
 .ai-input {
   flex: 1;
   resize: none;
@@ -1478,9 +1771,10 @@ const contextIntro = computed(() => {
 }
 
 /* ── 响应式 ── */
-@media (max-width: 900px) {
-  .ai-actions {
-    grid-template-columns: repeat(3, 1fr);
+@media (hover: none) {
+  .ai-session-delete {
+    opacity: 0.85;
+    transform: translateY(-50%) translateX(0);
   }
 }
 
@@ -1496,6 +1790,26 @@ const contextIntro = computed(() => {
   .ai-header {
     padding: calc(12px + env(safe-area-inset-top)) 14px 10px 16px;
     min-height: auto;
+  }
+  .ai-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .ai-session-panel {
+    max-height: 42vh;
+    max-height: 42dvh;
+    overflow-y: auto;
+    padding: 10px 14px;
+  }
+  .ai-session-delete {
+    opacity: 0.85;
+    transform: translateY(-50%) translateX(0);
+  }
+  .ai-session-edit-input {
+    font-size: 16px;
+  }
+  .ai-session-status-bar {
+    padding: 6px 14px;
   }
   .ai-header-left { gap: 10px; }
   .ai-title { font-size: 14px; letter-spacing: 0.03em; }
@@ -1525,13 +1839,10 @@ const contextIntro = computed(() => {
   }
 
   /* 风格切换 */
-  .ai-style-row { gap: 6px; padding: 8px 14px 10px; }
-  .ai-style-btn {
-    padding: 6px 10px;
-    font-size: 11.5px;
-    border-radius: 8px;
-    gap: 5px;
-    min-height: 36px;
+  .ai-style-row { gap: 6px; padding: 7px 14px; }
+  .ai-style-chip {
+    padding: 3px 9px;
+    font-size: 11px;
   }
   .ai-style-emoji { font-size: 11px; }
 
@@ -1558,6 +1869,9 @@ const contextIntro = computed(() => {
   /* 消息区 */
   .ai-chat-messages {
     padding: 12px 14px;
+    gap: 14px;
+  }
+  .ai-turn {
     gap: 10px;
   }
 
@@ -1624,15 +1938,24 @@ const contextIntro = computed(() => {
     gap: 8px;
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
   }
+  .ai-auth-bar {
+    padding: 7px 9px 7px 10px;
+    gap: 8px;
+  }
+  .ai-auth-bar-cta {
+    min-height: 34px;
+    padding: 6px 14px;
+    font-size: 12px;
+  }
   .ai-input {
     padding: 10px 12px;
-    font-size: 13px;
+    font-size: 16px;
     line-height: 1.5;
     min-height: 40px;
     max-height: 100px;
     border-radius: 10px;
   }
-  .ai-input::placeholder { font-size: 12px; }
+  .ai-input::placeholder { font-size: 13.5px; }
 
   .ai-send-btn {
     width: 40px;
@@ -1667,12 +1990,16 @@ const contextIntro = computed(() => {
   }
 
   /* 超窄屏：气泡进一步压缩 */
-  .ai-chat-messages { padding: 8px 10px; gap: 7px; }
+  .ai-chat-messages { padding: 8px 10px; gap: 10px; }
+  .ai-turn { gap: 7px; }
   .ai-bubble { padding: 7px 9px; font-size: 11px; }
   .ai-assistant-text { font-size: 11px; }
 
   /* 输入区 */
-  .ai-input { font-size: 11.5px; min-height: 34px; }
-  .ai-send-btn { width: 34px; height: 34px; }
+  .ai-input { font-size: 16px; min-height: 38px; }
+  .ai-send-btn { width: 38px; height: 38px; }
+  .ai-auth-bar-icon { width: 24px; height: 24px; }
+  .ai-auth-bar-title { font-size: 11.5px; }
+  .ai-auth-bar-link { font-size: 10.5px; }
 }
 </style>

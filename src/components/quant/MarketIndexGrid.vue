@@ -1080,6 +1080,25 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
   }
 }
 
+@container market-grid (inline-size < 540px) {
+  .market-grid-section {
+    padding: 0.9rem 0.85rem;
+    border-radius: 14px;
+  }
+  .market-controls {
+    width: 100%;
+  }
+  .action-cluster {
+    flex-wrap: wrap;
+  }
+  .spark-stage {
+    height: 92px;
+  }
+  .card-head {
+    padding: 0.58rem 0.68rem 0.34rem;
+  }
+}
+
 @container market-grid (inline-size < 460px) {
   .cards-grid {
     grid-template-columns: 1fr;

@@ -1190,6 +1190,7 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .date-presets-row > span {
@@ -1628,6 +1629,28 @@ onUnmounted(() => {
 }
 
 @media (max-width: 640px) {
+  .pf-config-grid {
+    grid-template-columns: 1fr;
+  }
+  .pf-config-grid input,
+  .pf-config-grid select {
+    font-size: 16px;
+    min-height: 2.65rem;
+  }
+  .chart-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+  }
+  .chart-tabs {
+    max-width: 100%;
+  }
+  .pf-chart {
+    height: 16.5rem;
+  }
+  .export-btn {
+    margin-left: 0;
+  }
   .summary-grid,
   .ca-grid {
     grid-template-columns: repeat(2, 1fr);
