@@ -21,11 +21,6 @@ const CHARS_PER_MINUTE = 450
 
 const ID_SALT = 28473
 
-function encodeId(id: number): string {
-  const obfuscated = id ^ ID_SALT
-  return obfuscated.toString(36)
-}
-
 function decodeId(encoded: string): number | null {
   try {
     if (!/^[0-9a-z]+$/i.test(encoded)) return null
@@ -55,10 +50,8 @@ export function slugifyTitle(title: string | null | undefined): string {
   return s
 }
 
-export function buildArticleUrl(id: number, title: string | null | undefined): string {
-  const encodedId = encodeId(id)
-  const slug = slugifyTitle(title)
-  return slug ? `/blog/post/${encodedId}-${slug}` : `/blog/post/${encodedId}`
+export function buildArticleUrl(id: number, _title?: string | null): string {
+  return `/post/${id}`
 }
 
 export function parseArticleIdFromSlug(articleSlug: string | number | null | undefined): number | null {

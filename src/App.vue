@@ -10,6 +10,7 @@ import HomePage from './components/HomePage.vue'
 import AppToast from './components/AppToast.vue'
 import AppConfirmDialog from './components/AppConfirmDialog.vue'
 import { useAIAssistant } from './composables/useAIAssistantGlobal'
+import { useRouteSeo } from './composables/useRouteSeo'
 
 // 非首屏页面与重型组件（ECharts / Tiptap / 管理后台等）全部按需异步分包加载
 const AIAssistant = defineAsyncComponent(() => import('./components/AIAssistant.vue'))
@@ -284,6 +285,14 @@ function handleFilterCategory(label: string) {
 const articleForDetail = computed(() => selectedArticle.value || selectedArticlePreview.value)
 const isArticleDetailOpen = computed(() => Boolean(articleForDetail.value))
 const currentPage = computed(() => (route.meta.page as string) || 'home')
+const isMissingArticle = computed(
+  () =>
+    (route.name === 'post-detail' || route.name === 'blog-post-detail') &&
+    !isLoadingArticleDetail.value &&
+    !articleForDetail.value,
+)
+const effectiveSeoPage = computed(() => (isMissingArticle.value ? 'not-found' : currentPage.value))
+useRouteSeo(effectiveSeoPage, isArticleDetailOpen)
 const isAdminConsolePage = computed(
   () => currentPage.value.startsWith('dashboard') || currentPage.value.startsWith('system')
 )
@@ -1199,7 +1208,6 @@ function handleBeforeUnload(event: BeforeUnloadEvent) {
 }
 
 onMounted(async () => {
-  document.title = 'NEXTIFY'
   window.addEventListener('keydown', handleKeyDown)
   window.addEventListener('beforeunload', handleBeforeUnload)
 
@@ -1538,6 +1546,15 @@ onUnmounted(() => {
           <DownloadsPage
             v-if="currentPage === 'downloads'"
           />
+          <section v-if="currentPage === 'not-found' || isMissingArticle" class="not-found-page">
+            <span class="not-found-code">404</span>
+            <h1>页面未找到</h1>
+            <p>你访问的内容可能已被移动、删除，或链接地址有误。</p>
+            <div class="not-found-actions">
+              <a class="not-found-btn primary" href="/" @click.prevent="navigateToSection('home')">返回首页</a>
+              <a class="not-found-btn" href="/blog" @click.prevent="navigateToSection('blog')">浏览博客</a>
+            </div>
+          </section>
           <ContactSection v-if="false" />
           <AppFooter v-if="['home', 'blog', 'guestbook', 'quant-lab', 'downloads'].includes(currentPage)" />
         </div>
@@ -1721,4 +1738,70 @@ onUnmounted(() => {
 }
 
 .gate-pending { overflow: hidden; height: 100vh;}
+
+/* ── 404 页面 ── */
+.not-found-page {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 7rem 1.5rem 4rem;
+  gap: 0.75rem;
+}
+.not-found-code {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #64748b;
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+}
+.not-found-page h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 700;
+  color: #0f172a;
+}
+.not-found-page p {
+  margin: 0 0 0.75rem;
+  color: #64748b;
+  font-size: 0.95rem;
+  max-width: 420px;
+  line-height: 1.6;
+}
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.not-found-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.not-found-btn:hover {
+  border-color: #0f172a;
+}
+.not-found-btn.primary {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+.not-found-btn.primary:hover {
+  background: #1e293b;
+}
 </style>

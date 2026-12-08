@@ -10,6 +10,12 @@
       forceSplash = false;
     }
 
+    var ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+    var isBot =
+      /bot|crawl|spider|slurp|mediapartners|facebookexternalhit|micromessenger|lighthouse|pagespeed/i.test(
+        ua,
+      ) || Boolean(typeof navigator !== 'undefined' && navigator.webdriver);
+
     var seen = false;
     try {
       seen = window.sessionStorage.getItem('nextify_splash_seen') === '1';
@@ -17,7 +23,7 @@
       seen = false;
     }
 
-    if (forceSplash || (isHome && !seen)) {
+    if (forceSplash || (isHome && !seen && !isBot)) {
       root.dataset.nxSplash = 'active';
       window.__NX_SPLASH_START__ =
         typeof window.performance !== 'undefined' ? window.performance.now() : Date.now();

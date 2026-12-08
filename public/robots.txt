@@ -1,5 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /dashboard
+Disallow: /system
+Disallow: /publish
+Disallow: /profile
+Disallow: /api/
 
 # Sitemaps
-Sitemap: https://nextify.cn/api/sitemap.xml
+Sitemap: https://nextify.cn/sitemap.xml

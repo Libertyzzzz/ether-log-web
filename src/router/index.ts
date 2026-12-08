@@ -234,6 +234,12 @@ const router = createRouter({
       path: '/assessment/share/:shareId',
       name: 'assessment-share',
       component: Assessment
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: App,
+      meta: { page: 'not-found' }
     }
   ]
 })

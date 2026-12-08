@@ -229,31 +229,31 @@ onUnmounted(() => {
         </button>
 
         <div class="portfolio-links">
-          <button
-            type="button"
+          <a
+            href="/"
             :class="{ active: route.name === 'home' }"
-            @click="$emit('navigate', 'home')"
-          >Home</button>
-          <button
-            type="button"
+            @click.prevent="$emit('navigate', 'home')"
+          >Home</a>
+          <a
+            href="/blog"
             :class="{ active: isBlogContext }"
-            @click="$emit('navigate', 'blog')"
-          >Blog</button>
-          <button
-            type="button"
+            @click.prevent="$emit('navigate', 'blog')"
+          >Blog</a>
+          <a
+            href="/assessment"
             :class="{ active: String(route.name).startsWith('assessment') }"
-            @click="$emit('navigate', 'assessment')"
-          >Aether</button>
-          <button
-            type="button"
+            @click.prevent="$emit('navigate', 'assessment')"
+          >Aether</a>
+          <a
+            href="/quant-lab"
             :class="{ active: route.name === 'quant-lab' }"
-            @click="$emit('navigate', 'quant-lab')"
-          >Quant</button>
-          <button
-            type="button"
+            @click.prevent="$emit('navigate', 'quant-lab')"
+          >Quant</a>
+          <a
+            href="/blog/guestbook"
             :class="{ active: route.name === 'blog-guestbook' }"
-            @click="$emit('navigate', 'guestbook')"
-          >Guestbook</button>
+            @click.prevent="$emit('navigate', 'guestbook')"
+          >Guestbook</a>
 
           <button v-if="isBlogContext" class="portfolio-search-btn" type="button" title="搜索" @click="$emit('openSearch')">
             <Search :size="15" />
@@ -321,9 +321,9 @@ onUnmounted(() => {
             </a>
           </template>
 
-          <button class="portfolio-main-action" type="button" @click="$emit('navigate', 'downloads')">
+          <a class="portfolio-main-action" href="/downloads" @click.prevent="$emit('navigate', 'downloads')">
             Download
-          </button>
+          </a>
 
           <div class="portfolio-status-wrap">
             <button
@@ -1156,6 +1156,7 @@ kbd {
 }
 
 .portfolio-links > button,
+.portfolio-links > a,
 .portfolio-dropdown-wrap > button {
   padding: 0.5rem 0.75rem;
   background: transparent;
@@ -1173,19 +1174,23 @@ kbd {
   white-space: nowrap;
   flex-shrink: 0;
   position: relative;
+  text-decoration: none;
 }
 
 .portfolio-links > button:hover,
+.portfolio-links > a:hover,
 .portfolio-dropdown-wrap > button:hover {
   color: #666666;
 }
 
-.portfolio-links > button.active {
+.portfolio-links > button.active,
+.portfolio-links > a.active {
   color: #111111;
   font-weight: 700;
 }
 
-.portfolio-links > button.active::after {
+.portfolio-links > button.active::after,
+.portfolio-links > a.active::after {
   content: '';
   position: absolute;
   bottom: 0.35rem;
@@ -1197,7 +1202,8 @@ kbd {
   border-radius: 2px;
 }
 
-.portfolio-links > button {
+.portfolio-links > button,
+.portfolio-links > a {
   position: relative;
 }
 
@@ -1335,6 +1341,7 @@ kbd {
   box-shadow: 0 2px 8px rgba(253, 248, 0, 0.4);
   white-space: nowrap;
   flex-shrink: 0;
+  text-decoration: none;
 }
 
 .portfolio-main-action:hover {
@@ -1389,7 +1396,8 @@ kbd {
 .portfolio-nav.has-admin-entries .portfolio-links {
   gap: 0.15rem;
 }
-.portfolio-nav.has-admin-entries .portfolio-links > button {
+.portfolio-nav.has-admin-entries .portfolio-links > button,
+.portfolio-nav.has-admin-entries .portfolio-links > a {
   padding: 0.35rem 0.52rem;
   font-size: 0.82rem;
 }
@@ -1419,7 +1427,8 @@ kbd {
   .portfolio-links {
     gap: 0.3rem;
   }
-  .portfolio-links > button {
+  .portfolio-links > button,
+  .portfolio-links > a {
     padding: 0.4rem 0.55rem;
     font-size: 0.82rem;
   }
@@ -1681,7 +1690,8 @@ kbd {
     display: none;
   }
 
-  .portfolio-links > button {
+  .portfolio-links > button,
+  .portfolio-links > a {
     flex-shrink: 0;
     padding: 0.3rem 0.65rem;
     font-size: 0.72rem;
@@ -1692,16 +1702,20 @@ kbd {
     min-height: 28px;
     transition: background 0.2s ease, color 0.2s ease;
     -webkit-tap-highlight-color: transparent;
+    text-decoration: none;
   }
-  .portfolio-links > button:active {
+  .portfolio-links > button:active,
+  .portfolio-links > a:active {
     background: rgba(0, 0, 0, 0.12);
   }
-  .portfolio-links > button.active {
+  .portfolio-links > button.active,
+  .portfolio-links > a.active {
     background: #111111;
     color: #FDF800;
     font-weight: 700;
   }
-  .portfolio-links > button.active::after {
+  .portfolio-links > button.active::after,
+  .portfolio-links > a.active::after {
     display: none;
   }
   .portfolio-links > .nav-ai-toggle {
@@ -1756,7 +1770,8 @@ kbd {
   .portfolio-links {
     gap: 0.18rem;
   }
-  .portfolio-links > button {
+  .portfolio-links > button,
+  .portfolio-links > a {
     padding: 0.25rem 0.55rem;
     font-size: 0.68rem;
     min-height: 26px;

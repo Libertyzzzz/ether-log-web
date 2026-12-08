@@ -30,27 +30,87 @@ defineEmits<{
 }>()
 
 // --- SEO Meta Tags ---
-useHead({
-  title: computed(() => props.article.title ? `${props.article.title} - Nextify Blog` : 'Loading... - Nextify Blog'),
-  meta: [
-    {
-      name: 'description',
-      content: computed(() => props.article.summary || props.article.subtitle || 'Read more about this article on Nextify Blog.')
-    },
-    {
-      property: 'og:title',
-      content: computed(() => props.article.title || 'Nextify Blog')
-    },
-    {
-      property: 'og:description',
-      content: computed(() => props.article.summary || props.article.subtitle || 'Read more about this article on Nextify Blog.')
-    },
-    {
-      property: 'og:image',
-      content: computed(() => props.article.coverImg || '')
-    }
-  ]
+const SITE_URL = 'https://nextify.cn'
+const seoTitle = computed(() =>
+  props.article.title ? `${props.article.title} — NEXTIFY Blog` : 'NEXTIFY Blog',
+)
+const seoDescription = computed(
+  () =>
+    props.article.summary ||
+    props.article.subtitle ||
+    '阅读来自 NEXTIFY Blog 的技术写作与工程实践文章。',
+)
+const canonicalUrl = computed(() =>
+  props.article.id ? `${SITE_URL}/post/${props.article.id}` : `${SITE_URL}/blog`,
+)
+const articleJsonLd = computed(() => {
+  if (!props.article.id || !props.article.title) return ''
+  const url = canonicalUrl.value
+  const payload = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BlogPosting',
+        mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+        headline: props.article.title,
+        description: seoDescription.value,
+        url,
+        inLanguage: 'zh-CN',
+        ...(props.article.coverImg ? { image: [props.article.coverImg] } : {}),
+        ...(props.article.createTime ? { datePublished: props.article.createTime } : {}),
+        ...(props.article.updateTime || props.article.createTime
+          ? { dateModified: props.article.updateTime || props.article.createTime }
+          : {}),
+        author: {
+          '@type': 'Person',
+          name: props.article.author?.trim() || 'Ether',
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'NEXTIFY',
+          url: SITE_URL,
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: '首页', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: '博客', item: `${SITE_URL}/blog` },
+          { '@type': 'ListItem', position: 3, name: props.article.title, item: url },
+        ],
+      },
+    ],
+  }
+  return JSON.stringify(payload).replace(/</g, '\\u003C')
 })
+
+useHead(
+  computed(() => ({
+    title: seoTitle.value,
+    link: [{ rel: 'canonical', href: canonicalUrl.value }],
+    meta: [
+      { name: 'description', content: seoDescription.value },
+      { name: 'robots', content: 'index, follow' },
+      { property: 'og:type', content: 'article' },
+      { property: 'og:title', content: props.article.title || 'NEXTIFY Blog' },
+      { property: 'og:description', content: seoDescription.value },
+      { property: 'og:url', content: canonicalUrl.value },
+      ...(props.article.coverImg ? [{ property: 'og:image', content: props.article.coverImg }] : []),
+      ...(props.article.createTime
+        ? [{ property: 'article:published_time', content: props.article.createTime }]
+        : []),
+      ...(props.article.updateTime
+        ? [{ property: 'article:modified_time', content: props.article.updateTime }]
+        : []),
+      { name: 'twitter:card', content: 'summary_large_image' },
+      { name: 'twitter:title', content: props.article.title || 'NEXTIFY Blog' },
+      { name: 'twitter:description', content: seoDescription.value },
+    ],
+    script: articleJsonLd.value
+      ? [{ type: 'application/ld+json', innerHTML: articleJsonLd.value }]
+      : [],
+  })),
+)
 // ---------------------
 
 const resolvedAuthor = computed<string | null>(() => {

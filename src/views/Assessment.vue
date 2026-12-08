@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { useHead } from '@unhead/vue'
 import { useRouter } from 'vue-router'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
@@ -177,7 +178,6 @@ async function getUserLocation() {
 }
 
 onMounted(() => {
-  document.title = 'Aether Valuation | 人间估值'
   lockAssessmentHistory()
   window.addEventListener('popstate', handleAssessmentBack)
   getUserLocation()
@@ -189,6 +189,32 @@ const resultShareUrl = computed(() => {
 })
 
 const assessmentShareUrl = computed(() => resultShareUrl.value || `${window.location.origin}/assessment`)
+
+useHead(
+  computed(() => {
+    const isShare = Boolean(route.params.shareId)
+    const canonical = isShare
+      ? `https://nextify.cn/assessment/share/${route.params.shareId}`
+      : 'https://nextify.cn/assessment'
+    const title = 'Aether Valuation 人间估值 — NEXTIFY'
+    const description = '基于多维度特征与 AI 对话分析的个人价值评估实验，生成可分享的专属估值报告。'
+    return {
+      title,
+      link: [{ rel: 'canonical', href: canonical }],
+      meta: [
+        { name: 'description', content: description },
+        { name: 'robots', content: isShare ? 'noindex, follow' : 'index, follow' },
+        { property: 'og:title', content: title },
+        { property: 'og:description', content: description },
+        { property: 'og:url', content: canonical },
+        { property: 'og:type', content: 'website' },
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:title', content: title },
+        { name: 'twitter:description', content: description },
+      ],
+    }
+  }),
+)
 
 const assessmentShareTitle = computed(() => (result.value?.shareId ? '我刚生成了一份人间估值报告' : '人间估值'))
 

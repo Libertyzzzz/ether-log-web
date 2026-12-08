@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { Clock, ChevronLeft, ChevronRight, Calendar, Instagram } from 'lucide-vue-next'
 import type { ArticleListItem, Category, Tag as BlogTag, LoginUser } from '../types/blog'
 import { getArticleCategory, getArticleSummary, getArticleReadingTime } from '../utils/article'
+import { buildArticleUrl } from '../utils/format'
 
 const props = defineProps<{
   categories: Category[]
@@ -199,6 +200,7 @@ function formatDate(dateStr: string) {
 
 <template>
   <div class="home-page">
+    <h1 class="sr-only">NEXTIFY 技术博客与文章归档</h1>
     <!-- ── 1. Hero 区：大图特色文章 + Trending 侧栏 ── -->
     <section class="bm-hero">
       <div class="bm-hero-inner">
@@ -209,7 +211,13 @@ function formatDate(dateStr: string) {
             <div class="bm-hero-overlay"></div>
             <div class="bm-hero-card">
               <span class="bm-category-pill">{{ getArticleCategory(heroThumbnails[heroActiveIndex]) || 'Moments' }}</span>
-              <h2 class="bm-hero-title">{{ heroThumbnails[heroActiveIndex].title }}</h2>
+              <h2 class="bm-hero-title">
+                <a
+                  class="bm-article-link"
+                  :href="buildArticleUrl(heroThumbnails[heroActiveIndex].id, heroThumbnails[heroActiveIndex].title)"
+                  @click.prevent="$emit('openArticle', heroThumbnails[heroActiveIndex])"
+                >{{ heroThumbnails[heroActiveIndex].title }}</a>
+              </h2>
               <p class="bm-hero-excerpt">{{ getArticleSummary(heroThumbnails[heroActiveIndex]) }}</p>
               <div class="bm-hero-meta">
                 <img class="bm-hero-avatar" :src="`https://api.dicebear.com/7.x/avataaars/svg?seed=${resolveAuthor(heroThumbnails[heroActiveIndex]) || 'Ether'}`" alt="author" />
@@ -259,7 +267,13 @@ function formatDate(dateStr: string) {
                 <span class="bm-trending-num">{{ i + 1 }}</span>
                 <img class="bm-trending-thumb" :src="post.coverImg || stockImages[i % stockImages.length]" :alt="post.title" />
                 <div class="bm-trending-info">
-                  <h4 class="bm-trending-title">{{ post.title }}</h4>
+                  <h4 class="bm-trending-title">
+                    <a
+                      class="bm-article-link"
+                      :href="buildArticleUrl(post.id, post.title)"
+                      @click.prevent="$emit('openArticle', post)"
+                    >{{ post.title }}</a>
+                  </h4>
                   <span class="bm-trending-date"><Calendar :size="10" /> {{ formatDate(post.createTime) }}</span>
                 </div>
               </li>
@@ -287,7 +301,13 @@ function formatDate(dateStr: string) {
               <div class="bm-feat-overlay"></div>
               <div class="bm-feat-content">
                 <span class="bm-feat-cat">{{ post.category }}</span>
-                <h3 class="bm-feat-title">{{ post.title }}</h3>
+                <h3 class="bm-feat-title">
+                  <a
+                    class="bm-article-link"
+                    :href="buildArticleUrl(post.article.id, post.article.title)"
+                    @click.prevent="$emit('openArticle', post.article)"
+                  >{{ post.title }}</a>
+                </h3>
                 <div class="bm-feat-meta">
                   <img class="bm-feat-avatar" :src="`https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author}`" alt="author" />
                   <span>{{ post.author }}</span>
@@ -369,7 +389,13 @@ function formatDate(dateStr: string) {
               </div>
               <div class="bm-article-body">
                 <div class="bm-article-date"><Calendar :size="11" /> {{ formatDate(post.createTime) }}</div>
-                <h3 class="bm-article-title">{{ post.title }}</h3>
+                <h3 class="bm-article-title">
+                  <a
+                    class="bm-article-link"
+                    :href="buildArticleUrl(post.id, post.title)"
+                    @click.prevent="$emit('openArticle', post)"
+                  >{{ post.title }}</a>
+                </h3>
                 <div class="bm-article-meta">
                   <img class="bm-article-avatar" :src="`https://api.dicebear.com/7.x/avataaars/svg?seed=${resolveAuthor(post) || 'Ether'}`" alt="author" />
                   <span class="bm-article-author">{{ resolveAuthor(post) || 'Ether' }}</span>
@@ -1748,5 +1774,22 @@ function formatDate(dateStr: string) {
   .bm-ig-track {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.bm-article-link {
+  color: inherit;
+  text-decoration: none;
 }
 </style>

@@ -543,7 +543,9 @@ onUnmounted(() => {
                 <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>Live</span>
               </div>
               <div class="pf-bento-title-row">
-                <h3 class="pf-project-title">NEXTIFY Blog</h3>
+                <h3 class="pf-project-title">
+                  <a class="pf-card-title-link" href="/blog" @click.prevent>NEXTIFY Blog</a>
+                </h3>
                 <ArrowUpRight :size="18" class="pf-card-arrow" />
               </div>
               <p class="pf-project-desc">技术写作、架构复盘与可对话检索的个人知识库。</p>
@@ -597,7 +599,9 @@ onUnmounted(() => {
                 <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>Live</span>
               </div>
               <div class="pf-bento-title-row">
-                <h3 class="pf-project-title">Quant Lab</h3>
+                <h3 class="pf-project-title">
+                  <a class="pf-card-title-link" href="/quant-lab" @click.prevent>Quant Lab</a>
+                </h3>
                 <ArrowUpRight :size="18" class="pf-card-arrow" />
               </div>
               <p class="pf-project-desc">量化策略回测、净值曲线与风险指标研究实验台。</p>
@@ -648,7 +652,9 @@ onUnmounted(() => {
                 <span class="pf-status-pill pf-status-muted">Interactive</span>
               </div>
               <div class="pf-bento-title-row">
-                <h3 class="pf-project-title">Aether Valuation</h3>
+                <h3 class="pf-project-title">
+                  <a class="pf-card-title-link" href="/assessment" @click.prevent>Aether Valuation</a>
+                </h3>
                 <ArrowUpRight :size="18" class="pf-card-arrow" />
               </div>
               <p class="pf-project-desc">结合结构化问答、情绪化视觉与可分享海报的 AI 估值实验。</p>
@@ -705,7 +711,9 @@ onUnmounted(() => {
                 <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>Open</span>
               </div>
               <div class="pf-bento-title-row">
-                <h3 class="pf-project-title">Guestbook</h3>
+                <h3 class="pf-project-title">
+                  <a class="pf-card-title-link" href="/blog/guestbook" @click.prevent>Guestbook</a>
+                </h3>
                 <ArrowUpRight :size="18" class="pf-card-arrow" />
               </div>
               <p class="pf-project-desc">支持匿名访客与 Markdown 的轻量留言互动空间。</p>
@@ -1736,6 +1744,11 @@ onUnmounted(() => {
   font-weight: 600;
   line-height: 1.25;
   color: #111111;
+}
+
+.pf-card-title-link {
+  color: inherit;
+  text-decoration: none;
 }
 
 .pf-bento-dark .pf-project-title {
