@@ -28,6 +28,7 @@ function encodeId(id: number): string {
 
 function decodeId(encoded: string): number | null {
   try {
+    if (!/^[0-9a-z]+$/i.test(encoded)) return null
     const obfuscated = parseInt(encoded, 36)
     if (isNaN(obfuscated)) return null
     const id = obfuscated ^ ID_SALT
@@ -62,15 +63,16 @@ export function buildArticleUrl(id: number, title: string | null | undefined): s
 
 export function parseArticleIdFromSlug(articleSlug: string | number | null | undefined): number | null {
   if (articleSlug == null) return null
-  const raw = String(articleSlug)
-  
-  const firstPart = raw.split('-')[0]
-  
-  const decodedId = decodeId(firstPart)
-  if (decodedId) return decodedId
-  
-  const numericId = Number(firstPart)
-  if (Number.isFinite(numericId) && numericId > 0) return numericId
-  
-  return null
+  const raw = String(articleSlug).trim()
+  if (!raw) return null
+
+  const firstPart = raw.split('-')[0].trim()
+  if (!firstPart) return null
+
+  if (/^\d+$/.test(firstPart)) {
+    const numericId = Number(firstPart)
+    return Number.isSafeInteger(numericId) && numericId > 0 ? numericId : null
+  }
+
+  return decodeId(firstPart)
 }

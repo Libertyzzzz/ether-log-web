@@ -1,6 +1,5 @@
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -9,33 +8,7 @@ export default defineConfig(({ mode }) => {
   console.log('当前代理目标地址:', backendUrl)
 
   return {
-    plugins: [
-      vue(),
-      VitePWA({
-      registerType: 'autoUpdate',
-      manifest: {
-        name: '尘埃 - Dust',
-        short_name: 'Dust',
-        description: '数字化遗产管理工具',
-        theme_color: '#ffffff',
-        icons: [
-          {
-            src: '/favicon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml'
-          }
-        ],
-        display: 'standalone',
-        start_url: '/',
-      },
-      workbox: {
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024 // 5MB
-      },
-      devOptions: {
-        enabled: true
-      }
-    })
-    ],
+    plugins: [vue()],
     
     server: {
       host: '127.0.0.1',
