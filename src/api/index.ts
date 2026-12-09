@@ -1869,11 +1869,12 @@ export interface XhsDimensionBreakdown {
 }
 
 export interface XhsHotTopic {
-  platform: '微博热搜' | '百度热搜' | '头条热榜'
+  platform: '微博热搜' | '百度热搜' | '头条热榜' | 'Google US' | 'Google 财经' | 'Hacker News' | 'CoinGecko'
   title: string
   matchedAsset: string
   rank: number
   polarity: XhsPolarity
+  region?: 'CN' | 'GLOBAL'
 }
 
 export interface XhsCheckinItem {

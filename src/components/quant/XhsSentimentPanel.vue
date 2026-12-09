@@ -5,15 +5,13 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
-  BookmarkCheck,
-  ChevronDown,
   Flame,
+  Info,
   Lock,
-  Radio,
+  Plus,
   RefreshCw,
-  ShieldCheck,
-  Sparkles,
   Trash2,
+  X,
 } from 'lucide-vue-next'
 import {
   createXhsCheckin,
@@ -22,6 +20,8 @@ import {
   type XhsAssetHeat,
   type XhsAssetKey,
   type XhsCheckinCreateRequest,
+  type XhsDimensionBreakdown,
+  type XhsHotTopic,
   type XhsOverviewResponse,
   type XhsPolarity,
   type XhsZone,
@@ -43,9 +43,17 @@ const submitting = ref(false)
 const deletingId = ref<number | null>(null)
 const errorMessage = ref<string | null>(null)
 const overview = ref<XhsOverviewResponse | null>(null)
+const feedTab = ref<'topics' | 'checkins'>('topics')
+const topicRegion = ref<'ALL' | 'CN' | 'GLOBAL'>('ALL')
 
-const chartRef = ref<HTMLDivElement | null>(null)
-let chart: echarts.ECharts | null = null
+const radarChartRef = ref<HTMLDivElement | null>(null)
+const trendChartRef = ref<HTMLDivElement | null>(null)
+let radarChart: echarts.ECharts | null = null
+let trendChart: echarts.ECharts | null = null
+
+const checkinDialogRef = ref<HTMLDialogElement | null>(null)
+const infoDialogRef = ref<HTMLDialogElement | null>(null)
+const dialogCleanupFns: Array<() => void> = []
 
 const checkinForm = reactive<XhsCheckinCreateRequest>({
   assetKey: 'ALL',
@@ -63,12 +71,12 @@ const assetOptions: ReadonlyArray<{ key: XhsAssetKey; label: string }> = [
   { key: 'HK', label: '恒生科技' },
 ]
 
-const heatScaleOptions: ReadonlyArray<{ level: number; score: number; label: string; hint: string }> = [
-  { level: 1, score: 14, label: '冰点割肉', hint: '无人讨论 / 情绪绝望' },
-  { level: 2, score: 34, label: '偏冷观望', hint: '偶见讨论 / 缺乏热情' },
-  { level: 3, score: 54, label: '理性讨论', hint: '仅财经圈理性交流' },
-  { level: 4, score: 78, label: '博主力推', hint: '泛财经与生活博主频繁推荐' },
-  { level: 5, score: 95, label: '跨界刷屏', hint: '非财经颜值博主集体晒收益' },
+const heatScaleOptions: ReadonlyArray<{ level: number; label: string }> = [
+  { level: 1, label: '冰点割肉' },
+  { level: 2, label: '偏冷观望' },
+  { level: 3, label: '理性讨论' },
+  { level: 4, label: '博主力推' },
+  { level: 5, label: '跨界刷屏' },
 ]
 
 const presetTags: readonly string[] = [
@@ -79,23 +87,46 @@ const presetTags: readonly string[] = [
   '无人问津',
 ]
 
-const zoneToneMap: Record<XhsZone, { slug: string; color: string; pillLabel: string }> = {
-  '冰点冷清': { slug: 'cold', color: '#059669', pillLabel: '逆向潜伏期' },
-  '理性温和': { slug: 'mild', color: '#0284c7', pillLabel: '均衡常态期' },
-  '破圈升温': { slug: 'warm', color: '#d97706', pillLabel: '局部过热预警' },
-  '擦鞋童警报': { slug: 'hot', color: '#e11d48', pillLabel: '擦鞋童见顶警报' },
+const zoneToneMap: Record<XhsZone, { slug: string; color: string; shortAction: string }> = {
+  '冰点冷清': { slug: 'cold', color: '#059669', shortAction: '冰点左侧机会' },
+  '理性温和': { slug: 'mild', color: '#0284c7', shortAction: '按纪律持有' },
+  '破圈升温': { slug: 'warm', color: '#d97706', shortAction: '局部过热 · 忌追高' },
+  '擦鞋童警报': { slug: 'hot', color: '#e11d48', shortAction: '情绪见顶 · 分批止盈' },
+}
+
+const dimensionShortNameMap: Record<XhsDimensionBreakdown['key'], string> = {
+  etf_premium: 'ETF 溢价',
+  market_stretch: '趋势超买',
+  social_buzz: '全网热搜',
+  global_sentiment: '全球贪婪',
 }
 
 const polarityLabelMap: Record<XhsPolarity, string> = {
-  euphoria: '狂热破圈',
-  neutral: '中性热议',
-  panic: '恐慌退潮',
+  euphoria: '狂热',
+  neutral: '热议',
+  panic: '退潮',
 }
 
-// ── Gauge SVG geometry (220deg clockwise arc: 160deg -> 380deg) ──
+const platformShortMap: Record<XhsHotTopic['platform'], string> = {
+  '微博热搜': '微博',
+  '百度热搜': '百度',
+  '头条热榜': '头条',
+  'Google US': 'Google',
+  'Google 财经': 'G财经',
+  'Hacker News': 'HN',
+  CoinGecko: 'CG',
+}
+
+const filteredHotTopics = computed(() => {
+  const list = overview.value?.hotTopics ?? []
+  if (topicRegion.value === 'ALL') return list
+  return list.filter((item) => (item.region || 'CN') === topicRegion.value)
+})
+
+// ── 220° Gauge SVG Geometry ──
 const GAUGE_CX = 120
-const GAUGE_CY = 114
-const GAUGE_R = 84
+const GAUGE_CY = 110
+const GAUGE_R = 82
 const START_DEG = 160
 const SWEEP_DEG = 220
 
@@ -117,8 +148,7 @@ function describeArc(cx: number, cy: number, r: number, startAngle: number, endA
 const gaugeTrackPath = describeArc(GAUGE_CX, GAUGE_CY, GAUGE_R, START_DEG, START_DEG + SWEEP_DEG)
 
 const gaugeTicks = Array.from({ length: 11 }, (_, idx) => {
-  const pct = idx / 10
-  const deg = START_DEG + pct * SWEEP_DEG
+  const deg = START_DEG + (idx / 10) * SWEEP_DEG
   const major = idx % 2 === 0
   const p1 = polarToCartesian(GAUGE_CX, GAUGE_CY, GAUGE_R - (major ? 14 : 11), deg)
   const p2 = polarToCartesian(GAUGE_CX, GAUGE_CY, GAUGE_R - 7, deg)
@@ -137,24 +167,28 @@ const currentTone = computed(() => zoneToneMap[currentZone.value])
 
 const gaugeActivePath = computed(() => {
   const score = Math.max(1, Math.min(100, compositeScore.value || 1))
-  const endAngle = START_DEG + (score / 100) * SWEEP_DEG
-  return describeArc(GAUGE_CX, GAUGE_CY, GAUGE_R, START_DEG, endAngle)
+  return describeArc(GAUGE_CX, GAUGE_CY, GAUGE_R, START_DEG, START_DEG + (score / 100) * SWEEP_DEG)
 })
 
 const gaugePointer = computed(() => {
   const score = Math.max(0, Math.min(100, compositeScore.value))
-  const angle = START_DEG + (score / 100) * SWEEP_DEG
-  return polarToCartesian(GAUGE_CX, GAUGE_CY, GAUGE_R, angle)
+  return polarToCartesian(GAUGE_CX, GAUGE_CY, GAUGE_R, START_DEG + (score / 100) * SWEEP_DEG)
+})
+
+const headerSignalText = computed(() => {
+  const ov = overview.value
+  if (!ov) return ''
+  const hottest = ov.assets[0]
+  if (!hottest) return currentTone.value.shortAction
+  if (hottest.etfPremiumPct !== null && hottest.etfPremiumPct !== undefined) {
+    return `${hottest.name} 溢价 ${hottest.etfPremiumPct >= 0 ? '+' : ''}${hottest.etfPremiumPct.toFixed(1)}% · ${currentTone.value.shortAction}`
+  }
+  return `${hottest.name} ${hottest.score.toFixed(0)}分 · ${currentTone.value.shortAction}`
 })
 
 const activeHeatMeta = computed(
   () => heatScaleOptions.find((h) => h.level === checkinForm.heatLevel) ?? heatScaleOptions[2],
 )
-
-const selectedAssetHeat = computed<XhsAssetHeat | null>(() => {
-  if (!overview.value?.assets.length || checkinForm.assetKey === 'ALL') return null
-  return overview.value.assets.find((a) => a.assetKey === checkinForm.assetKey) ?? null
-})
 
 function escapeHtml(raw: string): string {
   return raw
@@ -169,31 +203,100 @@ function getZoneSlug(zone: XhsZone): string {
   return zoneToneMap[zone]?.slug ?? 'mild'
 }
 
-function getDimensionToneClass(score: number): string {
-  if (score < 30) return 'tone-cold'
-  if (score < 55) return 'tone-mild'
-  if (score < 75) return 'tone-warm'
-  return 'tone-hot'
+function getDimShortName(dim: XhsDimensionBreakdown): string {
+  return dimensionShortNameMap[dim.key] ?? dim.label
 }
 
-function toggleTag(tag: string) {
-  const idx = checkinForm.tags.indexOf(tag)
-  if (idx >= 0) {
-    checkinForm.tags.splice(idx, 1)
-  } else if (checkinForm.tags.length < 5) {
-    checkinForm.tags.push(tag)
-  } else {
-    toast('最多选择 5 个风向标标签', 'info')
+function getDimShortMetric(dim: XhsDimensionBreakdown): string {
+  if (dim.key === 'etf_premium') {
+    const m = dim.detail.match(/峰值\s*([^\s]+)\s*([+-]?\d+\.\d+%)/)
+    if (m) return `峰值 ${m[2]}`
+    const avg = dim.detail.match(/均溢价\s*([+-]?\d+\.\d+%)/)
+    return avg ? `均 ${avg[1]}` : '溢价追踪'
   }
+  if (dim.key === 'market_stretch') {
+    const m = dim.detail.match(/MA20\s*([+-]?\d+\.\d+%)/)
+    return m ? `MA20 ${m[1]}` : '动量偏离'
+  }
+  if (dim.key === 'social_buzz') {
+    const m = dim.detail.match(/命中\s*(\d+)\s*条/)
+    return m ? `热搜 ${m[1]} 条` : '热搜冷静'
+  }
+  const fng = dim.detail.match(/CNN F&G\s*(\d+)/)
+  return fng ? `CNN ${fng[1]}` : dim.source
 }
 
-function selectAssetCard(assetKey: XhsAssetHeat['assetKey']) {
-  checkinForm.assetKey = assetKey
+function getAssetPrimaryMetric(asset: XhsAssetHeat): string {
+  if (asset.etfPremiumPct !== null && asset.etfPremiumPct !== undefined) {
+    return `溢价 ${asset.etfPremiumPct >= 0 ? '+' : ''}${asset.etfPremiumPct.toFixed(1)}%`
+  }
+  if (asset.assetKey === 'CRYPTO') {
+    const fngDriver = asset.drivers.find((d) => d.includes('F&G'))
+    if (fngDriver) return fngDriver
+  }
+  if (asset.momentumStretchPct !== null && asset.momentumStretchPct !== undefined) {
+    return `MA20 ${asset.momentumStretchPct >= 0 ? '+' : ''}${asset.momentumStretchPct.toFixed(1)}%`
+  }
+  return asset.drivers[0] || '实时追踪'
+}
+
+function renderRadarChart() {
+  if (!radarChartRef.value || !overview.value?.dimensions?.length) return
+  radarChart ||= echarts.init(radarChartRef.value)
+
+  const dims = overview.value.dimensions
+  const accent = currentTone.value.color
+  const values = dims.map((d) => Number(d.score.toFixed(1)))
+
+  const option: echarts.EChartsOption = {
+    animation: true,
+    animationDuration: 420,
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: 'rgba(15, 23, 42, 0.94)',
+      borderWidth: 0,
+      textStyle: { color: '#f8fafc', fontSize: 12 },
+      formatter: () =>
+        dims
+          .map(
+            (d) =>
+              `<div><b>${escapeHtml(getDimShortName(d))}</b>: ${d.score.toFixed(1)} <span style="color:#94a3b8;">(${Math.round(d.weight * 100)}%)</span></div>`,
+          )
+          .join(''),
+    },
+    radar: {
+      center: ['50%', '52%'],
+      radius: '64%',
+      splitNumber: 4,
+      indicator: dims.map((d) => ({ name: getDimShortName(d), max: 100 })),
+      axisName: {
+        color: '#475569',
+        fontSize: 11,
+        fontWeight: 650,
+      },
+      splitLine: { lineStyle: { color: 'rgba(15, 23, 42, 0.08)' } },
+      splitArea: { areaStyle: { color: ['rgba(248, 250, 252, 0.7)', 'rgba(255, 255, 255, 0.9)'] } },
+      axisLine: { lineStyle: { color: 'rgba(15, 23, 42, 0.1)' } },
+    },
+    series: [
+      {
+        type: 'radar',
+        symbol: 'circle',
+        symbolSize: 6,
+        lineStyle: { width: 2, color: accent },
+        itemStyle: { color: accent },
+        areaStyle: { color: accent, opacity: 0.18 },
+        data: [{ value: values, name: '四维情绪结构' }],
+      },
+    ],
+  }
+
+  radarChart.setOption(option, true)
 }
 
 function renderTrendChart() {
-  if (!chartRef.value || !overview.value?.history?.length) return
-  chart ||= echarts.init(chartRef.value)
+  if (!trendChartRef.value || !overview.value?.history?.length) return
+  trendChart ||= echarts.init(trendChartRef.value)
 
   const hist = overview.value.history
   const dates = hist.map((p) => p.date.slice(5))
@@ -205,62 +308,54 @@ function renderTrendChart() {
         ? {
             value: [idx, p.checkinScore],
             note: p.checkinNote || '',
-            date: p.date,
           }
         : null,
     )
-    .filter((item): item is { value: [number, number]; note: string; date: string } => item !== null)
+    .filter((item): item is { value: [number, number]; note: string } => item !== null)
 
   const option: echarts.EChartsOption = {
     animation: true,
     animationDuration: 420,
-    grid: { left: 42, right: 16, top: 34, bottom: 28 },
+    grid: { left: 36, right: 14, top: 30, bottom: 26 },
     tooltip: {
       trigger: 'axis',
       backgroundColor: 'rgba(15, 23, 42, 0.94)',
       borderColor: 'rgba(148, 163, 184, 0.18)',
       borderWidth: 1,
-      padding: [10, 12],
+      padding: [9, 12],
       textStyle: { color: '#f8fafc', fontSize: 12 },
       formatter: (params: any) => {
         const rows = Array.isArray(params) ? params : [params]
         if (!rows.length) return ''
-        const idx = rows[0].dataIndex
-        const pt = hist[idx]
+        const pt = hist[rows[0].dataIndex]
         if (!pt) return ''
         const lines = [
-          `<div style="font-weight:700;margin-bottom:4px;">${escapeHtml(pt.date)}</div>`,
+          `<div style="font-weight:700;margin-bottom:3px;">${escapeHtml(pt.date)}</div>`,
           `<div>综合指数：<b>${pt.compositeScore.toFixed(1)}</b></div>`,
           `<div style="color:#cbd5e1;">客观底座：${pt.objectiveScore.toFixed(1)}</div>`,
         ]
-        if (pt.etfPremiumAvg !== null && pt.etfPremiumAvg !== undefined) {
-          lines.push(`<div style="color:#93c5fd;">ETF均溢价：${pt.etfPremiumAvg >= 0 ? '+' : ''}${pt.etfPremiumAvg.toFixed(2)}%</div>`)
-        }
-        if (pt.cnnFng !== null && pt.cnnFng !== undefined) {
-          lines.push(`<div style="color:#fde68a;">CNN F&G：${pt.cnnFng.toFixed(0)}</div>`)
-        }
         if (pt.checkinScore !== null && pt.checkinScore !== undefined) {
           lines.push(
             `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.12);color:#fda4af;">`
-              + `风向标打卡 (${pt.checkinScore.toFixed(0)}分)：${escapeHtml(pt.checkinNote || '')}</div>`,
+              + `风向标 (${pt.checkinScore.toFixed(0)}分)：${escapeHtml(pt.checkinNote || '')}</div>`,
           )
         }
         return lines.join('')
       },
     },
     legend: {
-      top: 2,
-      right: 10,
-      itemWidth: 14,
-      itemHeight: 8,
-      textStyle: { color: '#475569', fontSize: 11 },
-      data: ['综合破圈指数', '客观量化底座', '风向标打卡'],
+      top: 0,
+      right: 6,
+      itemWidth: 12,
+      itemHeight: 7,
+      textStyle: { color: '#64748b', fontSize: 11 },
+      data: ['综合指数', '客观底座', '风向标打卡'],
     },
     xAxis: {
       type: 'category',
       data: dates,
       boundaryGap: false,
-      axisLine: { lineStyle: { color: '#cbd5e1' } },
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
       axisLabel: { color: '#64748b', fontSize: 10 },
       axisTick: { show: false },
     },
@@ -269,21 +364,21 @@ function renderTrendChart() {
       min: 0,
       max: 100,
       interval: 25,
-      axisLabel: { color: '#64748b', fontSize: 10 },
-      splitLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.16)' } },
+      axisLabel: { color: '#94a3b8', fontSize: 10 },
+      splitLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.14)' } },
     },
     series: [
       {
-        name: '综合破圈指数',
+        name: '综合指数',
         type: 'line',
         data: compSeries,
-        smooth: 0.3,
+        smooth: 0.32,
         showSymbol: false,
-        lineStyle: { width: 2.5, color: '#0f172a' },
+        lineStyle: { width: 2.4, color: '#0f172a' },
         itemStyle: { color: '#0f172a' },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(15, 23, 42, 0.12)' },
+            { offset: 0, color: 'rgba(15, 23, 42, 0.10)' },
             { offset: 1, color: 'rgba(15, 23, 42, 0.01)' },
           ]),
         },
@@ -297,37 +392,91 @@ function renderTrendChart() {
         markLine: {
           silent: true,
           symbol: 'none',
-          lineStyle: { type: 'dashed', width: 1, color: 'rgba(225, 29, 72, 0.35)' },
-          label: { show: true, position: 'insideEndTop', formatter: '警报线 75', color: '#e11d48', fontSize: 10 },
+          lineStyle: { type: 'dashed', width: 1, color: 'rgba(225, 29, 72, 0.32)' },
+          label: { show: true, position: 'insideEndTop', formatter: '75 警报线', color: '#e11d48', fontSize: 10 },
           data: [{ yAxis: 75 }],
         },
       },
       {
-        name: '客观量化底座',
+        name: '客观底座',
         type: 'line',
         data: objSeries,
-        smooth: 0.3,
+        smooth: 0.32,
         showSymbol: false,
-        lineStyle: { width: 1.5, type: 'dashed', color: '#64748b' },
-        itemStyle: { color: '#64748b' },
+        lineStyle: { width: 1.4, type: 'dashed', color: '#94a3b8' },
+        itemStyle: { color: '#94a3b8' },
       },
       {
         name: '风向标打卡',
         type: 'scatter',
         data: checkinMarkers,
         symbol: 'diamond',
-        symbolSize: 11,
-        itemStyle: {
-          color: '#e11d48',
-          borderColor: '#ffffff',
-          borderWidth: 2,
-        },
+        symbolSize: 10,
+        itemStyle: { color: '#e11d48', borderColor: '#ffffff', borderWidth: 2 },
         z: 5,
       },
     ],
   }
 
-  chart.setOption(option, true)
+  trendChart.setOption(option, true)
+}
+
+function attachDialogLightDismiss(dialog: HTMLDialogElement | null) {
+  if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return
+  const isOutside = (e: PointerEvent) => {
+    const r = dialog.getBoundingClientRect()
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+  }
+  let pressedOutside = false
+  const onDown = (e: PointerEvent) => {
+    pressedOutside = isOutside(e)
+  }
+  const onUp = (e: PointerEvent) => {
+    if (pressedOutside && isOutside(e) && dialog.open) {
+      dialog.close()
+    }
+    pressedOutside = false
+  }
+  dialog.addEventListener('pointerdown', onDown)
+  dialog.addEventListener('pointerup', onUp)
+  dialogCleanupFns.push(() => {
+    dialog.removeEventListener('pointerdown', onDown)
+    dialog.removeEventListener('pointerup', onUp)
+  })
+}
+
+function openCheckinModal(presetAsset?: XhsAssetKey) {
+  if (presetAsset) {
+    checkinForm.assetKey = presetAsset
+  }
+  if (!props.isLoggedIn) {
+    emit('openLogin')
+    return
+  }
+  checkinDialogRef.value?.showModal()
+}
+
+function closeCheckinModal() {
+  checkinDialogRef.value?.close()
+}
+
+function openInfoModal() {
+  infoDialogRef.value?.showModal()
+}
+
+function closeInfoModal() {
+  infoDialogRef.value?.close()
+}
+
+function toggleTag(tag: string) {
+  const idx = checkinForm.tags.indexOf(tag)
+  if (idx >= 0) {
+    checkinForm.tags.splice(idx, 1)
+  } else if (checkinForm.tags.length < 5) {
+    checkinForm.tags.push(tag)
+  } else {
+    toast('最多选择 5 个标签', 'info')
+  }
 }
 
 async function loadOverview(force = false) {
@@ -340,6 +489,7 @@ async function loadOverview(force = false) {
   try {
     overview.value = await fetchXhsSentimentOverview(force)
     await nextTick()
+    renderRadarChart()
     renderTrendChart()
   } catch (err: any) {
     errorMessage.value = err?.message || '小红书破圈情绪雷达加载失败'
@@ -351,6 +501,7 @@ async function loadOverview(force = false) {
 
 async function handleSubmitCheckin() {
   if (!props.isLoggedIn) {
+    closeCheckinModal()
     emit('openLogin')
     return
   }
@@ -369,7 +520,9 @@ async function handleSubmitCheckin() {
     })
     checkinForm.observation = ''
     checkinForm.tags = []
-    toast('风向标打卡已记录，综合指数已重新校准', 'success')
+    closeCheckinModal()
+    feedTab.value = 'checkins'
+    toast('风向标已记录，综合指数已重新校准', 'success')
     await loadOverview(true)
   } catch (err: any) {
     toast(err?.message || '打卡提交失败', 'error')
@@ -386,7 +539,7 @@ async function handleDeleteCheckin(id: number) {
   deletingId.value = id
   try {
     await deleteXhsCheckin(id)
-    toast('已移除该条风向标记录', 'info')
+    toast('已移除该条记录', 'info')
     await loadOverview(true)
   } catch (err: any) {
     toast(err?.message || '删除失败', 'error')
@@ -396,67 +549,107 @@ async function handleDeleteCheckin(id: number) {
 }
 
 function handleResize() {
-  chart?.resize()
+  radarChart?.resize()
+  trendChart?.resize()
 }
 
-watch(
-  () => overview.value?.history,
-  () => nextTick(renderTrendChart),
-)
+watch(overview, () => {
+  void nextTick(() => {
+    renderRadarChart()
+    renderTrendChart()
+  })
+})
 
 onMounted(() => {
+  attachDialogLightDismiss(checkinDialogRef.value)
+  attachDialogLightDismiss(infoDialogRef.value)
   void loadOverview(false)
   window.addEventListener('resize', handleResize)
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize)
-  chart?.dispose()
-  chart = null
+  while (dialogCleanupFns.length) {
+    dialogCleanupFns.pop()?.()
+  }
+  radarChart?.dispose()
+  trendChart?.dispose()
+  radarChart = null
+  trendChart = null
 })
 </script>
 
 <template>
-  <section class="xhs-shell" aria-label="小红书破圈情绪雷达">
-    <!-- Loading State -->
-    <div v-if="loading && !overview" class="xhs-skeleton-grid">
-      <div class="xhs-card sk-hero"></div>
-      <div class="xhs-card sk-matrix"></div>
+  <section class="xhs-cockpit" aria-label="小红书破圈情绪雷达">
+    <div v-if="loading && !overview" class="xhs-skeleton">
+      <div class="sk-card sk-top"></div>
+      <div class="sk-card sk-strip"></div>
+      <div class="sk-card sk-bottom"></div>
     </div>
 
-    <!-- Error State -->
-    <div v-else-if="errorMessage && !overview" class="xhs-card xhs-error-state" role="alert">
+    <div v-else-if="errorMessage && !overview" class="studio-card xhs-error" role="alert">
       <AlertTriangle :size="20" />
       <p>{{ errorMessage }}</p>
-      <button type="button" class="studio-btn" @click="loadOverview(true)">重试连接</button>
+      <button type="button" class="primary-pill-btn" @click="loadOverview(true)">重试连接</button>
     </div>
 
     <template v-else-if="overview">
-      <!-- 1. Editorial Hero Stage: 220° Gauge + 4-Factor Telemetry & SWCS Linkage -->
-      <div class="xhs-hero-grid">
-        <article class="xhs-card gauge-card" :class="`zone-${currentTone.slug}`">
-          <div class="gauge-ambient" aria-hidden="true"></div>
-          <div class="card-top-row">
-            <div class="title-cluster">
-              <span class="eyebrow">SHOE-SHINE CONTRARIAN RADAR</span>
-              <h2>小红书破圈指数</h2>
-            </div>
-            <button
-              type="button"
-              class="icon-action-btn"
-              :disabled="refreshing"
-              title="刷新实时多源因子"
-              @click="loadOverview(true)"
-            >
-              <RefreshCw :size="14" :class="{ spinning: refreshing }" />
-              <span>{{ refreshing ? '采集中' : '刷新' }}</span>
-            </button>
-          </div>
+      <!-- Slim Top Bar: 1-line posture + high-frequency actions -->
+      <header class="cockpit-bar">
+        <div class="bar-left">
+          <span class="bar-title">
+            <Flame :size="15" />
+            小红书破圈指数
+          </span>
+          <span class="signal-pill" :class="`zone-${currentTone.slug}`">
+            {{ headerSignalText }}
+          </span>
+          <button type="button" class="link-pill-btn" @click="emit('openSwcs')">
+            <span>SWCS</span>
+            <ArrowRight :size="12" />
+          </button>
+        </div>
 
-          <div class="gauge-stage">
-            <svg class="gauge-svg" viewBox="0 0 240 164" role="img" :aria-label="`小红书破圈指数 ${compositeScore.toFixed(1)} 分，当前处于${currentZone}`">
+        <div class="bar-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            title="测算逻辑与完整决策建议"
+            aria-label="查看测算逻辑与完整决策建议"
+            @click="openInfoModal"
+          >
+            <Info :size="14" />
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            :disabled="refreshing"
+            title="刷新实时因子"
+            aria-label="刷新实时因子"
+            @click="loadOverview(true)"
+          >
+            <RefreshCw :size="14" :class="{ spinning: refreshing }" />
+          </button>
+          <button type="button" class="primary-pill-btn" @click="openCheckinModal()">
+            <Plus :size="14" />
+            <span>记录风向标</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Layer 1: Visual Dual-Core (Gauge + 4-Axis Radar & Compact Metric Tiles) -->
+      <div class="dual-core-grid">
+        <article class="studio-card gauge-card" :class="`zone-${currentTone.slug}`">
+          <div class="gauge-glow" aria-hidden="true"></div>
+          <div class="gauge-wrap">
+            <svg
+              class="gauge-svg"
+              viewBox="0 0 240 160"
+              role="img"
+              :aria-label="`小红书指数 ${compositeScore.toFixed(1)} 分，处于${currentZone}`"
+            >
               <defs>
-                <linearGradient id="xhsThermalGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <linearGradient id="xhsGaugeArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
                   <stop offset="0%" stop-color="#059669" />
                   <stop offset="38%" stop-color="#0284c7" />
                   <stop offset="72%" stop-color="#d97706" />
@@ -464,7 +657,7 @@ onUnmounted(() => {
                 </linearGradient>
               </defs>
 
-              <g class="gauge-ticks" aria-hidden="true">
+              <g aria-hidden="true">
                 <line
                   v-for="(tick, idx) in gaugeTicks"
                   :key="idx"
@@ -472,8 +665,8 @@ onUnmounted(() => {
                   :y1="tick.y1"
                   :x2="tick.x2"
                   :y2="tick.y2"
-                  :stroke="tick.major ? 'rgba(15, 23, 42, 0.28)' : 'rgba(15, 23, 42, 0.12)'"
-                  :stroke-width="tick.major ? 1.5 : 1"
+                  :stroke="tick.major ? 'rgba(15, 23, 42, 0.25)' : 'rgba(15, 23, 42, 0.1)'"
+                  :stroke-width="tick.major ? 1.4 : 1"
                   stroke-linecap="round"
                 />
               </g>
@@ -486,15 +679,15 @@ onUnmounted(() => {
                 stroke-linecap="round"
               />
               <path
-                class="gauge-active-arc"
+                class="gauge-arc-active"
                 :d="gaugeActivePath"
                 fill="none"
-                stroke="url(#xhsThermalGrad)"
+                stroke="url(#xhsGaugeArcGrad)"
                 stroke-width="10"
                 stroke-linecap="round"
               />
               <circle
-                class="gauge-pointer-halo"
+                class="gauge-dot"
                 :cx="gaugePointer.x"
                 :cy="gaugePointer.y"
                 r="7.5"
@@ -504,453 +697,504 @@ onUnmounted(() => {
               />
             </svg>
 
-            <div class="gauge-readout">
-              <div class="gauge-score-row">
-                <strong class="gauge-score">{{ compositeScore.toFixed(1) }}</strong>
-                <span class="gauge-scale">/ 100</span>
-              </div>
-              <span class="zone-pill" :class="`zone-${currentTone.slug}`">
-                {{ currentZone }} · {{ currentTone.pillLabel }}
-              </span>
+            <div class="gauge-center">
+              <strong class="gauge-value">{{ compositeScore.toFixed(1) }}</strong>
+              <span class="zone-badge" :class="`zone-${currentTone.slug}`">{{ currentZone }}</span>
             </div>
           </div>
 
-          <div class="anchor-split">
-            <div class="anchor-cell">
-              <span class="anchor-k">客观量化底座</span>
-              <strong class="anchor-v">{{ overview.objectiveScore.toFixed(1) }}</strong>
-              <small>权重 {{ Math.round((1 - overview.subjectiveWeight) * 100) }}%</small>
-            </div>
-            <div class="anchor-divider" aria-hidden="true"></div>
-            <div class="anchor-cell">
-              <span class="anchor-k">主观风向标 (7D)</span>
-              <strong class="anchor-v">
-                {{ overview.subjectiveScore !== null && overview.subjectiveScore !== undefined ? overview.subjectiveScore.toFixed(1) : '未打卡' }}
-              </strong>
-              <small>{{ overview.subjectiveWeight > 0 ? `校准权重 ${Math.round(overview.subjectiveWeight * 100)}%` : '待你记录' }}</small>
-            </div>
+          <div class="gauge-caption">
+            <span>客观 {{ overview.objectiveScore.toFixed(1) }}</span>
+            <span class="dot-sep">·</span>
+            <span>
+              主观
+              {{
+                overview.subjectiveScore !== null && overview.subjectiveScore !== undefined
+                  ? `${overview.subjectiveScore.toFixed(1)} (${Math.round(overview.subjectiveWeight * 100)}%)`
+                  : '未打卡'
+              }}
+            </span>
           </div>
-
-          <details class="method-details">
-            <summary>
-              <span>测算逻辑与数据源说明</span>
-              <ChevronDown :size="14" class="chev" />
-            </summary>
-            <p class="method-copy">
-              付鹏“小红书指数”反映非专业圈层盲目涌入带来的见顶拥挤风险。本雷达以 <strong>QDII/热门 ETF 场内溢价(35%)</strong>、<strong>主流资产 MA20/RSI 超买偏离(25%)</strong>、<strong>全网热搜破圈度(20%)</strong> 与 <strong>CNN/加密贪婪指数(20%)</strong> 构建客观底座，再叠加你记录的近 7 日主观“擦鞋童时刻”（最高 20% 指数衰减权重）。
-            </p>
-            <div class="method-sources">
-              <span>数据源：{{ overview.sources.join(' · ') }}</span>
-              <span>更新于 {{ overview.updatedAt.slice(11, 16) }}</span>
-            </div>
-          </details>
         </article>
 
-        <article class="xhs-card telemetry-card">
-          <div class="contrarian-callout" :class="`zone-${currentTone.slug}`">
-            <div class="callout-head">
-              <span class="callout-label">
-                <Radio :size="14" />
-                逆向交易姿态
-              </span>
-              <span class="updated-meta">{{ overview.updatedAt }}</span>
-            </div>
-            <p class="callout-text">{{ overview.contrarianAction }}</p>
-            <div class="swcs-linkage">
-              <div class="swcs-linkage-copy">
-                <ShieldCheck :size="15" />
-                <span>{{ overview.swcsHint }}</span>
-              </div>
-              <button type="button" class="swcs-jump-btn" @click="emit('openSwcs')">
-                <span>前往 SWCS 校准</span>
-                <ArrowRight :size="13" />
-              </button>
-            </div>
+        <article class="studio-card radar-card">
+          <div class="radar-canvas-box">
+            <div ref="radarChartRef" class="radar-echarts"></div>
           </div>
 
-          <div class="dimensions-grid">
+          <div class="mini-dims-grid">
             <div
               v-for="dim in overview.dimensions"
               :key="dim.key"
-              class="dim-row"
-              :class="getDimensionToneClass(dim.score)"
+              class="mini-dim-tile"
+              :title="`${dim.label}（权重 ${Math.round(dim.weight * 100)}%）：${dim.detail}`"
             >
-              <div class="dim-head">
-                <div class="dim-title-wrap">
-                  <span class="dim-label">{{ dim.label }}</span>
-                  <span class="dim-weight">{{ Math.round(dim.weight * 100) }}%</span>
-                </div>
-                <strong class="dim-score">{{ dim.score.toFixed(1) }}</strong>
+              <div class="mini-dim-top">
+                <span class="mini-dim-name">{{ getDimShortName(dim) }}</span>
+                <span class="mini-dim-weight">{{ Math.round(dim.weight * 100) }}%</span>
               </div>
-              <progress
-                class="dim-progress"
-                max="100"
-                :value="dim.score"
-                :aria-label="`${dim.label} ${dim.score.toFixed(1)} 分`"
-              ></progress>
-              <div class="dim-foot">
-                <span class="dim-detail">{{ dim.detail }}</span>
-                <span class="dim-source">{{ dim.source }}</span>
-              </div>
+              <strong class="mini-dim-val">{{ dim.score.toFixed(1) }}</strong>
+              <span class="mini-dim-metric">{{ getDimShortMetric(dim) }}</span>
             </div>
           </div>
         </article>
       </div>
 
-      <!-- 2. 5-Asset 破圈温度矩阵 -->
-      <section class="xhs-card matrix-section" aria-label="分资产破圈温度矩阵">
-        <div class="section-head">
-          <div class="section-title">
-            <Flame :size="16" />
-            <h3>分资产破圈温度雷达</h3>
-            <span class="section-sub">按当前散户抢筹与偏离热度排序，点击卡片可快速切入右侧风向标打卡</span>
+      <!-- Layer 2: 5-Asset Minimal Thermal Strip (3 visual anchors per card) -->
+      <section class="asset-strip" aria-label="五大资产温度">
+        <button
+          v-for="asset in overview.assets"
+          :key="asset.assetKey"
+          type="button"
+          class="asset-kpi"
+          :class="`zone-${getZoneSlug(asset.zone)}`"
+          :title="`${asset.name}：${asset.drivers.join(' · ')}（点击记录风向标）`"
+          @click="openCheckinModal(asset.assetKey)"
+        >
+          <div class="asset-kpi-top">
+            <span class="asset-kpi-name">{{ asset.name }}</span>
+            <span class="thermal-dot" aria-hidden="true"></span>
           </div>
-        </div>
 
-        <div class="asset-matrix">
-          <button
-            v-for="asset in overview.assets"
-            :key="asset.assetKey"
-            type="button"
-            class="asset-tile"
-            :class="[`zone-${getZoneSlug(asset.zone)}`, { selected: checkinForm.assetKey === asset.assetKey }]"
-            @click="selectAssetCard(asset.assetKey)"
-          >
-            <div class="asset-top">
-              <div class="asset-name-group">
-                <strong>{{ asset.name }}</strong>
-                <span v-if="asset.etfCode" class="etf-chip">{{ asset.etfCode }}</span>
-                <span v-else class="etf-chip">{{ asset.symbol }}</span>
-              </div>
-              <span class="asset-zone-tag">{{ asset.zone }}</span>
-            </div>
+          <strong class="asset-kpi-score">{{ asset.score.toFixed(1) }}</strong>
 
-            <div class="asset-score-row">
-              <strong class="asset-score">{{ asset.score.toFixed(1) }}</strong>
-              <span
-                v-if="asset.etfPremiumPct !== null && asset.etfPremiumPct !== undefined"
-                class="premium-pill"
-                :class="{ elevated: asset.etfPremiumPct >= 3 }"
-              >
-                溢价 {{ asset.etfPremiumPct >= 0 ? '+' : '' }}{{ asset.etfPremiumPct.toFixed(2) }}%
-              </span>
-            </div>
+          <div class="asset-kpi-bar" aria-hidden="true">
+            <div
+              class="asset-kpi-fill"
+              :style="{ width: `${Math.min(100, Math.max(5, asset.score))}%` }"
+            ></div>
+          </div>
 
-            <div class="asset-bar-track" aria-hidden="true">
-              <div class="asset-bar-fill" :style="{ width: `${Math.min(100, Math.max(4, asset.score))}%` }"></div>
-            </div>
-
-            <div class="asset-drivers">
-              <span v-for="(drv, idx) in asset.drivers" :key="idx" class="driver-chip">
-                {{ drv }}
-              </span>
-            </div>
-          </button>
-        </div>
+          <span class="asset-kpi-metric">{{ getAssetPrimaryMetric(asset) }}</span>
+        </button>
       </section>
 
-      <!-- 3. Lower Main Split: 45D Trajectory & Hot Topics | Subjective Field Log -->
-      <div class="xhs-lower-grid">
-        <!-- Left Column -->
-        <div class="lower-left-col">
-          <article class="xhs-card chart-card">
-            <div class="section-head">
-              <div class="section-title">
-                <Activity :size="16" />
-                <h3>近 45 日情绪轨迹与风向标锚点</h3>
-              </div>
-              <span class="legend-note">75 以上警戒区 · 30 以下冷静区</span>
+      <!-- Layer 3: Wide 45D Trend Chart + Compact Tabbed Feed -->
+      <div class="lower-visual-grid">
+        <article class="studio-card trend-card">
+          <div class="subcard-head">
+            <div class="subcard-title">
+              <Activity :size="15" />
+              <h3>近 45 日情绪轨迹</h3>
             </div>
-            <div ref="chartRef" class="xhs-trend-chart"></div>
-          </article>
+            <span class="subcard-meta">更新于 {{ overview.updatedAt.slice(5, 16) }}</span>
+          </div>
+          <div ref="trendChartRef" class="trend-echarts"></div>
+        </article>
 
-          <article class="xhs-card topics-card">
-            <div class="section-head">
-              <div class="section-title">
-                <Sparkles :size="16" />
-                <h3>全网大众热搜破圈捕获</h3>
-              </div>
-              <span class="section-sub">实时扫描微博 / 百度 / 头条公开热榜</span>
+        <aside class="studio-card feed-card">
+          <div class="feed-tabs" role="tablist" aria-label="热搜与风向标切换">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="feedTab === 'topics'"
+              class="feed-tab-btn"
+              :class="{ active: feedTab === 'topics' }"
+              @click="feedTab = 'topics'"
+            >
+              热搜捕获 ({{ overview.hotTopics.length }})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="feedTab === 'checkins'"
+              class="feed-tab-btn"
+              :class="{ active: feedTab === 'checkins' }"
+              @click="feedTab = 'checkins'"
+            >
+              风向标 ({{ overview.checkins.length }})
+            </button>
+          </div>
+
+          <div v-if="feedTab === 'topics'" class="feed-body">
+            <div class="region-filter" role="group" aria-label="热搜区域筛选">
+              <button
+                type="button"
+                class="region-btn"
+                :class="{ active: topicRegion === 'ALL' }"
+                @click="topicRegion = 'ALL'"
+              >
+                全部
+              </button>
+              <button
+                type="button"
+                class="region-btn"
+                :class="{ active: topicRegion === 'CN' }"
+                @click="topicRegion = 'CN'"
+              >
+                国内
+              </button>
+              <button
+                type="button"
+                class="region-btn"
+                :class="{ active: topicRegion === 'GLOBAL' }"
+                @click="topicRegion = 'GLOBAL'"
+              >
+                海外
+              </button>
             </div>
 
-            <div v-if="overview.hotTopics.length" class="topics-list">
-              <div v-for="(topic, idx) in overview.hotTopics" :key="idx" class="topic-row">
-                <span class="topic-rank">#{{ topic.rank }}</span>
-                <span class="topic-platform">{{ topic.platform }}</span>
-                <span class="topic-title">{{ topic.title }}</span>
-                <span class="topic-asset">{{ topic.matchedAsset }}</span>
-                <span class="topic-polarity" :class="`pol-${topic.polarity}`">
+            <div v-if="filteredHotTopics.length" class="compact-list">
+              <div
+                v-for="(topic, idx) in filteredHotTopics"
+                :key="idx"
+                class="compact-row"
+                :title="`${topic.platform} #${topic.rank} · ${topic.matchedAsset}`"
+              >
+                <span class="row-platform" :class="{ global: topic.region === 'GLOBAL' }">
+                  {{ platformShortMap[topic.platform] || topic.platform }}
+                </span>
+                <span class="row-title">{{ topic.title }}</span>
+                <span class="pol-badge" :class="`pol-${topic.polarity}`">
                   {{ polarityLabelMap[topic.polarity] }}
                 </span>
               </div>
             </div>
-            <div v-else class="topics-calm">
-              <span>当前微博 / 百度 / 头条实时热搜榜暂未出现黄金、美股、币圈或大盘暴涨暴跌类刷屏话题，大众关注度处于相对冷静期。</span>
+            <div v-else class="feed-empty">
+              <span>该区域主流热搜暂无金融刷屏 · 处于冷静期</span>
             </div>
-          </article>
-        </div>
-
-        <!-- Right Column: Scheme C Subjective Field Log -->
-        <aside class="xhs-card checkin-card" aria-label="小红书风向标主观打卡台">
-          <div class="section-head">
-            <div class="section-title">
-              <BookmarkCheck :size="16" />
-              <h3>小红书风向标打卡</h3>
-            </div>
-            <span class="cap-badge">近7日衰减加权 ≤20%</span>
           </div>
 
-          <form class="checkin-form" @submit.prevent="handleSubmitCheckin">
-            <div class="form-block">
-              <span class="block-label">
-                观察标的
-                <em v-if="selectedAssetHeat" class="asset-ctx-hint">
-                  当前客观 {{ selectedAssetHeat.score.toFixed(0) }} 分
-                </em>
-              </span>
-              <div class="chip-group" role="group" aria-label="选择观察标的">
-                <button
-                  v-for="opt in assetOptions"
-                  :key="opt.key"
-                  type="button"
-                  class="choice-chip"
-                  :class="{ active: checkinForm.assetKey === opt.key }"
-                  @click="checkinForm.assetKey = opt.key"
-                >
-                  {{ opt.label }}
-                </button>
-              </div>
-            </div>
-
-            <div class="form-block">
-              <div class="slider-header">
-                <label class="block-label" for="xhs-heat-slider">体感破圈烈度</label>
-                <span class="heat-readout" :class="`lvl-${checkinForm.heatLevel}`">
-                  Lv.{{ checkinForm.heatLevel }} · {{ activeHeatMeta.label }}
-                </span>
-              </div>
-
-              <input
-                id="xhs-heat-slider"
-                v-model.number="checkinForm.heatLevel"
-                class="heat-slider"
-                type="range"
-                min="1"
-                max="5"
-                step="1"
-                :style="{ '--control-value': String(checkinForm.heatLevel) }"
-                :aria-valuetext="`等级 ${checkinForm.heatLevel}，${activeHeatMeta.label}：${activeHeatMeta.hint}`"
-              />
-
-              <div class="heat-scale-marks">
-                <button
-                  v-for="item in heatScaleOptions"
-                  :key="item.level"
-                  type="button"
-                  class="scale-mark-btn"
-                  :class="{ active: checkinForm.heatLevel === item.level }"
-                  @click="checkinForm.heatLevel = item.level"
-                >
-                  {{ item.level }} {{ item.label }}
-                </button>
-              </div>
-            </div>
-
-            <div class="form-block">
-              <span class="block-label">典型特征（可选多选）</span>
-              <div class="chip-group">
-                <button
-                  v-for="tag in presetTags"
-                  :key="tag"
-                  type="button"
-                  class="tag-chip"
-                  :class="{ active: checkinForm.tags.includes(tag) }"
-                  @click="toggleTag(tag)"
-                >
-                  {{ tag }}
-                </button>
-              </div>
-            </div>
-
-            <div class="form-block">
-              <label class="block-label" for="xhs-obs-input">擦鞋童现场笔记</label>
-              <textarea
-                id="xhs-obs-input"
-                v-model="checkinForm.observation"
-                class="obs-textarea"
-                rows="2"
-                maxlength="280"
-                :disabled="!isLoggedIn"
-                placeholder="例如：今天刷小红书连续 4 条穿搭/美妆号在聊买黄金和纳指定投…"
-              ></textarea>
-            </div>
-
-            <button
-              v-if="isLoggedIn"
-              type="submit"
-              class="submit-checkin-btn"
-              :disabled="submitting || checkinForm.observation.trim().length < 2"
-            >
-              {{ submitting ? '写入并校准中…' : '记录风向标并校准指数' }}
-            </button>
-            <button v-else type="button" class="login-checkin-btn" @click="emit('openLogin')">
-              <Lock :size="14" />
-              <span>登录后记录主观风向标</span>
-            </button>
-          </form>
-
-          <div class="checkin-timeline">
-            <div class="timeline-head">
-              <span>近期田野观察</span>
-              <small>{{ overview.checkins.length }} 条</small>
-            </div>
-
-            <div v-if="overview.checkins.length" class="timeline-list">
-              <article v-for="ck in overview.checkins" :key="ck.id" class="timeline-item">
-                <div class="tl-top">
-                  <div class="tl-meta">
-                    <span class="tl-date">{{ ck.createdAt.slice(5, 16) }}</span>
-                    <span class="tl-asset">{{ ck.assetLabel }}</span>
-                    <span class="tl-heat" :class="`lvl-${ck.heatLevel}`">
-                      Lv.{{ ck.heatLevel }} ({{ ck.score.toFixed(0) }})
-                    </span>
-                  </div>
+          <div v-else class="feed-body">
+            <div v-if="overview.checkins.length" class="compact-list">
+              <div v-for="ck in overview.checkins" :key="ck.id" class="checkin-row">
+                <div class="ck-row-top">
+                  <span class="ck-badge" :class="`lvl-${ck.heatLevel}`">Lv.{{ ck.heatLevel }}</span>
+                  <span class="ck-asset">{{ ck.assetLabel }}</span>
+                  <span class="ck-date">{{ ck.createdAt.slice(5, 10) }}</span>
                   <button
                     v-if="isLoggedIn"
                     type="button"
-                    class="tl-delete-btn"
+                    class="ck-del-btn"
                     :disabled="deletingId === ck.id"
-                    title="删除该条记录"
-                    aria-label="删除该条风向标记录"
+                    aria-label="删除打卡"
                     @click="handleDeleteCheckin(ck.id)"
                   >
-                    <Trash2 :size="13" />
+                    <Trash2 :size="12" />
                   </button>
                 </div>
-                <p class="tl-obs">{{ ck.observation }}</p>
-                <div v-if="ck.tags.length || ck.objectiveScoreAtTime !== null" class="tl-foot">
-                  <div class="tl-tags">
-                    <span v-for="t in ck.tags" :key="t" class="tl-tag">{{ t }}</span>
-                  </div>
-                  <span v-if="ck.objectiveScoreAtTime !== null && ck.objectiveScoreAtTime !== undefined" class="tl-obj">
-                    当时客观 {{ ck.objectiveScoreAtTime.toFixed(1) }}
-                  </span>
-                </div>
-              </article>
+                <p class="ck-note">{{ ck.observation }}</p>
+              </div>
             </div>
-            <div v-else class="timeline-empty">
-              <span>暂无人工风向标打卡。目前综合指数由 4 项全网客观数据独立驱动；当你感觉到圈外明显狂热或冰点时，可随时在此落笔记录。</span>
+            <div v-else class="feed-empty">
+              <span>暂无主观打卡</span>
+              <button type="button" class="mini-trigger-btn" @click="openCheckinModal()">
+                <Plus :size="12" />
+                <span>记一条</span>
+              </button>
             </div>
           </div>
         </aside>
       </div>
     </template>
+
+    <!-- Native Modal 1: Check-in Composer (<dialog closedby="any">) -->
+    <dialog
+      ref="checkinDialogRef"
+      v-bind="{ closedby: 'any' }"
+      class="studio-dialog"
+      aria-labelledby="xhs-checkin-title"
+    >
+      <div class="dialog-panel">
+        <div class="dialog-head">
+          <h1 id="xhs-checkin-title">记录小红书风向标</h1>
+          <button
+            type="button"
+            class="dialog-close-btn"
+            aria-label="关闭窗口"
+            @click="closeCheckinModal"
+          >
+            <X :size="16" />
+          </button>
+        </div>
+
+        <form class="dialog-form" @submit.prevent="handleSubmitCheckin">
+          <div class="form-group">
+            <span class="form-label">观察标的</span>
+            <div class="pill-wrap">
+              <button
+                v-for="opt in assetOptions"
+                :key="opt.key"
+                type="button"
+                class="pick-pill"
+                :class="{ active: checkinForm.assetKey === opt.key }"
+                @click="checkinForm.assetKey = opt.key"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="slider-top">
+              <label class="form-label" for="xhs-dialog-slider">体感破圈烈度</label>
+              <span class="lvl-pill" :class="`lvl-${checkinForm.heatLevel}`">
+                Lv.{{ checkinForm.heatLevel }} · {{ activeHeatMeta.label }}
+              </span>
+            </div>
+            <input
+              id="xhs-dialog-slider"
+              v-model.number="checkinForm.heatLevel"
+              class="heat-slider"
+              type="range"
+              min="1"
+              max="5"
+              step="1"
+              :style="{ '--control-value': String(checkinForm.heatLevel) }"
+              :aria-valuetext="`等级 ${checkinForm.heatLevel}，${activeHeatMeta.label}`"
+            />
+            <div class="scale-labels">
+              <button
+                v-for="s in heatScaleOptions"
+                :key="s.level"
+                type="button"
+                class="scale-btn"
+                :class="{ active: checkinForm.heatLevel === s.level }"
+                @click="checkinForm.heatLevel = s.level"
+              >
+                {{ s.level }} {{ s.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <span class="form-label">特征标签（可选）</span>
+            <div class="pill-wrap">
+              <button
+                v-for="tag in presetTags"
+                :key="tag"
+                type="button"
+                class="tag-pill"
+                :class="{ active: checkinForm.tags.includes(tag) }"
+                @click="toggleTag(tag)"
+              >
+                {{ tag }}
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="xhs-dialog-note">观察笔记</label>
+            <textarea
+              id="xhs-dialog-note"
+              v-model="checkinForm.observation"
+              class="dialog-textarea"
+              rows="3"
+              maxlength="280"
+              autofocus
+              placeholder="例如：今天刷小红书发现好多穿搭号在讨论囤金条 / 晒纳指收益…"
+            ></textarea>
+          </div>
+
+          <div class="dialog-foot">
+            <button type="button" class="ghost-btn" @click="closeCheckinModal">取消</button>
+            <button
+              v-if="isLoggedIn"
+              type="submit"
+              class="submit-btn"
+              :disabled="submitting || checkinForm.observation.trim().length < 2"
+            >
+              {{ submitting ? '保存中…' : '保存并校准指数' }}
+            </button>
+            <button
+              v-else
+              type="button"
+              class="submit-btn"
+              @click="closeCheckinModal(); emit('openLogin')"
+            >
+              <Lock :size="13" />
+              <span>去登录</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- Native Modal 2: Methodology & Strategy Advice (<dialog closedby="any">) -->
+    <dialog
+      ref="infoDialogRef"
+      v-bind="{ closedby: 'any' }"
+      class="studio-dialog"
+      aria-labelledby="xhs-info-title"
+    >
+      <div v-if="overview" class="dialog-panel">
+        <div class="dialog-head">
+          <h1 id="xhs-info-title">测算逻辑与决策参考</h1>
+          <button
+            type="button"
+            class="dialog-close-btn"
+            autofocus
+            aria-label="关闭窗口"
+            @click="closeInfoModal"
+          >
+            <X :size="16" />
+          </button>
+        </div>
+
+        <div class="info-sections">
+          <div class="info-block">
+            <span class="info-k">当前逆向姿态（{{ overview.zone }}）</span>
+            <p class="info-v">{{ overview.contrarianAction }}</p>
+          </div>
+
+          <div class="info-block">
+            <span class="info-k">SWCS 安睡联动建议</span>
+            <p class="info-v">{{ overview.swcsHint }}</p>
+          </div>
+
+          <div class="info-block">
+            <span class="info-k">客观 4 维度构成</span>
+            <ul class="info-dim-list">
+              <li v-for="d in overview.dimensions" :key="d.key">
+                <strong>{{ d.label }}（{{ Math.round(d.weight * 100) }}%）</strong>
+                <span>{{ d.detail }}</span>
+              </li>
+            </ul>
+          </div>
+
+          <p class="info-footnote">
+            主观风向标打卡采用 3 天半衰期指数衰减，最高占综合指数 20% 权重。实时数据源：{{ overview.sources.join(' · ') }}。
+          </p>
+        </div>
+      </div>
+    </dialog>
   </section>
 </template>
 
 <style scoped>
-.xhs-shell {
-  container: xhs-panel / inline-size;
+.xhs-cockpit {
+  container: xhs-cockpit / inline-size;
   display: grid;
-  gap: 1.05rem;
+  gap: 0.95rem;
 }
 
-.xhs-card {
+.studio-card {
   background: #ffffff;
   border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 16px;
-  padding: 1.2rem 1.3rem;
+  padding: 1.15rem 1.25rem;
 }
 
-/* ── Hero Grid ── */
-.xhs-hero-grid {
-  display: grid;
-  grid-template-columns: minmax(300px, 0.92fr) minmax(0, 1.38fr);
-  gap: 1rem;
-  align-items: stretch;
-}
-
-.gauge-card {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-
-.gauge-ambient {
-  position: absolute;
-  inset: -30% -20% auto;
-  height: 220px;
-  pointer-events: none;
-  opacity: 0.55;
-  filter: blur(26px);
-  background: radial-gradient(circle at 50% 45%, rgba(2, 132, 199, 0.14), transparent 70%);
-}
-
-.gauge-card.zone-cold .gauge-ambient {
-  background: radial-gradient(circle at 50% 45%, rgba(5, 150, 105, 0.14), transparent 70%);
-}
-
-.gauge-card.zone-warm .gauge-ambient {
-  background: radial-gradient(circle at 50% 45%, rgba(217, 119, 6, 0.16), transparent 70%);
-}
-
-.gauge-card.zone-hot .gauge-ambient {
-  background: radial-gradient(circle at 50% 45%, rgba(225, 29, 72, 0.18), transparent 70%);
-}
-
-.card-top-row {
-  position: relative;
-  z-index: 1;
+/* ── Top Header Strip ── */
+.cockpit-bar {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.65rem;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
-.title-cluster {
-  display: grid;
-  gap: 0.15rem;
+.bar-left,
+.bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
-.eyebrow {
-  font-size: 0.66rem;
-  font-weight: 750;
-  letter-spacing: 0.1em;
-  color: #64748b;
-}
-
-.title-cluster h2 {
-  margin: 0;
-  font-size: 1.05rem;
+.bar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  font-size: 0.94rem;
   font-weight: 800;
   color: #0f172a;
 }
 
-.icon-action-btn {
+.signal-pill {
+  padding: 0.22rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.signal-pill.zone-cold,
+.zone-badge.zone-cold {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.signal-pill.zone-mild,
+.zone-badge.zone-mild {
+  background: #f0f9ff;
+  color: #0369a1;
+}
+
+.signal-pill.zone-warm,
+.zone-badge.zone-warm {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.signal-pill.zone-hot,
+.zone-badge.zone-hot {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+.link-pill-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.34rem 0.72rem;
+  gap: 0.24rem;
+  padding: 0.24rem 0.62rem;
   border-radius: 999px;
   border: 1px solid rgba(15, 23, 42, 0.12);
   background: #ffffff;
-  color: #0f172a;
-  font-size: 0.75rem;
-  font-weight: 650;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.14s ease, color 0.14s ease;
 }
 
-.icon-action-btn:hover:not(:disabled) {
+.link-pill-btn:hover {
   border-color: #0f172a;
+  color: #0f172a;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.icon-btn:hover:not(:disabled) {
+  border-color: #0f172a;
+  color: #0f172a;
   background: #f8fafc;
 }
 
-.icon-action-btn:disabled {
-  opacity: 0.6;
+.icon-btn:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
+}
+
+.primary-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.42rem 0.86rem;
+  border-radius: 999px;
+  border: 0;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.primary-pill-btn:hover {
+  opacity: 0.9;
 }
 
 .spinning {
@@ -963,27 +1207,66 @@ onUnmounted(() => {
   }
 }
 
-.gauge-stage {
+/* ── Layer 1: Dual Core ── */
+.dual-core-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.88fr) minmax(0, 1.32fr);
+  gap: 0.95rem;
+  align-items: stretch;
+}
+
+.gauge-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.gauge-glow {
+  position: absolute;
+  inset: -25% -15% auto;
+  height: 200px;
+  pointer-events: none;
+  filter: blur(28px);
+  background: radial-gradient(circle at 50% 45%, rgba(2, 132, 199, 0.12), transparent 68%);
+}
+
+.gauge-card.zone-cold .gauge-glow {
+  background: radial-gradient(circle at 50% 45%, rgba(5, 150, 105, 0.14), transparent 68%);
+}
+
+.gauge-card.zone-warm .gauge-glow {
+  background: radial-gradient(circle at 50% 45%, rgba(217, 119, 6, 0.16), transparent 68%);
+}
+
+.gauge-card.zone-hot .gauge-glow {
+  background: radial-gradient(circle at 50% 45%, rgba(225, 29, 72, 0.18), transparent 68%);
+}
+
+.gauge-wrap {
   position: relative;
   z-index: 1;
+  width: 100%;
   display: grid;
   place-items: center;
-  padding-top: 0.2rem;
 }
 
 .gauge-svg {
   width: 100%;
-  max-width: 248px;
+  max-width: 244px;
   height: auto;
   display: block;
 }
 
-.gauge-active-arc,
-.gauge-pointer-halo {
+.gauge-arc-active,
+.gauge-dot {
   transition: all 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.gauge-readout {
+.gauge-center {
   margin-top: -54px;
   display: flex;
   flex-direction: column;
@@ -991,621 +1274,348 @@ onUnmounted(() => {
   gap: 0.38rem;
 }
 
-.gauge-score-row {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.22rem;
+.gauge-value {
+  font-size: 2.45rem;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #0f172a;
   font-variant-numeric: tabular-nums;
 }
 
-.gauge-score {
-  font-size: 2.35rem;
-  line-height: 1;
-  font-weight: 850;
-  letter-spacing: -0.03em;
-  color: #0f172a;
-}
-
-.gauge-scale {
-  font-size: 0.78rem;
-  font-weight: 650;
-  color: #94a3b8;
-}
-
-.zone-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem 0.68rem;
+.zone-badge {
+  padding: 0.18rem 0.68rem;
   border-radius: 999px;
   font-size: 0.73rem;
-  font-weight: 700;
-  border: 1px solid transparent;
+  font-weight: 750;
 }
 
-.zone-pill.zone-cold {
-  background: #ecfdf5;
-  color: #047857;
-  border-color: #a7f3d0;
-}
-
-.zone-pill.zone-mild {
-  background: #f0f9ff;
-  color: #0369a1;
-  border-color: #bae6fd;
-}
-
-.zone-pill.zone-warm {
-  background: #fffbeb;
-  color: #b45309;
-  border-color: #fde68a;
-}
-
-.zone-pill.zone-hot {
-  background: #fff1f2;
-  color: #be123c;
-  border-color: #fecdd3;
-}
-
-.anchor-split {
+.gauge-caption {
   position: relative;
   z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: inline-flex;
   align-items: center;
-  padding: 0.7rem 0.85rem;
+  gap: 0.42rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.dot-sep {
+  color: #cbd5e1;
+}
+
+.radar-card {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.05fr) minmax(190px, 0.95fr);
+  gap: 0.85rem;
+  align-items: center;
+}
+
+.radar-canvas-box {
+  width: 100%;
+  height: 215px;
+}
+
+.radar-echarts {
+  width: 100%;
+  height: 100%;
+}
+
+.mini-dims-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.mini-dim-tile {
+  padding: 0.72rem 0.8rem;
   border-radius: 12px;
   background: #f8fafc;
   border: 1px solid rgba(15, 23, 42, 0.06);
-  gap: 0.6rem;
-}
-
-.anchor-cell {
   display: grid;
-  justify-items: center;
-  gap: 0.1rem;
-  font-variant-numeric: tabular-nums;
+  gap: 0.24rem;
+  cursor: help;
 }
 
-.anchor-k {
-  font-size: 0.7rem;
-  color: #64748b;
-  font-weight: 600;
-}
-
-.anchor-v {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: #0f172a;
-}
-
-.anchor-cell small {
-  font-size: 0.68rem;
-  color: #64748b;
-}
-
-.anchor-divider {
-  width: 1px;
-  height: 30px;
-  background: rgba(15, 23, 42, 0.09);
-}
-
-.method-details {
-  position: relative;
-  z-index: 1;
-  margin-top: auto;
-  border-top: 1px solid rgba(15, 23, 42, 0.06);
-  padding-top: 0.65rem;
-}
-
-.method-details summary {
-  list-style: none;
+.mini-dim-top {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  font-size: 0.75rem;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.mini-dim-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.mini-dim-weight {
+  font-size: 0.64rem;
   font-weight: 650;
-  color: #475569;
-  cursor: pointer;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
 }
 
-.method-details summary::-webkit-details-marker {
-  display: none;
+.mini-dim-val {
+  font-size: 1.32rem;
+  font-weight: 840;
+  line-height: 1.1;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
 }
 
-.method-details[open] .chev {
-  transform: rotate(180deg);
-}
-
-.chev {
-  transition: transform 0.2s ease;
-}
-
-.method-copy {
-  margin: 0.55rem 0 0.45rem;
-  font-size: 0.76rem;
-  line-height: 1.55;
-  color: #475569;
-}
-
-.method-sources {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+.mini-dim-metric {
   font-size: 0.69rem;
-  color: #94a3b8;
-}
-
-/* ── Telemetry Card ── */
-.telemetry-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.95rem;
-}
-
-.contrarian-callout {
-  padding: 0.9rem 1rem;
-  border-radius: 12px;
-  background: #f8fafc;
-  border: 1px solid rgba(15, 23, 42, 0.07);
-  border-left: 3px solid #0284c7;
-  display: grid;
-  gap: 0.5rem;
-}
-
-.contrarian-callout.zone-cold {
-  border-left-color: #059669;
-}
-
-.contrarian-callout.zone-warm {
-  border-left-color: #d97706;
-}
-
-.contrarian-callout.zone-hot {
-  border-left-color: #e11d48;
-  background: #fff9fa;
-}
-
-.callout-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.callout-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.76rem;
-  font-weight: 750;
-  color: #0f172a;
-}
-
-.updated-meta {
-  font-size: 0.7rem;
-  color: #94a3b8;
-  font-variant-numeric: tabular-nums;
-}
-
-.callout-text {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.55;
-  color: #1e293b;
-  font-weight: 500;
-}
-
-.swcs-linkage {
-  margin-top: 0.15rem;
-  padding-top: 0.55rem;
-  border-top: 1px dashed rgba(15, 23, 42, 0.1);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.swcs-linkage-copy {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.38rem;
-  font-size: 0.76rem;
-  line-height: 1.45;
-  color: #475569;
-  flex: 1 1 240px;
-}
-
-.swcs-linkage-copy svg {
-  flex: none;
-  margin-top: 2px;
-  color: #059669;
-}
-
-.swcs-jump-btn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-  padding: 0.34rem 0.74rem;
-  border-radius: 999px;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  background: #ffffff;
-  color: #0f172a;
-  font-size: 0.74rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.swcs-jump-btn:hover {
-  border-color: #0f172a;
-  background: #0f172a;
-  color: #ffffff;
-}
-
-.dimensions-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin-top: auto;
-}
-
-.dim-row {
-  padding: 0.72rem 0.85rem;
-  border-radius: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.07);
-  background: #ffffff;
-  display: grid;
-  gap: 0.42rem;
-  --progress-bar-fill: #0284c7;
-}
-
-.dim-row.tone-cold {
-  --progress-bar-fill: #059669;
-}
-
-.dim-row.tone-warm {
-  --progress-bar-fill: #d97706;
-}
-
-.dim-row.tone-hot {
-  --progress-bar-fill: #e11d48;
-}
-
-.dim-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.dim-title-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.dim-label {
-  font-size: 0.79rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.dim-weight {
-  padding: 0.08rem 0.36rem;
-  border-radius: 999px;
-  background: #f1f5f9;
+  font-weight: 650;
   color: #64748b;
-  font-size: 0.66rem;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.dim-score {
-  font-size: 0.94rem;
-  font-weight: 800;
-  color: #0f172a;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Native <progress> styling per Modern Web Guidance (separate vendor rules) */
-progress.dim-progress {
-  appearance: none;
-  border: 0 solid;
-  inline-size: 100%;
-  block-size: 6px;
-  border-radius: 999px;
-  overflow: clip;
-  background: #e2e8f0;
-}
-
-progress.dim-progress::-webkit-progress-bar {
-  background: transparent;
-}
-
-progress.dim-progress::-webkit-progress-value {
-  background: var(--progress-bar-fill);
-  border-radius: 999px;
-  transition: inline-size 0.35s ease;
-}
-
-progress.dim-progress::-moz-progress-bar {
-  background: var(--progress-bar-fill);
-  border-radius: 999px;
-}
-
-.dim-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.4rem;
-  font-size: 0.71rem;
-  color: #64748b;
-}
-
-.dim-detail {
-  line-height: 1.4;
-}
-
-.dim-source {
-  flex: none;
-  color: #94a3b8;
-  font-size: 0.67rem;
-}
-
-/* ── Section Header ── */
-.section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-
-.section-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.42rem;
-  flex-wrap: wrap;
-}
-
-.section-title h3 {
-  margin: 0;
-  font-size: 0.94rem;
-  font-weight: 780;
-  color: #0f172a;
-}
-
-.section-sub,
-.legend-note {
-  font-size: 0.73rem;
-  color: #64748b;
-}
-
-/* ── 5-Asset Heat Matrix ── */
-.matrix-section {
-  display: grid;
-  gap: 0.85rem;
-}
-
-.asset-matrix {
+/* ── Layer 2: 5-Asset Minimal Thermal Strip ── */
+.asset-strip {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
-.asset-tile {
+.asset-kpi {
   text-align: left;
-  padding: 0.85rem 0.9rem;
-  border-radius: 13px;
+  padding: 0.88rem 0.95rem;
+  border-radius: 14px;
   border: 1px solid rgba(15, 23, 42, 0.08);
-  background: #fafafa;
+  background: #ffffff;
   cursor: pointer;
   display: grid;
-  gap: 0.55rem;
-  transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+  gap: 0.45rem;
+  transition: border-color 0.15s ease, transform 0.14s ease, box-shadow 0.15s ease;
 }
 
-.asset-tile:hover {
-  border-color: rgba(15, 23, 42, 0.25);
-  background: #ffffff;
+.asset-kpi:hover {
+  border-color: rgba(15, 23, 42, 0.28);
   transform: translateY(-1px);
+  box-shadow: 0 8px 18px -12px rgba(15, 23, 42, 0.25);
 }
 
-.asset-tile.selected {
-  border-color: #0f172a;
-  background: #ffffff;
-  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.1);
-}
-
-.asset-top {
+.asset-kpi-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 0.35rem;
 }
 
-.asset-name-group {
-  display: flex;
-  align-items: center;
-  gap: 0.32rem;
-  min-width: 0;
-}
-
-.asset-name-group strong {
-  font-size: 0.84rem;
-  font-weight: 760;
+.asset-kpi-name {
+  font-size: 0.8rem;
+  font-weight: 750;
   color: #0f172a;
-  white-space: nowrap;
 }
 
-.etf-chip {
-  font-size: 0.64rem;
-  font-weight: 650;
-  padding: 0.06rem 0.32rem;
-  border-radius: 5px;
-  background: #f1f5f9;
-  color: #475569;
-  font-variant-numeric: tabular-nums;
-}
-
-.asset-zone-tag {
-  font-size: 0.66rem;
-  font-weight: 700;
-  white-space: nowrap;
-  padding: 0.1rem 0.4rem;
+.thermal-dot {
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
+  background: #0284c7;
+  flex: none;
 }
 
-.asset-tile.zone-cold .asset-zone-tag {
-  background: #ecfdf5;
-  color: #047857;
+.asset-kpi.zone-cold .thermal-dot {
+  background: #059669;
 }
 
-.asset-tile.zone-mild .asset-zone-tag {
-  background: #f0f9ff;
-  color: #0369a1;
+.asset-kpi.zone-warm .thermal-dot {
+  background: #d97706;
 }
 
-.asset-tile.zone-warm .asset-zone-tag {
-  background: #fffbeb;
-  color: #b45309;
+.asset-kpi.zone-hot .thermal-dot {
+  background: #e11d48;
 }
 
-.asset-tile.zone-hot .asset-zone-tag {
-  background: #fff1f2;
-  color: #be123c;
-}
-
-.asset-score-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.35rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.asset-score {
-  font-size: 1.48rem;
-  font-weight: 840;
-  color: #0f172a;
+.asset-kpi-score {
+  font-size: 1.55rem;
+  font-weight: 850;
   line-height: 1;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
 }
 
-.premium-pill {
-  font-size: 0.69rem;
-  font-weight: 700;
-  color: #475569;
-}
-
-.premium-pill.elevated {
-  color: #be123c;
-}
-
-.asset-bar-track {
-  height: 4px;
+.asset-kpi-bar {
+  height: 3px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.08);
+  background: rgba(15, 23, 42, 0.07);
   overflow: hidden;
 }
 
-.asset-bar-fill {
+.asset-kpi-fill {
   height: 100%;
   border-radius: 999px;
   background: #0284c7;
   transition: width 0.35s ease;
 }
 
-.asset-tile.zone-cold .asset-bar-fill {
+.asset-kpi.zone-cold .asset-kpi-fill {
   background: #059669;
 }
 
-.asset-tile.zone-warm .asset-bar-fill {
+.asset-kpi.zone-warm .asset-kpi-fill {
   background: #d97706;
 }
 
-.asset-tile.zone-hot .asset-bar-fill {
+.asset-kpi.zone-hot .asset-kpi-fill {
   background: #e11d48;
 }
 
-.asset-drivers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.28rem;
+.asset-kpi-metric {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.driver-chip {
-  font-size: 0.67rem;
-  color: #475569;
-  background: #f1f5f9;
-  padding: 0.12rem 0.4rem;
-  border-radius: 5px;
+/* ── Layer 3: Wide Trend + Compact Tabbed Feed ── */
+.lower-visual-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(270px, 1fr);
+  gap: 0.95rem;
+  align-items: stretch;
+}
+
+.trend-card,
+.feed-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.subcard-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.subcard-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+}
+
+.subcard-title h3 {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 760;
+  color: #0f172a;
+}
+
+.subcard-meta {
+  font-size: 0.7rem;
+  color: #94a3b8;
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Lower Split ── */
-.xhs-lower-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.42fr) minmax(320px, 1fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-.lower-left-col {
-  display: grid;
-  gap: 1rem;
-}
-
-.chart-card,
-.topics-card,
-.checkin-card {
-  display: grid;
-  gap: 0.85rem;
-}
-
-.xhs-trend-chart {
+.trend-echarts {
   width: 100%;
-  height: 295px;
+  height: 290px;
 }
 
-.topics-list {
+.feed-tabs {
+  display: inline-flex;
+  padding: 0.18rem;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  align-self: flex-start;
+  gap: 0.15rem;
+}
+
+.feed-tab-btn {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.feed-tab-btn.active {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.feed-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.region-filter {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.region-btn {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  color: #64748b;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.region-btn.active {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+.compact-list {
   display: grid;
   gap: 0.42rem;
+  max-height: 256px;
+  overflow-y: auto;
 }
 
-.topic-row {
+.compact-row {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.46rem 0.65rem;
+  padding: 0.44rem 0.62rem;
   border-radius: 9px;
   background: #f8fafc;
-  border: 1px solid rgba(15, 23, 42, 0.05);
-  font-size: 0.77rem;
+  font-size: 0.75rem;
 }
 
-.topic-rank {
-  font-weight: 800;
-  color: #64748b;
-  font-variant-numeric: tabular-nums;
-  min-width: 24px;
-}
-
-.topic-platform {
+.row-platform {
   flex: none;
-  padding: 0.08rem 0.38rem;
+  padding: 0.06rem 0.34rem;
   border-radius: 5px;
   background: #ffffff;
   border: 1px solid rgba(15, 23, 42, 0.08);
   color: #475569;
-  font-size: 0.68rem;
-  font-weight: 650;
+  font-size: 0.65rem;
+  font-weight: 700;
 }
 
-.topic-title {
+.row-platform.global {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.row-title {
   flex: 1 1 auto;
   min-width: 0;
   color: #0f172a;
@@ -1615,90 +1625,237 @@ progress.dim-progress::-moz-progress-bar {
   white-space: nowrap;
 }
 
-.topic-asset {
+.pol-badge {
   flex: none;
-  font-size: 0.68rem;
-  color: #64748b;
-}
-
-.topic-polarity {
-  flex: none;
-  font-size: 0.67rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  padding: 0.08rem 0.4rem;
+  padding: 0.08rem 0.38rem;
   border-radius: 999px;
 }
 
-.topic-polarity.pol-euphoria {
+.pol-badge.pol-euphoria {
   background: #fff1f2;
   color: #be123c;
 }
 
-.topic-polarity.pol-neutral {
+.pol-badge.pol-neutral {
   background: #f1f5f9;
   color: #475569;
 }
 
-.topic-polarity.pol-panic {
+.pol-badge.pol-panic {
   background: #ecfdf5;
   color: #047857;
 }
 
-.topics-calm {
-  padding: 0.85rem 1rem;
-  border-radius: 10px;
+.checkin-row {
+  padding: 0.52rem 0.66rem;
+  border-radius: 9px;
   background: #f8fafc;
-  color: #64748b;
-  font-size: 0.78rem;
-  line-height: 1.55;
+  display: grid;
+  gap: 0.25rem;
 }
 
-/* ── Check-in Form & Slider ── */
-.cap-badge {
-  padding: 0.14rem 0.5rem;
+.ck-row-top {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ck-badge {
+  font-size: 0.65rem;
+  font-weight: 750;
+  padding: 0.06rem 0.38rem;
   border-radius: 999px;
+}
+
+.ck-badge.lvl-1,
+.lvl-pill.lvl-1 {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.ck-badge.lvl-2,
+.lvl-pill.lvl-2 {
+  background: #f0f9ff;
+  color: #0369a1;
+}
+
+.ck-badge.lvl-3,
+.lvl-pill.lvl-3 {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.ck-badge.lvl-4,
+.lvl-pill.lvl-4 {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.ck-badge.lvl-5,
+.lvl-pill.lvl-5 {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+.ck-asset {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ck-date {
+  margin-left: auto;
+  font-size: 0.68rem;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.ck-del-btn {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  padding: 0.15rem;
+  border-radius: 5px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.14s ease, color 0.14s ease;
+}
+
+.checkin-row:hover .ck-del-btn,
+.checkin-row:focus-within .ck-del-btn {
+  opacity: 1;
+}
+
+.ck-del-btn:hover {
+  color: #e11d48;
+}
+
+.ck-note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.42;
+  color: #334155;
+}
+
+.feed-empty {
+  flex: 1 1 auto;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.mini-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ── Native <dialog> Modals (per Modern Web Guidance) ── */
+dialog.studio-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 18px;
+  background: #ffffff;
+  color: #0f172a;
+  width: min(480px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  box-shadow: 0 24px 48px -16px rgba(15, 23, 42, 0.28);
+}
+
+dialog.studio-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.studio-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(4px);
+}
+
+.dialog-panel {
+  padding: 1.25rem 1.35rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dialog-head h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.dialog-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
   background: #f1f5f9;
   color: #475569;
-  font-size: 0.69rem;
-  font-weight: 650;
+  cursor: pointer;
 }
 
-.checkin-form {
+.dialog-close-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.dialog-form {
   display: grid;
-  gap: 0.82rem;
-  padding-bottom: 0.9rem;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+  gap: 0.85rem;
 }
 
-.form-block {
+.form-group {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.38rem;
 }
 
-.block-label {
+.form-label {
   font-size: 0.75rem;
   font-weight: 700;
   color: #334155;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
 }
 
-.asset-ctx-hint {
-  font-style: normal;
-  font-size: 0.69rem;
-  font-weight: 600;
-  color: #64748b;
-}
-
-.chip-group {
+.pill-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.34rem;
+  gap: 0.32rem;
 }
 
-.choice-chip,
-.tag-chip {
+.pick-pill,
+.tag-pill {
   border: 1px solid rgba(15, 23, 42, 0.1);
   background: #f8fafc;
   color: #475569;
@@ -1707,76 +1864,36 @@ progress.dim-progress::-moz-progress-bar {
   font-size: 0.72rem;
   font-weight: 650;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
-.choice-chip:hover,
-.tag-chip:hover {
-  border-color: #0f172a;
-  color: #0f172a;
-}
-
-.choice-chip.active {
+.pick-pill.active {
   background: #0f172a;
   border-color: #0f172a;
   color: #ffffff;
 }
 
-.tag-chip.active {
+.tag-pill.active {
   background: #fff1f2;
   border-color: #fda4af;
   color: #be123c;
 }
 
-.slider-header {
+.slider-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
 }
 
-.heat-readout {
-  font-size: 0.73rem;
-  font-weight: 750;
-  padding: 0.14rem 0.52rem;
+.lvl-pill {
+  padding: 0.12rem 0.52rem;
   border-radius: 999px;
-  font-variant-numeric: tabular-nums;
+  font-size: 0.71rem;
+  font-weight: 750;
 }
 
-.heat-readout.lvl-1,
-.tl-heat.lvl-1 {
-  background: #ecfdf5;
-  color: #047857;
-}
-
-.heat-readout.lvl-2,
-.tl-heat.lvl-2 {
-  background: #f0f9ff;
-  color: #0369a1;
-}
-
-.heat-readout.lvl-3,
-.tl-heat.lvl-3 {
-  background: #f1f5f9;
-  color: #334155;
-}
-
-.heat-readout.lvl-4,
-.tl-heat.lvl-4 {
-  background: #fffbeb;
-  color: #b45309;
-}
-
-.heat-readout.lvl-5,
-.tl-heat.lvl-5 {
-  background: #fff1f2;
-  color: #be123c;
-}
-
-/* Native <input type="range"> per Modern Web Guidance */
 input[type='range'].heat-slider {
-  --slider-track-size: 0.42rem;
-  --slider-thumb-size: 1.08rem;
+  --slider-track-size: 0.4rem;
+  --slider-thumb-size: 1.05rem;
   --slider-track-radius: 999px;
   --slider-thumb-radius: 50%;
   --slider-track-color: #e2e8f0;
@@ -1788,7 +1905,7 @@ input[type='range'].heat-slider {
 
   appearance: none;
   inline-size: 100%;
-  block-size: 1.9rem;
+  block-size: 1.8rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -1840,35 +1957,35 @@ input[type='range'].heat-slider::-moz-range-thumb {
   background: var(--slider-thumb-color);
 }
 
-.heat-scale-marks {
+.scale-labels {
   display: flex;
   justify-content: space-between;
   gap: 0.2rem;
   flex-wrap: wrap;
 }
 
-.scale-mark-btn {
+.scale-btn {
   border: 0;
   background: transparent;
-  padding: 0.12rem 0.25rem;
-  border-radius: 5px;
   font-size: 0.66rem;
   font-weight: 600;
   color: #64748b;
+  padding: 0.1rem 0.28rem;
+  border-radius: 5px;
   cursor: pointer;
 }
 
-.scale-mark-btn.active {
+.scale-btn.active {
   color: #0f172a;
   font-weight: 750;
   background: #f1f5f9;
 }
 
-.obs-textarea {
+.dialog-textarea {
   width: 100%;
   box-sizing: border-box;
   border-radius: 10px;
-  border: 1px solid rgba(15, 23, 42, 0.12);
+  border: 1px solid rgba(15, 23, 42, 0.14);
   background: #f8fafc;
   padding: 0.55rem 0.72rem;
   font-size: 0.8rem;
@@ -1878,225 +1995,137 @@ input[type='range'].heat-slider::-moz-range-thumb {
   font-family: inherit;
 }
 
-.obs-textarea:focus {
+.dialog-textarea:focus {
   outline: none;
   border-color: #2563eb;
   background: #ffffff;
 }
 
-.submit-checkin-btn,
-.login-checkin-btn,
-.studio-btn {
-  width: 100%;
+.dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.2rem;
+}
+
+.ghost-btn,
+.submit-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.38rem;
-  padding: 0.58rem 0.9rem;
-  border-radius: 10px;
+  gap: 0.3rem;
+  padding: 0.48rem 0.92rem;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ghost-btn {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: #475569;
+}
+
+.submit-btn {
   border: 0;
   background: #0f172a;
   color: #ffffff;
-  font-size: 0.81rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.12s ease;
 }
 
-.submit-checkin-btn:hover:not(:disabled),
-.login-checkin-btn:hover,
-.studio-btn:hover {
-  opacity: 0.92;
-}
-
-.submit-checkin-btn:disabled {
+.submit-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.login-checkin-btn {
-  background: #f1f5f9;
-  color: #0f172a;
-  border: 1px solid rgba(15, 23, 42, 0.12);
-}
-
-/* ── Check-in Timeline ── */
-.checkin-timeline {
+.info-sections {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.75rem;
 }
 
-.timeline-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.77rem;
-  font-weight: 750;
-  color: #0f172a;
-}
-
-.timeline-head small {
-  color: #94a3b8;
-  font-weight: 600;
-}
-
-.timeline-list {
-  display: grid;
-  gap: 0.55rem;
-  max-height: 310px;
-  overflow-y: auto;
-  padding-right: 0.15rem;
-}
-
-.timeline-item {
-  padding: 0.65rem 0.78rem;
+.info-block {
+  padding: 0.72rem 0.85rem;
   border-radius: 10px;
   background: #f8fafc;
-  border: 1px solid rgba(15, 23, 42, 0.06);
   display: grid;
-  gap: 0.35rem;
+  gap: 0.28rem;
 }
 
-.tl-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.tl-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  flex-wrap: wrap;
-}
-
-.tl-date {
-  font-size: 0.69rem;
-  color: #64748b;
-  font-variant-numeric: tabular-nums;
-}
-
-.tl-asset {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #0f172a;
-  background: #ffffff;
-  padding: 0.06rem 0.38rem;
-  border-radius: 5px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-}
-
-.tl-heat {
-  font-size: 0.67rem;
+.info-k {
+  font-size: 0.72rem;
   font-weight: 750;
-  padding: 0.06rem 0.42rem;
-  border-radius: 999px;
+  color: #0f172a;
 }
 
-.tl-delete-btn {
-  border: 0;
-  background: transparent;
-  color: #94a3b8;
-  padding: 0.2rem;
-  border-radius: 6px;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.14s ease, color 0.14s ease, background 0.14s ease;
-}
-
-.timeline-item:hover .tl-delete-btn,
-.timeline-item:focus-within .tl-delete-btn {
-  opacity: 1;
-}
-
-.tl-delete-btn:hover {
-  color: #e11d48;
-  background: #fff1f2;
-}
-
-@media (hover: none) {
-  .tl-delete-btn {
-    opacity: 0.8;
-  }
-}
-
-.tl-obs {
+.info-v {
   margin: 0;
   font-size: 0.78rem;
-  line-height: 1.48;
-  color: #1e293b;
-}
-
-.tl-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.35rem;
-  flex-wrap: wrap;
-}
-
-.tl-tags {
-  display: flex;
-  gap: 0.25rem;
-  flex-wrap: wrap;
-}
-
-.tl-tag {
-  font-size: 0.65rem;
-  color: #64748b;
-  background: #ffffff;
-  padding: 0.05rem 0.35rem;
-  border-radius: 4px;
-}
-
-.tl-obj {
-  font-size: 0.67rem;
-  color: #94a3b8;
-  font-variant-numeric: tabular-nums;
-}
-
-.timeline-empty {
-  padding: 0.85rem;
-  border-radius: 10px;
-  background: #f8fafc;
-  color: #64748b;
-  font-size: 0.76rem;
   line-height: 1.55;
+  color: #334155;
 }
 
-/* ── Focus, Skeleton & Error ── */
-.icon-action-btn:focus-visible,
-.swcs-jump-btn:focus-visible,
-.asset-tile:focus-visible,
-.choice-chip:focus-visible,
-.tag-chip:focus-visible,
-.scale-mark-btn:focus-visible,
-.submit-checkin-btn:focus-visible,
-.login-checkin-btn:focus-visible,
-.tl-delete-btn:focus-visible,
+.info-dim-list {
+  margin: 0;
+  padding-left: 1rem;
+  display: grid;
+  gap: 0.32rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.info-dim-list li strong {
+  color: #0f172a;
+  margin-right: 0.35rem;
+}
+
+.info-footnote {
+  margin: 0;
+  font-size: 0.71rem;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+/* ── Focus, Skeleton, Error & Responsive ── */
+.icon-btn:focus-visible,
+.link-pill-btn:focus-visible,
+.primary-pill-btn:focus-visible,
+.asset-kpi:focus-visible,
+.feed-tab-btn:focus-visible,
+.pick-pill:focus-visible,
+.tag-pill:focus-visible,
+.scale-btn:focus-visible,
+.dialog-close-btn:focus-visible,
+.ghost-btn:focus-visible,
+.submit-btn:focus-visible,
+.ck-del-btn:focus-visible,
 input[type='range'].heat-slider:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
 
-.xhs-skeleton-grid {
+.xhs-skeleton {
   display: grid;
-  gap: 1rem;
+  gap: 0.95rem;
 }
 
-.sk-hero {
-  height: 320px;
+.sk-card {
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   background: linear-gradient(90deg, #f8fafc 25%, #f1f5f9 50%, #f8fafc 75%);
   background-size: 200% 100%;
   animation: shimmer 1.3s infinite;
 }
 
-.sk-matrix {
-  height: 170px;
-  background: linear-gradient(90deg, #f8fafc 25%, #f1f5f9 50%, #f8fafc 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.3s infinite;
+.sk-top {
+  height: 240px;
+}
+
+.sk-strip {
+  height: 108px;
+}
+
+.sk-bottom {
+  height: 310px;
 }
 
 @keyframes shimmer {
@@ -2108,7 +2137,7 @@ input[type='range'].heat-slider:focus-visible {
   }
 }
 
-.xhs-error-state {
+.xhs-error {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2118,99 +2147,50 @@ input[type='range'].heat-slider:focus-visible {
   text-align: center;
 }
 
-.xhs-error-state .studio-btn {
-  width: auto;
+@media (hover: none) {
+  .ck-del-btn {
+    opacity: 0.8;
+  }
 }
 
-/* ── Container Queries ── */
-@container xhs-panel (inline-size < 1020px) {
-  .asset-matrix {
+@container xhs-cockpit (inline-size < 980px) {
+  .dual-core-grid,
+  .lower-visual-grid {
+    grid-template-columns: 1fr;
+  }
+  .asset-strip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .xhs-lower-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
-@container xhs-panel (inline-size < 840px) {
-  .xhs-hero-grid {
+@container xhs-cockpit (inline-size < 640px) {
+  .radar-card {
     grid-template-columns: 1fr;
   }
-}
-
-@container xhs-panel (inline-size < 620px) {
-  .dimensions-grid {
-    grid-template-columns: 1fr;
-  }
-  .asset-matrix {
+  .asset-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@container xhs-panel (inline-size < 540px) {
-  .xhs-card {
-    padding: 0.95rem 0.9rem;
-    border-radius: 14px;
-  }
-  .xhs-trend-chart {
-    height: 220px;
-  }
-  .topic-row {
-    flex-wrap: wrap;
-    row-gap: 0.3rem;
-    padding: 0.55rem 0.65rem;
-  }
-  .topic-title {
-    flex: 1 1 100%;
-    order: 10;
-    white-space: normal;
-    line-height: 1.45;
-  }
-  .swcs-jump-btn {
-    width: 100%;
-    justify-content: center;
-  }
-}
-
-@container xhs-panel (inline-size < 430px) {
-  .asset-matrix {
+@container xhs-cockpit (inline-size < 420px) {
+  .asset-strip {
     grid-template-columns: 1fr;
-  }
-  .gauge-svg {
-    max-width: 215px;
-  }
-  .gauge-readout {
-    margin-top: -46px;
-  }
-  .gauge-score {
-    font-size: 2rem;
-  }
-  .choice-chip,
-  .tag-chip {
-    padding: 0.34rem 0.68rem;
-  }
-}
-
-@media (max-width: 640px) {
-  .obs-textarea {
-    font-size: 16px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gauge-active-arc,
-  .gauge-pointer-halo,
-  .asset-tile,
-  .asset-bar-fill,
-  .icon-action-btn,
-  .swcs-jump-btn,
-  .tl-delete-btn,
-  progress.dim-progress::-webkit-progress-value {
+  .gauge-arc-active,
+  .gauge-dot,
+  .asset-kpi,
+  .asset-kpi-fill,
+  .icon-btn,
+  .link-pill-btn,
+  .primary-pill-btn,
+  .ck-del-btn {
     transition: none;
   }
   .spinning,
-  .sk-hero,
-  .sk-matrix {
+  .sk-card {
     animation: none;
   }
 }
