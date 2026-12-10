@@ -1,0 +1,1504 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Info,
+  RefreshCw,
+  SlidersHorizontal,
+  Target,
+  X,
+} from 'lucide-vue-next'
+import {
+  analyzeFundTiming,
+  type FundSignalLevel,
+  type FundTimingItem,
+  type FundTimingResponse,
+  type FundUserOverride,
+  type PeakWindowMode,
+  type TimingThresholdMode,
+  type VolatilityTier,
+} from '../../api'
+import { toast } from '../../utils/toast'
+
+const STORAGE_KEY = 'quant_fund_timing_prefs_v1'
+
+const emit = defineEmits<{
+  openKline: [symbol: string]
+}>()
+
+const loading = ref(true)
+const refreshing = ref(false)
+const errorMessage = ref<string | null>(null)
+const data = ref<FundTimingResponse | null>(null)
+
+const mode = ref<TimingThresholdMode>('adaptive')
+const peakWindow = ref<PeakWindowMode>('smart_6_12m')
+const sortBy = ref<'category' | 'odds'>('category')
+const overridesMap = ref<Record<string, FundUserOverride>>({})
+
+const infoDialogRef = ref<HTMLDialogElement | null>(null)
+const editDialogRef = ref<HTMLDialogElement | null>(null)
+const dialogCleanupFns: Array<() => void> = []
+
+const editingFund = ref<FundTimingItem | null>(null)
+const editForm = reactive<{
+  holdingReturnPct: string
+  buyDrawdownPct: string
+  targetProfitMinPct: string
+  targetProfitMaxPct: string
+  maxToleratedDrawdownPct: string
+}>({
+  holdingReturnPct: '',
+  buyDrawdownPct: '',
+  targetProfitMinPct: '',
+  targetProfitMaxPct: '',
+  maxToleratedDrawdownPct: '',
+})
+
+const tierLabelMap: Record<VolatilityTier, string> = {
+  high: '高波',
+  medium: '中波',
+  low: '低波',
+}
+
+const signalClassMap: Record<FundSignalLevel, string> = {
+  strong_buy: 'sig-strong-buy',
+  accumulate: 'sig-accumulate',
+  hold: 'sig-hold',
+  take_profit: 'sig-take-profit',
+  exit_warn: 'sig-exit-warn',
+}
+
+function loadPrefs() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY)
+    if (!raw) return
+    const parsed = JSON.parse(raw)
+    if (parsed.mode === 'adaptive' || parsed.mode === 'strict') mode.value = parsed.mode
+    if (parsed.peakWindow === 'smart_6_12m' || parsed.peakWindow === '6m' || parsed.peakWindow === '12m') {
+      peakWindow.value = parsed.peakWindow
+    }
+    if (parsed.sortBy === 'category' || parsed.sortBy === 'odds') sortBy.value = parsed.sortBy
+    if (parsed.overrides && typeof parsed.overrides === 'object') {
+      overridesMap.value = parsed.overrides
+    }
+  } catch {
+    // 忽略本地存储解析异常
+  }
+}
+
+function savePrefs() {
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        mode: mode.value,
+        peakWindow: peakWindow.value,
+        sortBy: sortBy.value,
+        overrides: overridesMap.value,
+      }),
+    )
+  } catch {
+    // 忽略隐私模式存储限制
+  }
+}
+
+const displayedFunds = computed<FundTimingItem[]>(() => {
+  const list = [...(data.value?.funds ?? [])]
+  if (sortBy.value === 'odds') {
+    const priority: Record<FundSignalLevel, number> = {
+      strong_buy: 5,
+      accumulate: 4,
+      exit_warn: 3,
+      take_profit: 2,
+      hold: 1,
+    }
+    return list.sort((a, b) => {
+      if (a.available !== b.available) return a.available ? -1 : 1
+      const pa = priority[a.signal] || 0
+      const pb = priority[b.signal] || 0
+      if (pa !== pb) return pb - pa
+      return b.oddsScore - a.oddsScore
+    })
+  }
+  return list
+})
+
+function buildSparklinePoints(values: number[]): string {
+  if (!values || values.length < 2) return ''
+  const w = 104
+  const h = 30
+  const pad = 2
+  const minVal = Math.min(...values)
+  const maxVal = Math.max(...values)
+  const span = maxVal - minVal || 1
+  return values
+    .map((val, idx) => {
+      const x = (idx / (values.length - 1)) * w
+      const y = h - pad - ((val - minVal) / span) * (h - pad * 2)
+      return `${x.toFixed(1)},${y.toFixed(1)}`
+    })
+    .join(' ')
+}
+
+function getSparkColor(signal: FundSignalLevel): string {
+  if (signal === 'strong_buy') return '#059669'
+  if (signal === 'accumulate') return '#0d9488'
+  if (signal === 'take_profit') return '#d97706'
+  if (signal === 'exit_warn') return '#e11d48'
+  return '#475569'
+}
+
+function formatCompactPrice(val?: number | null): string {
+  if (val === null || val === undefined || Number.isNaN(val)) return '—'
+  return val >= 1000
+    ? val.toLocaleString('en-US', { maximumFractionDigits: 0 })
+    : val.toLocaleString('en-US', { maximumFractionDigits: 2 })
+}
+
+function hasCustomOverride(fundKey: string): boolean {
+  const item = overridesMap.value[fundKey]
+  if (!item) return false
+  return (
+    item.holdingReturnPct != null
+    || item.buyDrawdownPct != null
+    || item.targetProfitMinPct != null
+    || item.targetProfitMaxPct != null
+    || item.maxToleratedDrawdownPct != null
+  )
+}
+
+async function fetchTimingData(force = false) {
+  if (force || data.value) {
+    refreshing.value = true
+  } else {
+    loading.value = true
+  }
+  errorMessage.value = null
+  try {
+    const overrides = Object.values(overridesMap.value)
+    data.value = await analyzeFundTiming({
+      mode: mode.value,
+      peakWindow: peakWindow.value,
+      strictBuyDrawdownPct: 30,
+      targetProfitMinPct: 30,
+      targetProfitMaxPct: 50,
+      maxToleratedDrawdownPct: 30,
+      overrides,
+      force,
+    })
+  } catch (err: any) {
+    errorMessage.value = err?.message || '场外基金择时数据加载失败'
+  } finally {
+    loading.value = false
+    refreshing.value = false
+  }
+}
+
+function changeMode(nextMode: TimingThresholdMode) {
+  if (mode.value === nextMode) return
+  mode.value = nextMode
+  savePrefs()
+  void fetchTimingData(false)
+}
+
+function changePeakWindow(nextWindow: PeakWindowMode) {
+  if (peakWindow.value === nextWindow) return
+  peakWindow.value = nextWindow
+  savePrefs()
+  void fetchTimingData(false)
+}
+
+function toggleSort(nextSort: 'category' | 'odds') {
+  sortBy.value = nextSort
+  savePrefs()
+}
+
+function openInfoModal() {
+  infoDialogRef.value?.showModal()
+}
+
+function closeInfoModal() {
+  infoDialogRef.value?.close()
+}
+
+function openEditModal(fund: FundTimingItem) {
+  editingFund.value = fund
+  const existing = overridesMap.value[fund.fundKey]
+  editForm.holdingReturnPct = existing?.holdingReturnPct != null ? String(existing.holdingReturnPct) : ''
+  editForm.buyDrawdownPct = existing?.buyDrawdownPct != null ? String(existing.buyDrawdownPct) : ''
+  editForm.targetProfitMinPct = existing?.targetProfitMinPct != null ? String(existing.targetProfitMinPct) : ''
+  editForm.targetProfitMaxPct = existing?.targetProfitMaxPct != null ? String(existing.targetProfitMaxPct) : ''
+  editForm.maxToleratedDrawdownPct = existing?.maxToleratedDrawdownPct != null ? String(existing.maxToleratedDrawdownPct) : ''
+  editDialogRef.value?.showModal()
+}
+
+function closeEditModal() {
+  editDialogRef.value?.close()
+}
+
+function parseOptionalNumber(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const num = Number(trimmed)
+  return Number.isFinite(num) ? num : null
+}
+
+function submitEditModal() {
+  if (!editingFund.value) return
+  const key = editingFund.value.fundKey
+  const nextOverride: FundUserOverride = {
+    fundKey: key,
+    holdingReturnPct: parseOptionalNumber(editForm.holdingReturnPct),
+    buyDrawdownPct: parseOptionalNumber(editForm.buyDrawdownPct),
+    targetProfitMinPct: parseOptionalNumber(editForm.targetProfitMinPct),
+    targetProfitMaxPct: parseOptionalNumber(editForm.targetProfitMaxPct),
+    maxToleratedDrawdownPct: parseOptionalNumber(editForm.maxToleratedDrawdownPct),
+  }
+
+  const isEmpty =
+    nextOverride.holdingReturnPct === null
+    && nextOverride.buyDrawdownPct === null
+    && nextOverride.targetProfitMinPct === null
+    && nextOverride.targetProfitMaxPct === null
+    && nextOverride.maxToleratedDrawdownPct === null
+
+  if (isEmpty) {
+    delete overridesMap.value[key]
+  } else {
+    overridesMap.value[key] = nextOverride
+  }
+
+  savePrefs()
+  closeEditModal()
+  toast(`已更新「${editingFund.value.name}」参数与持仓参考`, 'success')
+  void fetchTimingData(false)
+}
+
+function resetSingleOverride() {
+  if (!editingFund.value) return
+  const key = editingFund.value.fundKey
+  delete overridesMap.value[key]
+  savePrefs()
+  closeEditModal()
+  toast(`已恢复「${editingFund.value.name}」默认阈值`, 'info')
+  void fetchTimingData(false)
+}
+
+function attachDialogLightDismiss(dialog: HTMLDialogElement | null) {
+  if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return
+  const isOutside = (e: PointerEvent) => {
+    const r = dialog.getBoundingClientRect()
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+  }
+  let pressedOutside = false
+  const onDown = (e: PointerEvent) => {
+    pressedOutside = isOutside(e)
+  }
+  const onUp = (e: PointerEvent) => {
+    if (pressedOutside && isOutside(e) && dialog.open) {
+      dialog.close()
+    }
+    pressedOutside = false
+  }
+  dialog.addEventListener('pointerdown', onDown)
+  dialog.addEventListener('pointerup', onUp)
+  dialogCleanupFns.push(() => {
+    dialog.removeEventListener('pointerdown', onDown)
+    dialog.removeEventListener('pointerup', onUp)
+  })
+}
+
+onMounted(() => {
+  loadPrefs()
+  attachDialogLightDismiss(infoDialogRef.value)
+  attachDialogLightDismiss(editDialogRef.value)
+  void fetchTimingData(false)
+})
+
+onUnmounted(() => {
+  while (dialogCleanupFns.length) {
+    dialogCleanupFns.pop()?.()
+  }
+})
+</script>
+
+<template>
+  <section class="fund-timing-cockpit" aria-label="场外基金赔率择时雷达">
+    <!-- Top Decision Bar -->
+    <header class="ft-topbar">
+      <div class="ft-topbar-left">
+        <div class="ft-title-row">
+          <span class="ft-title">
+            <Target :size="15" />
+            场外基金赔率择时
+          </span>
+          <div v-if="data" class="ft-count-pills">
+            <span class="count-pill is-buy">可买 {{ data.summary.buyCount }}</span>
+            <span class="count-pill is-hold">观望 {{ data.summary.holdCount }}</span>
+            <span class="count-pill is-sell">止盈退出 {{ data.summary.takeProfitCount + data.summary.exitWarnCount }}</span>
+          </div>
+        </div>
+        <p v-if="data" class="ft-headline">
+          {{ data.summary.headline }}
+          <span v-if="data.summary.hottestOpportunity" class="ft-hot-tag">
+            · 赔率最高：{{ data.summary.hottestOpportunity }}
+          </span>
+        </p>
+      </div>
+
+      <div class="ft-controls">
+        <div class="seg-group" role="group" aria-label="买入阈值模式">
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ active: mode === 'adaptive' }"
+            @click="changeMode('adaptive')"
+          >
+            波动率自适应
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ active: mode === 'strict' }"
+            @click="changeMode('strict')"
+          >
+            统一 -30%
+          </button>
+        </div>
+
+        <div class="seg-group" role="group" aria-label="高点回溯窗口">
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ active: peakWindow === 'smart_6_12m' }"
+            @click="changePeakWindow('smart_6_12m')"
+          >
+            6–12月智能
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ active: peakWindow === '6m' }"
+            @click="changePeakWindow('6m')"
+          >
+            近6月
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ active: peakWindow === '12m' }"
+            @click="changePeakWindow('12m')"
+          >
+            近12月
+          </button>
+        </div>
+
+        <div class="seg-group" role="group" aria-label="卡片排序">
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ active: sortBy === 'category' }"
+            @click="toggleSort('category')"
+          >
+            按持仓分类
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ active: sortBy === 'odds' }"
+            @click="toggleSort('odds')"
+          >
+            按机会优先
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="ft-icon-btn"
+          title="择时模型与阈值规则说明"
+          aria-label="查看择时模型与阈值规则说明"
+          @click="openInfoModal"
+        >
+          <Info :size="14" />
+        </button>
+
+        <button
+          type="button"
+          class="ft-icon-btn"
+          :disabled="refreshing"
+          title="强制刷新全部 8 只指数分析"
+          aria-label="刷新择时数据"
+          @click="fetchTimingData(true)"
+        >
+          <RefreshCw :size="14" :class="{ spinning: refreshing }" />
+        </button>
+      </div>
+    </header>
+
+    <!-- Loading Skeleton -->
+    <div v-if="loading && !data" class="ft-skeleton-grid">
+      <div v-for="i in 4" :key="i" class="ft-skeleton-card"></div>
+    </div>
+
+    <!-- Error State -->
+    <div v-else-if="errorMessage && !data" class="ft-error-box" role="alert">
+      <AlertTriangle :size="20" />
+      <p>{{ errorMessage }}</p>
+      <button type="button" class="ft-retry-btn" @click="fetchTimingData(true)">重新测算</button>
+    </div>
+
+    <!-- 7-Fund Cards Grid -->
+    <div v-else-if="data" class="ft-cards-grid">
+      <article
+        v-for="fund in displayedFunds"
+        :key="fund.fundKey"
+        class="ft-card"
+        :class="[signalClassMap[fund.signal], { 'is-unavailable': !fund.available }]"
+      >
+        <div class="ft-card-head">
+          <div class="ft-card-title-block">
+            <div class="ft-card-title-line">
+              <h3>{{ fund.name }}</h3>
+              <span class="ft-code-pill">
+                {{ fund.referenceFundCode ? `${fund.referenceFundCode} · ${fund.benchmarkSymbol}` : fund.benchmarkSymbol }}
+              </span>
+              <span class="ft-tier-pill">{{ tierLabelMap[fund.volatilityTier] }}</span>
+            </div>
+            <p v-if="fund.benchmarkNote" class="ft-sub-meta">{{ fund.benchmarkNote }}</p>
+          </div>
+
+          <span class="ft-signal-badge" :class="signalClassMap[fund.signal]">
+            {{ fund.signalLabel }}
+          </span>
+        </div>
+
+        <div v-if="!fund.available" class="ft-card-unavail">
+          <AlertTriangle :size="15" />
+          <span>{{ fund.error || '公开行情暂不可用' }}</span>
+        </div>
+
+        <template v-else>
+          <!-- 3-Metric Row -->
+          <div class="ft-kpi-row">
+            <div class="ft-kpi-box">
+              <span class="kpi-label">距高点回撤</span>
+              <strong
+                class="kpi-val"
+                :class="{ 'is-reach': Math.abs(fund.drawdownFromPeakPct) >= fund.buyDrawdownThresholdPct }"
+              >
+                {{ fund.drawdownFromPeakPct.toFixed(1) }}%
+              </strong>
+              <div class="kpi-progress-track">
+                <div
+                  class="kpi-progress-fill"
+                  :style="{ width: `${Math.min(100, fund.drawdownProgressPct)}%` }"
+                ></div>
+              </div>
+              <span class="kpi-foot">
+                买点 -{{ fund.buyDrawdownThresholdPct.toFixed(0) }}% · {{ fund.peakSourceWindow }}
+              </span>
+            </div>
+
+            <div class="ft-kpi-box">
+              <span class="kpi-label">回前高空间</span>
+              <strong class="kpi-val" :class="{ 'is-odds-high': fund.upsideToPeakPct >= 30 }">
+                +{{ fund.upsideToPeakPct.toFixed(1) }}%
+              </strong>
+              <span class="kpi-foot">
+                {{ formatCompactPrice(fund.currentPrice) }} → {{ formatCompactPrice(fund.effectivePeakPrice) }}
+              </span>
+            </div>
+
+            <div class="ft-kpi-box">
+              <span class="kpi-label">较底部已涨</span>
+              <strong
+                class="kpi-val"
+                :class="{ 'is-profit-hit': fund.reboundFromTroughPct >= fund.targetProfitMinPct }"
+              >
+                +{{ fund.reboundFromTroughPct.toFixed(1) }}%
+              </strong>
+              <span class="kpi-foot">
+                止盈带 {{ fund.targetProfitMinPct.toFixed(0) }}–{{ fund.targetProfitMaxPct.toFixed(0) }}%
+              </span>
+            </div>
+          </div>
+
+          <!-- Position Ruler + 45D Mini Sparkline + Compact Tech Meta -->
+          <div class="ft-visual-strip">
+            <div class="ft-ruler-wrap">
+              <div class="ft-ruler-bar" title="当前价格在近1年高低区间中的相对位置">
+                <div class="ruler-zone-buy"></div>
+                <div class="ruler-zone-sell"></div>
+                <div
+                  class="ruler-marker"
+                  :style="{ left: `${Math.max(2, Math.min(98, fund.rangePositionPct))}%` }"
+                ></div>
+              </div>
+              <div class="ft-tech-line">
+                <span>分位 {{ fund.percentile1y.toFixed(0) }}%</span>
+                <span>·</span>
+                <span>MA20 {{ fund.ma20DistPct >= 0 ? '+' : '' }}{{ fund.ma20DistPct.toFixed(1) }}%</span>
+                <span>·</span>
+                <span>RSI {{ fund.rsi14.toFixed(0) }}</span>
+                <span>·</span>
+                <b>{{ fund.stabilizingStatus }}</b>
+                <span v-if="fund.sentimentNote" class="ft-warn-inline">{{ fund.sentimentNote }}</span>
+              </div>
+            </div>
+
+            <svg
+              v-if="fund.sparkline.length >= 2"
+              class="ft-spark-svg"
+              viewBox="0 0 104 30"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <polyline
+                fill="none"
+                :stroke="getSparkColor(fund.signal)"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                :points="buildSparklinePoints(fund.sparkline)"
+              />
+            </svg>
+          </div>
+
+          <!-- Single-Line Action Strip -->
+          <p class="ft-action-line">
+            <span class="ft-action-dot" :class="signalClassMap[fund.signal]"></span>
+            <span>{{ fund.actionHint }}</span>
+          </p>
+
+          <!-- Personal Holding Override Advice (if provided) -->
+          <div v-if="fund.personalAdvice" class="ft-personal-callout">
+            <strong>我的持仓</strong>
+            <span>{{ fund.personalAdvice }}</span>
+          </div>
+        </template>
+
+        <!-- Footer Actions -->
+        <footer class="ft-card-foot">
+          <button type="button" class="ft-foot-btn" @click="openEditModal(fund)">
+            <SlidersHorizontal :size="13" />
+            <span>
+              {{ hasCustomOverride(fund.fundKey) ? '持仓 / 阈值（已自定义）' : '记录持仓 / 调阈值' }}
+            </span>
+          </button>
+          <button type="button" class="ft-foot-link" @click="emit('openKline', fund.benchmarkSymbol)">
+            <span>看 K 线</span>
+            <ArrowUpRight :size="13" />
+          </button>
+        </footer>
+      </article>
+    </div>
+
+    <p v-if="data" class="ft-footnote">
+      数据更新于 {{ data.updatedAt }} · 个人持仓收益率与自定义阈值仅保存在当前浏览器本地，不会上传服务器。
+    </p>
+
+    <!-- Native Modal 1: Methodology Explanation -->
+    <dialog
+      ref="infoDialogRef"
+      v-bind="{ closedby: 'any' }"
+      class="ft-dialog"
+      aria-labelledby="ft-info-title"
+    >
+      <div class="ft-dialog-panel">
+        <div class="ft-dialog-head">
+          <h2 id="ft-info-title">场外基金赔率择时说明</h2>
+          <button type="button" class="ft-dialog-close" autofocus aria-label="关闭弹窗" @click="closeInfoModal">
+            <X :size="16" />
+          </button>
+        </div>
+
+        <div class="ft-info-body">
+          <div class="ft-info-block">
+            <strong>1. 三大核心空间指标</strong>
+            <p>
+              <b>距高点回撤</b>：相对近 6–12 个月阶段高点跌了多少；<b>回前高空间</b>：如果现在买入、涨回前高能赚多少（如跌 30% 对应 +42.9%）；<b>较底部已涨</b>：相对阶段低点已反弹幅度，用来识别 +30%~50% 止盈带和防追短高。
+            </p>
+          </div>
+          <div class="ft-info-block">
+            <strong>2. 企稳与短期偏热过滤</strong>
+            <p>
+              回撤达标但仍在急跌（近5日急挫或跌破MA20且RSI超卖）划为 <b>左侧分批潜伏</b> 防接飞刀；若大周期回撤达标但短期反弹过快（MA20 ≥ +8% 或 RSI ≥ 65），会提示 <b>等回踩分批</b>。
+            </p>
+          </div>
+          <div class="ft-info-block">
+            <strong>3. 波动率自适应 vs 统一 -30% 严格档</strong>
+            <p>
+              <b>波动率自适应（推荐）</b>：高波（科创50 -28%、恒科 -28%、越南 -24%、比特币 -30%）、中波（纳指100 -18%、标普500 -14%、黄金 -12%）、低波（红利低波100 -10%）。切到 <b>统一 -30%</b> 则严格按 30% 极端暴跌扫雷。
+            </p>
+          </div>
+          <div class="ft-info-block">
+            <strong>4. 场外基金交易纪律</strong>
+            <p>
+              场外申赎按收盘净值成交（T+1 / QDII T+2 确认），单笔买入后未满 7 个自然日赎回通常收取 1.5% 惩罚性手续费，建议分 2–3 批布局、达标后阶梯止盈，单笔容忍回撤底线默认 -30%。
+            </p>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Native Modal 2: Edit Personal Holding & Custom Thresholds -->
+    <dialog
+      ref="editDialogRef"
+      v-bind="{ closedby: 'any' }"
+      class="ft-dialog"
+      aria-labelledby="ft-edit-title"
+    >
+      <form v-if="editingFund" class="ft-dialog-panel" @submit.prevent="submitEditModal">
+        <div class="ft-dialog-head">
+          <h2 id="ft-edit-title">{{ editingFund.name }} · 持仓与阈值</h2>
+          <button type="button" class="ft-dialog-close" aria-label="关闭弹窗" @click="closeEditModal">
+            <X :size="16" />
+          </button>
+        </div>
+
+        <p class="ft-dialog-sub">
+          填写你的实际持仓收益率或单独覆盖阈值（留空则沿用当前模式默认值）。
+        </p>
+
+        <div class="ft-form-grid">
+          <label class="ft-field is-full">
+            <span>当前持仓收益率 (%)，例如 +34.5 或 -18.2</span>
+            <input
+              v-model="editForm.holdingReturnPct"
+              type="number"
+              step="0.1"
+              min="-95"
+              max="500"
+              autofocus
+              placeholder="留空表示未持有或仅看指数客观信号"
+            />
+          </label>
+
+          <label class="ft-field">
+            <span>自定义买入回撤线 (%)</span>
+            <input
+              v-model="editForm.buyDrawdownPct"
+              type="number"
+              step="1"
+              min="3"
+              max="70"
+              :placeholder="`默认 ${editingFund.buyDrawdownThresholdPct}%`"
+            />
+          </label>
+
+          <label class="ft-field">
+            <span>最大容忍回撤 (%)</span>
+            <input
+              v-model="editForm.maxToleratedDrawdownPct"
+              type="number"
+              step="1"
+              min="5"
+              max="80"
+              :placeholder="`默认 ${editingFund.maxToleratedDrawdownPct}%`"
+            />
+          </label>
+
+          <label class="ft-field">
+            <span>止盈目标下限 (%)</span>
+            <input
+              v-model="editForm.targetProfitMinPct"
+              type="number"
+              step="1"
+              min="5"
+              max="200"
+              :placeholder="`默认 ${editingFund.targetProfitMinPct}%`"
+            />
+          </label>
+
+          <label class="ft-field">
+            <span>止盈目标上限 (%)</span>
+            <input
+              v-model="editForm.targetProfitMaxPct"
+              type="number"
+              step="1"
+              min="10"
+              max="300"
+              :placeholder="`默认 ${editingFund.targetProfitMaxPct}%`"
+            />
+          </label>
+        </div>
+
+        <div class="ft-dialog-foot">
+          <button type="button" class="ft-ghost-btn" @click="resetSingleOverride">恢复默认</button>
+          <div class="ft-foot-right">
+            <button type="button" class="ft-ghost-btn" @click="closeEditModal">取消</button>
+            <button type="submit" class="ft-submit-btn">保存并重算</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+  </section>
+</template>
+
+<style scoped>
+.fund-timing-cockpit {
+  display: grid;
+  gap: 1rem;
+  container-type: inline-size;
+  container-name: fund-timing;
+}
+
+.ft-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1rem;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+}
+
+.ft-topbar-left {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ft-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.ft-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ft-count-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.count-pill {
+  padding: 0.14rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.count-pill.is-buy {
+  background: rgba(5, 150, 105, 0.1);
+  color: #047857;
+}
+
+.count-pill.is-hold {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.count-pill.is-sell {
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+}
+
+.ft-headline {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+.ft-hot-tag {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.ft-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.seg-group {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.seg-btn {
+  border: 0;
+  background: transparent;
+  padding: 0.32rem 0.58rem;
+  border-radius: 8px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.seg-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.ft-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #ffffff;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ft-icon-btn:hover:not(:disabled) {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.ft-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.spinning {
+  animation: ft-spin 0.9s linear infinite;
+}
+
+@keyframes ft-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ft-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.ft-card {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem 0.95rem;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ft-card:hover {
+  border-color: rgba(15, 23, 42, 0.16);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+
+.ft-card.sig-strong-buy {
+  border-color: rgba(5, 150, 105, 0.28);
+}
+
+.ft-card.sig-accumulate {
+  border-color: rgba(13, 148, 136, 0.25);
+}
+
+.ft-card.sig-take-profit {
+  border-color: rgba(217, 119, 6, 0.28);
+}
+
+.ft-card.sig-exit-warn {
+  border-color: rgba(225, 29, 72, 0.28);
+}
+
+.ft-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.ft-card-title-block {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.ft-card-title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ft-card-title-line h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ft-cat-pill,
+.ft-code-pill,
+.ft-tier-pill {
+  padding: 0.1rem 0.42rem;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.ft-cat-pill {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.ft-code-pill {
+  background: rgba(37, 99, 235, 0.09);
+  color: #1d4ed8;
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-tier-pill {
+  background: #f8fafc;
+  color: #64748b;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.ft-sub-meta {
+  margin: 0;
+  font-size: 0.71rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.ft-signal-badge {
+  flex-shrink: 0;
+  padding: 0.24rem 0.62rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.ft-signal-badge.sig-strong-buy {
+  background: rgba(5, 150, 105, 0.12);
+  color: #047857;
+}
+
+.ft-signal-badge.sig-accumulate {
+  background: rgba(13, 148, 136, 0.12);
+  color: #0f766e;
+}
+
+.ft-signal-badge.sig-hold {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.ft-signal-badge.sig-take-profit {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+.ft-signal-badge.sig-exit-warn {
+  background: rgba(225, 29, 72, 0.12);
+  color: #be123c;
+}
+
+.ft-card-unavail {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.85rem;
+  border-radius: 10px;
+  background: #fffbeb;
+  color: #b45309;
+  font-size: 0.78rem;
+}
+
+.ft-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.ft-kpi-box {
+  display: grid;
+  gap: 0.18rem;
+  padding: 0.58rem 0.65rem;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.kpi-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.kpi-val {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.kpi-val.is-reach,
+.kpi-val.is-odds-high {
+  color: #059669;
+}
+
+.kpi-val.is-profit-hit {
+  color: #d97706;
+}
+
+.kpi-progress-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  margin: 0.1rem 0;
+}
+
+.kpi-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9, #059669);
+}
+
+.kpi-foot {
+  font-size: 0.66rem;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.ft-visual-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 11px;
+  background: #f8fafc;
+}
+
+.ft-ruler-wrap {
+  display: grid;
+  gap: 0.36rem;
+}
+
+.ft-tech-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.68rem;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-tech-line b {
+  color: #0f172a;
+  font-weight: 650;
+}
+
+.ft-warn-inline {
+  padding: 0.06rem 0.36rem;
+  border-radius: 5px;
+  background: rgba(225, 29, 72, 0.1);
+  color: #be123c;
+  font-weight: 600;
+}
+
+.ft-ruler-bar {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: visible;
+}
+
+.ruler-zone-buy {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 28%;
+  border-radius: 999px 0 0 999px;
+  background: rgba(5, 150, 105, 0.28);
+}
+
+.ruler-zone-sell {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 22%;
+  border-radius: 0 999px 999px 0;
+  background: rgba(217, 119, 6, 0.28);
+}
+
+.ruler-marker {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #0f172a;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+  transform: translate(-50%, -50%);
+}
+
+.ft-spark-svg {
+  width: 104px;
+  height: 30px;
+}
+
+.ft-action-line {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-action-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: #64748b;
+}
+
+.ft-action-dot.sig-strong-buy {
+  background: #059669;
+}
+
+.ft-action-dot.sig-accumulate {
+  background: #0d9488;
+}
+
+.ft-action-dot.sig-take-profit {
+  background: #d97706;
+}
+
+.ft-action-dot.sig-exit-warn {
+  background: #e11d48;
+}
+
+.ft-personal-callout {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.48rem 0.65rem;
+  border-radius: 9px;
+  background: rgba(37, 99, 235, 0.07);
+  border: 1px solid rgba(37, 99, 235, 0.15);
+  font-size: 0.74rem;
+  color: #1e3a8a;
+  line-height: 1.4;
+}
+
+.ft-personal-callout strong {
+  flex-shrink: 0;
+  font-weight: 750;
+}
+
+.ft-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.ft-foot-btn,
+.ft-foot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 0;
+  background: transparent;
+  padding: 0.22rem 0.4rem;
+  border-radius: 7px;
+  font-size: 0.73rem;
+  font-weight: 650;
+  color: #475569;
+  cursor: pointer;
+}
+
+.ft-foot-btn:hover,
+.ft-foot-link:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.ft-footnote {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #64748b;
+  text-align: right;
+}
+
+/* ── Skeleton & Error ── */
+.ft-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.ft-skeleton-card {
+  height: 280px;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  background: linear-gradient(90deg, #f8fafc 25%, #f1f5f9 50%, #f8fafc 75%);
+  background-size: 200% 100%;
+  animation: ft-shimmer 1.3s infinite;
+}
+
+@keyframes ft-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.ft-error-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 2.2rem 1rem;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #b45309;
+  text-align: center;
+}
+
+.ft-retry-btn {
+  border: 0;
+  border-radius: 9px;
+  padding: 0.45rem 0.9rem;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ── Native Dialogs ── */
+.ft-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 16px;
+  background: #ffffff;
+  color: #0f172a;
+  width: min(500px, calc(100vw - 2rem));
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+
+.ft-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(3px);
+}
+
+.ft-dialog-panel {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.15rem 1.25rem;
+}
+
+.ft-dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ft-dialog-head h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.ft-dialog-close {
+  border: 0;
+  background: #f1f5f9;
+  color: #475569;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ft-dialog-close:hover {
+  color: #0f172a;
+}
+
+.ft-dialog-sub {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.ft-info-body {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.ft-info-block {
+  padding: 0.68rem 0.8rem;
+  border-radius: 10px;
+  background: #f8fafc;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ft-info-block strong {
+  font-size: 0.76rem;
+  color: #0f172a;
+}
+
+.ft-info-block p {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.ft-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.ft-field {
+  display: grid;
+  gap: 0.28rem;
+}
+
+.ft-field.is-full {
+  grid-column: 1 / -1;
+}
+
+.ft-field span {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: #334155;
+}
+
+.ft-field input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 9px;
+  background: #f8fafc;
+  padding: 0.45rem 0.62rem;
+  font-size: 0.8rem;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-field input:focus {
+  outline: none;
+  border-color: #2563eb;
+  background: #ffffff;
+}
+
+.ft-dialog-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.ft-foot-right {
+  display: inline-flex;
+  gap: 0.45rem;
+}
+
+.ft-ghost-btn,
+.ft-submit-btn {
+  border-radius: 9px;
+  padding: 0.44rem 0.86rem;
+  font-size: 0.77rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ft-ghost-btn {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: #475569;
+}
+
+.ft-submit-btn {
+  border: 0;
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.seg-btn:focus-visible,
+.ft-icon-btn:focus-visible,
+.ft-foot-btn:focus-visible,
+.ft-foot-link:focus-visible,
+.ft-dialog-close:focus-visible,
+.ft-ghost-btn:focus-visible,
+.ft-submit-btn:focus-visible,
+.ft-retry-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@container fund-timing (inline-size < 840px) {
+  .ft-cards-grid,
+  .ft-skeleton-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container fund-timing (inline-size < 520px) {
+  .ft-kpi-row,
+  .ft-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .ft-visual-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-btn,
+  .ft-card {
+    transition: none;
+  }
+  .spinning,
+  .ft-skeleton-card {
+    animation: none;
+  }
+}
+</style>

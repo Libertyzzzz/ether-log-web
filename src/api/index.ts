@@ -1274,7 +1274,7 @@ export async function fetchKnowledgeStats(): Promise<KnowledgeStatsVo> {
 export type StrategyType = 'ma-cross' | 'momentum' | 'rsi' | 'sentiment-dca' | 'custom'
 export type ExecutionMode = 'next_open' | 'close'
 export type PortfolioStrategyType = 'momentum-rotation' | 'all-weather' | 'custom-allocation'
-export type MarketCode = 'CN' | 'HK' | 'US' | 'GOLD' | 'CRYPTO' | 'MACRO'
+export type MarketCode = 'CN' | 'HK' | 'US' | 'VN' | 'GOLD' | 'CRYPTO' | 'MACRO'
 export type OverviewRange = '1d' | '1m' | '1y'
 
 export interface QuantStrategy {
@@ -1410,10 +1410,12 @@ export const DEFAULT_INDEX_CATALOG: IndexCatalogItem[] = [
   { symbol: 'SZ399006', name: '创业板指', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
   { symbol: 'SH000300', name: '沪深300', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
   { symbol: 'SH000688', name: '科创50', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+  { symbol: 'CSI930955', name: '红利低波100', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
   { symbol: 'HSTECH', name: '恒生科技', market: 'HK', featured: true, currency: 'HKD', sessionLabels: ['09:30', '12:00/13:00', '16:00'] },
   { symbol: 'IXIC', name: '纳斯达克综合', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
   { symbol: 'NDX', name: '纳斯达克100', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
   { symbol: 'SPX', name: '标普500', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
+  { symbol: 'VNINDEX', name: '越南胡志明', market: 'VN', featured: true, currency: 'VND', sessionLabels: ['10:00', '12:30/14:00', '15:45'] },
   { symbol: 'US10Y', name: '十年期美债收益率', market: 'MACRO', featured: true, currency: 'USD', unit: '%', sessionLabels: ['08:20', '12:00', '15:00 ET'] },
   { symbol: 'SHGOLD', name: '上海黄金 Au99.99', market: 'GOLD', featured: true, currency: 'CNY', unit: '元/克', sessionLabels: ['20:00', '09:00', '15:30'] },
   { symbol: 'XAUUSD', name: '伦敦金现货', market: 'GOLD', featured: true, currency: 'USD', unit: '美元/盎司', sessionLabels: ['00:00', '12:00', '24:00'] },
@@ -1946,4 +1948,114 @@ export async function createXhsCheckin(payload: XhsCheckinCreateRequest): Promis
 export async function deleteXhsCheckin(checkinId: number): Promise<boolean> {
   const res = await axios.delete<ResultResponse<boolean>>(`/api/quant/xhs-index/checkins/${checkinId}`)
   return res.data.code === 200 && res.data.data === true
+}
+
+/* =========================================================================
+   场外基金赔率择时引擎 (Off-Exchange Fund Timing)
+   ========================================================================= */
+
+export type TimingThresholdMode = 'adaptive' | 'strict'
+export type PeakWindowMode = 'smart_6_12m' | '6m' | '12m'
+export type FundSignalLevel = 'strong_buy' | 'accumulate' | 'hold' | 'take_profit' | 'exit_warn'
+export type VolatilityTier = 'high' | 'medium' | 'low'
+
+export interface FundUserOverride {
+  fundKey: string
+  buyDrawdownPct?: number | null
+  targetProfitMinPct?: number | null
+  targetProfitMaxPct?: number | null
+  maxToleratedDrawdownPct?: number | null
+  holdingReturnPct?: number | null
+}
+
+export interface FundTimingRequest {
+  mode?: TimingThresholdMode
+  peakWindow?: PeakWindowMode
+  strictBuyDrawdownPct?: number
+  targetProfitMinPct?: number
+  targetProfitMaxPct?: number
+  maxToleratedDrawdownPct?: number
+  overrides?: FundUserOverride[]
+  force?: boolean
+}
+
+export interface FundTimingItem {
+  fundKey: string
+  name: string
+  category: string
+  benchmarkSymbol: string
+  benchmarkName: string
+  referenceFundCode?: string | null
+  benchmarkNote?: string | null
+  volatilityTier: VolatilityTier
+  available: boolean
+  error?: string | null
+  dataSource?: string | null
+  tradeDate?: string | null
+
+  currentPrice?: number | null
+  effectivePeakPrice?: number | null
+  effectivePeakDate?: string | null
+  daysSincePeak?: number | null
+  peakSourceWindow: string
+  drawdownFromPeakPct: number
+  drawdown6mPct: number
+  drawdown12mPct: number
+  upsideToPeakPct: number
+  troughPrice?: number | null
+  troughDate?: string | null
+  reboundFromTroughPct: number
+  rangePositionPct: number
+  percentile1y: number
+  ma20DistPct: number
+  ma60DistPct: number
+  rsi14: number
+  annualVolatilityPct: number
+  recent5dReturnPct: number
+  etfPremiumPct?: number | null
+  sentimentNote?: string | null
+
+  buyDrawdownThresholdPct: number
+  targetProfitMinPct: number
+  targetProfitMaxPct: number
+  maxToleratedDrawdownPct: number
+  drawdownProgressPct: number
+  oddsScore: number
+  signal: FundSignalLevel
+  signalLabel: string
+  stabilizingStatus: string
+  actionHint: string
+  rationale: string
+  holdingReturnPct?: number | null
+  personalAdvice?: string | null
+  sparkline: number[]
+}
+
+export interface FundTimingSummary {
+  totalFunds: number
+  availableCount: number
+  buyCount: number
+  strongBuyCount: number
+  accumulateCount: number
+  holdCount: number
+  takeProfitCount: number
+  exitWarnCount: number
+  hottestOpportunity?: string | null
+  headline: string
+}
+
+export interface FundTimingResponse {
+  mode: TimingThresholdMode
+  peakWindow: PeakWindowMode
+  updatedAt: string
+  summary: FundTimingSummary
+  funds: FundTimingItem[]
+}
+
+export async function analyzeFundTiming(payload: FundTimingRequest = {}): Promise<FundTimingResponse> {
+  const res = await axios.post<ResultResponse<FundTimingResponse>>('/api/quant/fund-timing/analyze', payload)
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '场外基金择时分析加载失败')
 }

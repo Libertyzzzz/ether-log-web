@@ -15,6 +15,7 @@ import {
   Save,
   Settings2,
   ShieldCheck,
+  Target,
   TrendingDown,
   TrendingUp,
 } from 'lucide-vue-next'
@@ -40,6 +41,7 @@ import {
 import { toast } from '../utils/toast'
 import MarketIndexGrid from './quant/MarketIndexGrid.vue'
 import PortfolioStrategyPanel from './quant/PortfolioStrategyPanel.vue'
+import FundTimingPanel from './quant/FundTimingPanel.vue'
 import XhsSentimentPanel from './quant/XhsSentimentPanel.vue'
 import SWCSDashboard from './swcs/SWCSDashboard.vue'
 
@@ -127,15 +129,16 @@ const tradeRecords = ref<TradeRecord[]>([])
 const backtestError = ref<string | null>(null)
 
 const chartMode = ref<ChartMode>('kline')
-const activeMode = ref<'single' | 'portfolio' | 'swcs' | 'xhs'>('single')
+const activeMode = ref<'single' | 'portfolio' | 'timing' | 'swcs' | 'xhs'>('single')
 const portfolioSyncTrigger = ref(0)
 const isRunning = ref(false)
 const chartRef = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
 
-const workspaceTabs: Array<{ key: 'single' | 'portfolio' | 'swcs' | 'xhs'; label: string; icon: any }> = [
+const workspaceTabs: Array<{ key: 'single' | 'portfolio' | 'timing' | 'swcs' | 'xhs'; label: string; icon: any }> = [
   { key: 'single', label: '行情与单标回测', icon: CandlestickChart },
   { key: 'portfolio', label: '全球组合策略', icon: Layers },
+  { key: 'timing', label: '场外基金择时', icon: Target },
   { key: 'swcs', label: 'SWCS 安睡系统', icon: ShieldCheck },
   { key: 'xhs', label: '小红书指数', icon: Flame },
 ]
@@ -169,6 +172,7 @@ const groupedCatalog = computed(() => ([
   { label: '中国 A 股指数', items: catalog.value.filter(i => i.market === 'CN') },
   { label: '香港市场指数', items: catalog.value.filter(i => i.market === 'HK') },
   { label: '美国市场指数', items: catalog.value.filter(i => i.market === 'US') },
+  { label: '越南市场指数', items: catalog.value.filter(i => i.market === 'VN') },
   { label: '黄金现货', items: catalog.value.filter(i => i.market === 'GOLD') },
   { label: '加密资产 (CME)', items: catalog.value.filter(i => i.market === 'CRYPTO') },
   { label: '美债与市场情绪', items: catalog.value.filter(i => i.market === 'MACRO') },
@@ -786,8 +790,14 @@ function selectStrategy(type: QuantStrategy['type']) {
   form.strategyType = type
 }
 
-function selectWorkspace(mode: 'single' | 'portfolio' | 'swcs' | 'xhs') {
+function selectWorkspace(mode: 'single' | 'portfolio' | 'timing' | 'swcs' | 'xhs') {
   activeMode.value = mode
+}
+
+function handleOpenKlineFromTiming(symbol: string) {
+  form.symbol = symbol
+  chartMode.value = 'kline'
+  activeMode.value = 'single'
 }
 
 function handleOpenPortfolioFromSWCS() {
@@ -919,13 +929,13 @@ onUnmounted(() => {
         <div class="quant-hero-aside">
           <div class="quant-aside-item">
             <span class="aside-label">MODEL</span>
-            <strong>{{ activeMode === 'swcs' ? 'SWCS 安睡系统' : activeMode === 'portfolio' ? '全球组合配置' : activeMode === 'xhs' ? '小红书破圈指数' : activeStrategy.name }}</strong>
+            <strong>{{ activeMode === 'swcs' ? 'SWCS 安睡系统' : activeMode === 'portfolio' ? '全球组合配置' : activeMode === 'timing' ? '场外基金择时' : activeMode === 'xhs' ? '小红书破圈指数' : activeStrategy.name }}</strong>
           </div>
           <div class="quant-aside-divider"></div>
           <div class="quant-aside-item">
             <span class="aside-label">{{ activeMode === 'single' ? 'TARGET' : 'UNIVERSE' }}</span>
             <strong>
-              {{ activeMode === 'swcs' ? '股 / 债 / 金 / 现' : activeMode === 'portfolio' ? '跨市场轮动 · 全天候' : activeMode === 'xhs' ? '擦鞋童逆向情绪雷达' : (activeIndexMeta?.name || form.symbol) }}<em v-if="activeMode === 'single'" class="aside-tf">{{ form.timeframe }}</em>
+              {{ activeMode === 'swcs' ? '股 / 债 / 金 / 现' : activeMode === 'portfolio' ? '跨市场轮动 · 全天候' : activeMode === 'timing' ? '8大持仓赔率雷达' : activeMode === 'xhs' ? '擦鞋童逆向情绪雷达' : (activeIndexMeta?.name || form.symbol) }}<em v-if="activeMode === 'single'" class="aside-tf">{{ form.timeframe }}</em>
             </strong>
           </div>
         </div>
@@ -966,6 +976,10 @@ onUnmounted(() => {
           :sync-trigger="portfolioSyncTrigger"
           @open-login="$emit('openLogin')"
         />
+      </div>
+
+      <div v-else-if="activeMode === 'timing'" class="timing-stage">
+        <FundTimingPanel @open-kline="handleOpenKlineFromTiming" />
       </div>
 
       <div v-else-if="activeMode === 'xhs'" class="xhs-stage">
