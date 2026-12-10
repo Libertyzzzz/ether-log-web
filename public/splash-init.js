@@ -12,7 +12,7 @@
 
     var ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
     var isBot =
-      /bot|crawl|spider|slurp|mediapartners|facebookexternalhit|micromessenger|lighthouse|pagespeed/i.test(
+      /bot|crawl|spider|slurp|mediapartners|facebookexternalhit|micromessenger|lighthouse|pagespeed|inspectiontool|googleother|bingpreview|headless|adsbot|storebot/i.test(
         ua,
       ) || Boolean(typeof navigator !== 'undefined' && navigator.webdriver);
 

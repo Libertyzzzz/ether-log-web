@@ -3,9 +3,10 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   User, LogOut, FlaskConical, House, FileText,
-  Twitter, Instagram, Github,
+  Twitter, Linkedin, Github,
   Settings, Search, Coffee, Sparkles
 } from 'lucide-vue-next'
+import BrandLogo from './BrandLogo.vue'
 import type { LoginUser } from '../types/blog'
 import { getLoginUserName } from '../utils/article'
 import { hasPermission, hasRole } from '../composables/useAuth'
@@ -223,9 +224,8 @@ onUnmounted(() => {
       @mouseleave="closeAllDropdowns"
     >
       <div class="portfolio-nav-inner">
-        <button class="portfolio-brand" type="button" @click="$emit('navigate', 'home')">
-          <span class="portfolio-brand-mark">N</span>
-          <span class="portfolio-brand-name">NEXTIFY<br><small>个人主页</small></span>
+        <button class="portfolio-brand" type="button" @click="$emit('navigate', 'home')" aria-label="NEXTIFY 首页">
+          <BrandLogo variant="wordmark" size="md" />
         </button>
 
         <div class="portfolio-links">
@@ -310,13 +310,13 @@ onUnmounted(() => {
 
           <!-- 未登录，或普通用户在非博客页面展示社交媒体图标 -->
           <template v-if="!isBlogContext && !canAccessAdmin">
-            <a class="portfolio-social" href="https://x.com/ether" target="_blank" rel="noopener" title="X">
+            <a class="portfolio-social" href="https://x.com" target="_blank" rel="noopener noreferrer" title="X">
               <Twitter :size="16" />
             </a>
-            <a class="portfolio-social" href="https://instagram.com/ether" target="_blank" rel="noopener" title="Instagram">
-              <Instagram :size="16" />
+            <a class="portfolio-social" href="https://linkedin.com" target="_blank" rel="noopener noreferrer" title="LinkedIn">
+              <Linkedin :size="16" />
             </a>
-            <a class="portfolio-social" href="https://github.com/ether" target="_blank" rel="noopener" title="GitHub">
+            <a class="portfolio-social" href="https://github.com" target="_blank" rel="noopener noreferrer" title="GitHub">
               <Github :size="16" />
             </a>
           </template>

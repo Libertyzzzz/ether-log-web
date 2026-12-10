@@ -1025,31 +1025,6 @@ onUnmounted(() => {
         </div>
       </div>
     </section>
-
-    <!-- ===== NOW ===== -->
-    <section id="now" class="pf-section pf-section-light pf-now">
-      <div class="pf-section-inner">
-        <div class="pf-section-intro pf-reveal">
-          <span class="pf-badge">Now / Currently</span>
-          <h2>What is active right now.</h2>
-        </div>
-
-        <div class="pf-now-grid">
-          <div class="pf-now-card pf-reveal">
-            <strong>Writing</strong>
-            <span>持续整理技术、产品和系统设计笔记。</span>
-          </div>
-          <div class="pf-now-card pf-reveal">
-            <strong>ETHER</strong>
-            <span>把 AI 助手接入阅读、检索和评估上下文。</span>
-          </div>
-          <div class="pf-now-card pf-reveal">
-            <strong>Experiments</strong>
-            <span>人间估值、Quant Lab 和更多轻量产品实验。</span>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 </template>
 
@@ -2369,42 +2344,6 @@ onUnmounted(() => {
   padding: 0.35rem 0;
 }
 
-/* ===== NOW ===== */
-.pf-now-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem;
-}
-
-.pf-now-card {
-  padding: 2rem;
-  background: #ffffff;
-  border-radius: 6px;
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.pf-now-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
-}
-
-.pf-now-card strong {
-  display: block;
-  margin-bottom: 0.75rem;
-  color: #111111;
-  font-size: 1.05rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.pf-now-card span {
-  display: block;
-  color: rgba(0, 0, 0, 0.5);
-  font-size: 0.9rem;
-  line-height: 1.7;
-}
-
 /* ===== TEXT LINK ===== */
 .pf-text-link {
   display: inline-flex;
@@ -2484,7 +2423,6 @@ onUnmounted(() => {
 
 @media (hover: none) {
   .pf-bento-card:hover,
-  .pf-now-card:hover,
   .pf-ai-chip:hover:not(:disabled),
   .pf-search-item:hover {
     transform: none;
@@ -2670,24 +2608,6 @@ onUnmounted(() => {
     font-size: 0.78rem;
   }
 
-  /* ── Now ── */
-  .pf-now-grid {
-    grid-template-columns: 1fr;
-    gap: 0.55rem;
-  }
-  .pf-now-card {
-    padding: 0.9rem 0.95rem;
-    border-radius: 10px;
-  }
-  .pf-now-card strong {
-    font-size: 0.9rem;
-    margin-bottom: 0.3rem;
-  }
-  .pf-now-card span {
-    font-size: 0.78rem;
-    line-height: 1.5;
-  }
-
   /* ── Section header ── */
   .pf-section-intro.pf-row {
     flex-direction: column;
@@ -2733,6 +2653,5 @@ onUnmounted(() => {
   .pf-project-title { font-size: 0.92rem; }
   .pf-project-desc { font-size: 0.74rem; }
   .pf-section-intro h2 { font-size: 1.15rem; }
-  .pf-now-card { padding: 0.8rem 0.85rem; }
 }
 </style>

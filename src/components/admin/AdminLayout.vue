@@ -26,6 +26,7 @@ import type { LoginUser } from '../../types/blog'
 import { hasPermission, hasRole, isSuperAdmin, isReadOnlyViewer } from '../../composables/useAuth'
 import { fetchPreviewLinkConfig, updatePreviewLinkConfig } from '../../api'
 import { toast } from '../../utils/toast'
+import BrandLogo from '../BrandLogo.vue'
 
 const props = defineProps<{
   currentPage: string
@@ -280,7 +281,7 @@ function navigateTo(path: string) {
     <aside class="admin-sidebar" :class="{ 'is-open': mobileMenuOpen }">
       <div class="admin-sidebar-top">
         <button class="admin-brand" type="button" @click="navigateTo('/')">
-          <span class="admin-brand-mark">N</span>
+          <BrandLogo variant="mark" size="sm" />
           <div class="admin-brand-text">
             <strong>NEXTIFY</strong>
             <span>Admin Console</span>

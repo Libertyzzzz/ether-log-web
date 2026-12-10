@@ -211,6 +211,18 @@ const router = createRouter({
       meta: { page: 'quant-lab' }
     },
     {
+      path: '/privacy',
+      name: 'privacy',
+      component: App,
+      meta: { page: 'privacy' }
+    },
+    {
+      path: '/terms',
+      name: 'terms',
+      component: App,
+      meta: { page: 'terms' }
+    },
+    {
       path: '/assessment',
       name: 'assessment-home',
       component: Assessment

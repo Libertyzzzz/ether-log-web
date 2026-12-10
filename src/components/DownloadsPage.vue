@@ -158,7 +158,7 @@ const filteredItems = computed(() => {
     <section class="dl-cta">
       <h2>Can't find what<br />you need?</h2>
       <p>Email me what tools or templates you want, I might have one.</p>
-      <a href="mailto:hello@ether.works" class="dl-cta-btn">
+      <a href="mailto:hello@nextify.cn" class="dl-cta-btn">
         Say hello <ArrowRight :size="15" />
       </a>
     </section>

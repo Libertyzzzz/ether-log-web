@@ -31,6 +31,30 @@ defineEmits<{
 
 // --- SEO Meta Tags ---
 const SITE_URL = 'https://nextify.cn'
+const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.png`
+
+function toIso8601(raw?: string | null): string | undefined {
+  const s = raw?.trim()
+  if (!s) return undefined
+  if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:\d{2})$/.test(s)) return s
+  const dtMatch = s.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2}))?$/)
+  if (dtMatch) {
+    const [, datePart, hmPart, secPart] = dtMatch
+    return `${datePart}T${hmPart}:${secPart || '00'}+08:00`
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s}T00:00:00+08:00`
+  return s
+}
+
+const resolvedOgImage = computed(() => {
+  const cover = props.article.coverImg?.trim()
+  if (!cover) return DEFAULT_OG_IMAGE
+  if (/^https?:\/\//i.test(cover)) return cover
+  return cover.startsWith('/') ? `${SITE_URL}${cover}` : `${SITE_URL}/${cover}`
+})
+
+const publishedIso = computed(() => toIso8601(props.article.createTime))
+const modifiedIso = computed(() => toIso8601(props.article.updateTime || props.article.createTime))
 const seoTitle = computed(() =>
   props.article.title ? `${props.article.title} — NEXTIFY Blog` : 'NEXTIFY Blog',
 )
@@ -56,14 +80,12 @@ const articleJsonLd = computed(() => {
         description: seoDescription.value,
         url,
         inLanguage: 'zh-CN',
-        ...(props.article.coverImg ? { image: [props.article.coverImg] } : {}),
-        ...(props.article.createTime ? { datePublished: props.article.createTime } : {}),
-        ...(props.article.updateTime || props.article.createTime
-          ? { dateModified: props.article.updateTime || props.article.createTime }
-          : {}),
+        image: [resolvedOgImage.value],
+        ...(publishedIso.value ? { datePublished: publishedIso.value } : {}),
+        ...(modifiedIso.value ? { dateModified: modifiedIso.value } : {}),
         author: {
           '@type': 'Person',
-          name: props.article.author?.trim() || 'Ether',
+          name: props.article.author?.trim() || 'Cassian',
         },
         publisher: {
           '@type': 'Organization',
@@ -95,16 +117,17 @@ useHead(
       { property: 'og:title', content: props.article.title || 'NEXTIFY Blog' },
       { property: 'og:description', content: seoDescription.value },
       { property: 'og:url', content: canonicalUrl.value },
-      ...(props.article.coverImg ? [{ property: 'og:image', content: props.article.coverImg }] : []),
-      ...(props.article.createTime
-        ? [{ property: 'article:published_time', content: props.article.createTime }]
+      { property: 'og:image', content: resolvedOgImage.value },
+      ...(publishedIso.value
+        ? [{ property: 'article:published_time', content: publishedIso.value }]
         : []),
-      ...(props.article.updateTime
-        ? [{ property: 'article:modified_time', content: props.article.updateTime }]
+      ...(modifiedIso.value
+        ? [{ property: 'article:modified_time', content: modifiedIso.value }]
         : []),
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: props.article.title || 'NEXTIFY Blog' },
       { name: 'twitter:description', content: seoDescription.value },
+      { name: 'twitter:image', content: resolvedOgImage.value },
     ],
     script: articleJsonLd.value
       ? [{ type: 'application/ld+json', innerHTML: articleJsonLd.value }]

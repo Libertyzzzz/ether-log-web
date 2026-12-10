@@ -94,7 +94,7 @@ const featuredCarouselPosts = computed(() => {
     image: a.coverImg || stockImages[(i + 2) % stockImages.length],
     title: a.title,
     category: getArticleCategory(a) || 'Journey',
-    author: resolveAuthor(a) || 'Ether',
+    author: resolveAuthor(a) || 'Cassian',
     date: formatDate(a.createTime),
   }))
 })
@@ -220,8 +220,8 @@ function formatDate(dateStr: string) {
               </h2>
               <p class="bm-hero-excerpt">{{ getArticleSummary(heroThumbnails[heroActiveIndex]) }}</p>
               <div class="bm-hero-meta">
-                <img class="bm-hero-avatar" :src="`https://api.dicebear.com/7.x/avataaars/svg?seed=${resolveAuthor(heroThumbnails[heroActiveIndex]) || 'Ether'}`" alt="author" />
-                <span class="bm-hero-author">{{ resolveAuthor(heroThumbnails[heroActiveIndex]) || 'Ether' }}</span>
+                <img class="bm-hero-avatar" :src="`https://api.dicebear.com/7.x/avataaars/svg?seed=${resolveAuthor(heroThumbnails[heroActiveIndex]) || 'Cassian'}`" alt="author" />
+                <span class="bm-hero-author">{{ resolveAuthor(heroThumbnails[heroActiveIndex]) || 'Cassian' }}</span>
                 <span class="bm-hero-date"><Calendar :size="11" /> {{ formatDate(heroThumbnails[heroActiveIndex].createTime) }}</span>
               </div>
             </div>
@@ -397,8 +397,8 @@ function formatDate(dateStr: string) {
                   >{{ post.title }}</a>
                 </h3>
                 <div class="bm-article-meta">
-                  <img class="bm-article-avatar" :src="`https://api.dicebear.com/7.x/avataaars/svg?seed=${resolveAuthor(post) || 'Ether'}`" alt="author" />
-                  <span class="bm-article-author">{{ resolveAuthor(post) || 'Ether' }}</span>
+                  <img class="bm-article-avatar" :src="`https://api.dicebear.com/7.x/avataaars/svg?seed=${resolveAuthor(post) || 'Cassian'}`" alt="author" />
+                  <span class="bm-article-author">{{ resolveAuthor(post) || 'Cassian' }}</span>
                   <span class="bm-article-dot">·</span>
                   <span class="bm-article-reading"><Clock :size="11" /> {{ getArticleReadingTime(post) }} min</span>
                 </div>

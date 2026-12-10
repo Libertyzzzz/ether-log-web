@@ -27,6 +27,16 @@ export default defineConfig(({ mode }) => {
           target: backendUrl,
           changeOrigin: true,
           secure: mode !== 'development'
+        },
+        '/rss': {
+          target: backendUrl,
+          changeOrigin: true,
+          secure: mode !== 'development'
+        },
+        '/sitemap.xml': {
+          target: backendUrl,
+          changeOrigin: true,
+          secure: mode !== 'development'
         }
       }
     },

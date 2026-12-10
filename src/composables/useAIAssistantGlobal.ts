@@ -191,7 +191,7 @@ function buildDefaultWelcome(contextKey: AIAssistantContextKey): string {
     case 'assessment':
       return '我已经在评估上下文里。\n\n可以帮你解读结果、压缩结论，或整理成分享文案。'
     default:
-      return '我是 Ether 智能助手 ✨\n\n你可以直接问我任何问题，或者点击上面的快捷操作。'
+      return '我是 Cassian 的智能助手 ✨\n\n你可以直接问我任何问题，或者点击上面的快捷操作。'
   }
 }
 

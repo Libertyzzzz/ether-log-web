@@ -7,6 +7,7 @@ import confetti from 'canvas-confetti'
 import AppFooter from './components/AppFooter.vue'
 import AppNavbar from './components/AppNavbar.vue'
 import HomePage from './components/HomePage.vue'
+import BrandLogo from './components/BrandLogo.vue'
 import AppToast from './components/AppToast.vue'
 import AppConfirmDialog from './components/AppConfirmDialog.vue'
 import { useAIAssistant } from './composables/useAIAssistantGlobal'
@@ -19,6 +20,7 @@ const ArticleDetailView = defineAsyncComponent(() => import('./components/Articl
 const BlogHomePage = defineAsyncComponent(() => import('./components/BlogHomePage.vue'))
 const GuestbookView = defineAsyncComponent(() => import('./components/GuestbookView.vue'))
 const DownloadsPage = defineAsyncComponent(() => import('./components/DownloadsPage.vue'))
+const LegalPage = defineAsyncComponent(() => import('./components/LegalPage.vue'))
 const ProfilePage = defineAsyncComponent(() => import('./components/ProfilePage.vue'))
 const QuantLabPage = defineAsyncComponent(() => import('./components/QuantLabPage.vue'))
 const LoginModal = defineAsyncComponent(() => import('./components/LoginModal.vue'))
@@ -1331,7 +1333,7 @@ onUnmounted(() => {
   <div class="app-container" :class="{ 'gate-pending': isCheckingGate }">
     <!-- 全局初始加载 Loading -->
     <div v-if="isCheckingGate && !splashBlocking" class="app-init-loader">
-      <div class="loader-logo">N</div>
+      <BrandLogo variant="mark" size="lg" class="loader-brand-mark" />
       <div class="loader-line"></div>
     </div>
 
@@ -1546,6 +1548,11 @@ onUnmounted(() => {
           <DownloadsPage
             v-if="currentPage === 'downloads'"
           />
+          <LegalPage
+            v-if="currentPage === 'privacy' || currentPage === 'terms'"
+            :type="currentPage"
+            @navigate="navigateToSection"
+          />
           <section v-if="currentPage === 'not-found' || isMissingArticle" class="not-found-page">
             <span class="not-found-code">404</span>
             <h1>页面未找到</h1>
@@ -1556,7 +1563,11 @@ onUnmounted(() => {
             </div>
           </section>
           <ContactSection v-if="false" />
-          <AppFooter v-if="['home', 'blog', 'guestbook', 'quant-lab', 'downloads'].includes(currentPage)" />
+          <AppFooter
+            v-if="['home', 'blog', 'guestbook', 'quant-lab', 'downloads', 'privacy', 'terms'].includes(currentPage)"
+            @navigate="navigateToSection"
+            @open-ai-assistant="openAIAssistant"
+          />
         </div>
       </Transition>
 
@@ -1712,10 +1723,7 @@ onUnmounted(() => {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: #f5f5f7; gap: 2.5rem;
 }
-.loader-logo {
-  width: 3.8rem; height: 3.8rem; background: #0f172a; color: white;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 0.85rem; font-size: 2rem; font-weight: 950;
+.loader-brand-mark {
   animation: loaderPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 .loader-line {

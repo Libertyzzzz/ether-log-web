@@ -17,7 +17,7 @@ const emit = defineEmits<{
 const nickname = ref(props.loginUser.nickname || '')
 const motto = ref(props.loginUser.motto || '')
 const email = ref(props.loginUser.email || '')
-const avatar = ref(props.loginUser.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ether')
+const avatar = ref(props.loginUser.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Cassian')
 
 const avatarInput = ref<HTMLInputElement | null>(null)
 
@@ -72,7 +72,7 @@ const toggleEmailNotifications = (event: Event) => {
           <div class="pp-avatar-wrap" @click="triggerAvatarUpload">
             <img
               class="pp-avatar"
-              :src="loginUser.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ether'"
+              :src="loginUser.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Cassian'"
               alt="avatar"
             />
             <div class="pp-avatar-overlay">

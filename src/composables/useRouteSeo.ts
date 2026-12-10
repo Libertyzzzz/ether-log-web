@@ -2,8 +2,9 @@ import { computed, type ComputedRef } from 'vue'
 import { useHead } from '@unhead/vue'
 
 const SITE_URL = 'https://nextify.cn'
+const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.png`
 const DEFAULT_DESC =
-  'Ether的个人作品集。技术写作、AI实验、量化研究与人间估值，共同组成一个持续生长的数字工作台。'
+  'Cassian 的个人作品集。技术写作、AI实验、量化研究与人间估值，共同组成一个持续生长的数字工作台。'
 
 interface RouteSeoMeta {
   title: string
@@ -14,13 +15,13 @@ interface RouteSeoMeta {
 
 const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
   home: {
-    title: 'NEXTIFY — Ether 的个人主页、技术博客与 AI 实验台',
+    title: 'NEXTIFY — Cassian 的个人主页、技术博客与 AI 实验台',
     description: DEFAULT_DESC,
     path: '/',
   },
   blog: {
     title: '技术博客 — NEXTIFY',
-    description: '阅读 Ether 关于后端架构、Vue 前端工程化、AI Agent、RAG 检索与系统实践的技术博客。',
+    description: '阅读 Cassian 关于后端架构、Vue 前端工程化、AI Agent、RAG 检索与系统实践的技术博客。',
     path: '/blog',
   },
   'quant-lab': {
@@ -30,13 +31,23 @@ const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
   },
   guestbook: {
     title: '留言板 — NEXTIFY',
-    description: '在 NEXTIFY 留言板与 Ether 交流技术想法、产品实验或开通体验账号。',
+    description: '在 NEXTIFY 留言板与 Cassian 交流技术想法、产品实验或开通体验账号。',
     path: '/blog/guestbook',
   },
   downloads: {
     title: '资源下载 — NEXTIFY',
-    description: '获取 Ether 整理与构建的工具、项目产物及实用资源。',
+    description: '获取 Cassian 整理与构建的工具、项目产物及实用资源。',
     path: '/downloads',
+  },
+  privacy: {
+    title: '隐私政策 — NEXTIFY',
+    description: 'NEXTIFY 如何收集、使用与保护你的信息。',
+    path: '/privacy',
+  },
+  terms: {
+    title: '使用条款 — NEXTIFY',
+    description: '使用 NEXTIFY 网站与工具时需要了解的条款与免责声明。',
+    path: '/terms',
   },
 }
 
@@ -58,9 +69,8 @@ export function useRouteSeo(
       {
         '@type': 'Person',
         '@id': `${SITE_URL}/#person`,
-        name: 'Ether',
+        name: 'Cassian',
         url: `${SITE_URL}/`,
-        sameAs: ['https://github.com/ether', 'https://x.com/ether'],
       },
     ],
   }).replace(/</g, '\\u003C')
@@ -108,10 +118,12 @@ export function useRouteSeo(
         { property: 'og:title', content: meta.title },
         { property: 'og:description', content: meta.description },
         { property: 'og:url', content: canonicalUrl },
+        { property: 'og:image', content: DEFAULT_OG_IMAGE },
         { property: 'og:type', content: 'website' },
         { name: 'twitter:card', content: 'summary_large_image' },
         { name: 'twitter:title', content: meta.title },
         { name: 'twitter:description', content: meta.description },
+        { name: 'twitter:image', content: DEFAULT_OG_IMAGE },
       ],
       script: scripts,
     }

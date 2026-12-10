@@ -25,10 +25,10 @@ const stats = [
               <span class="about-avatar-person"></span>
             </div>
             <div class="about-avatar-img">
-              <span class="about-avatar-letter">E</span>
+              <span class="about-avatar-letter">C</span>
             </div>
             <div class="about-avatar-badge">
-              <strong>Ether</strong>
+              <strong>Cassian</strong>
               <span>Blogger &amp; Developer</span>
             </div>
           </div>
