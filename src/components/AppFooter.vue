@@ -30,6 +30,9 @@ const emit = defineEmits<{
               <a href="/quant-lab" @click.prevent="emit('navigate', 'quant-lab')">Quant Lab 量化实验室</a>
             </li>
             <li>
+              <a href="/tools" @click.prevent="emit('navigate', 'tools')">Tools 在线工具箱</a>
+            </li>
+            <li>
               <a href="/assessment" @click.prevent="emit('navigate', 'assessment')">Aether Valuation</a>
             </li>
             <li>

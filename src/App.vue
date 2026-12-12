@@ -23,6 +23,8 @@ const DownloadsPage = defineAsyncComponent(() => import('./components/DownloadsP
 const LegalPage = defineAsyncComponent(() => import('./components/LegalPage.vue'))
 const ProfilePage = defineAsyncComponent(() => import('./components/ProfilePage.vue'))
 const QuantLabPage = defineAsyncComponent(() => import('./components/QuantLabPage.vue'))
+const ToolsHubPage = defineAsyncComponent(() => import('./components/tools/ToolsHubPage.vue'))
+const ToolDetailPage = defineAsyncComponent(() => import('./components/tools/ToolDetailPage.vue'))
 const LoginModal = defineAsyncComponent(() => import('./components/LoginModal.vue'))
 const SearchModal = defineAsyncComponent(() => import('./components/SearchModal.vue'))
 const PublishModal = defineAsyncComponent(() => import('./components/PublishModal.vue'))
@@ -294,7 +296,8 @@ const isMissingArticle = computed(
     !articleForDetail.value,
 )
 const effectiveSeoPage = computed(() => (isMissingArticle.value ? 'not-found' : currentPage.value))
-useRouteSeo(effectiveSeoPage, isArticleDetailOpen)
+const currentToolSlug = computed(() => (typeof route.params.toolSlug === 'string' ? route.params.toolSlug : ''))
+useRouteSeo(effectiveSeoPage, isArticleDetailOpen, currentToolSlug)
 const isAdminConsolePage = computed(
   () => currentPage.value.startsWith('dashboard') || currentPage.value.startsWith('system')
 )
@@ -1545,6 +1548,15 @@ onUnmounted(() => {
             :is-logged-in="isLoggedIn"
             @open-login="openLoginModal"
           />
+          <ToolsHubPage
+            v-if="currentPage === 'tools'"
+            @navigate="navigateToSection"
+          />
+          <ToolDetailPage
+            v-if="currentPage === 'tool-detail'"
+            :tool-slug="currentToolSlug"
+            @navigate="navigateToSection"
+          />
           <DownloadsPage
             v-if="currentPage === 'downloads'"
           />
@@ -1564,7 +1576,7 @@ onUnmounted(() => {
           </section>
           <ContactSection v-if="false" />
           <AppFooter
-            v-if="['home', 'blog', 'guestbook', 'quant-lab', 'downloads', 'privacy', 'terms'].includes(currentPage)"
+            v-if="['home', 'blog', 'guestbook', 'quant-lab', 'tools', 'tool-detail', 'downloads', 'privacy', 'terms'].includes(currentPage)"
             @navigate="navigateToSection"
             @open-ai-assistant="openAIAssistant"
           />

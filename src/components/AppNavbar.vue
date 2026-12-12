@@ -113,7 +113,7 @@ const checkMobile = () => {
 
 const contentPageNames = new Set([
   'blog', 'guestbook', 'profile',
-  'publish', 'publish-edit', 'quant-lab',
+  'publish', 'publish-edit', 'quant-lab', 'tools', 'tool-detail',
   'assessment-home', 'assessment-evaluate',
   'assessment-processing', 'assessment-result', 'assessment-share'
 ])
@@ -249,6 +249,11 @@ onUnmounted(() => {
             :class="{ active: route.name === 'quant-lab' }"
             @click.prevent="$emit('navigate', 'quant-lab')"
           >Quant</a>
+          <a
+            href="/tools"
+            :class="{ active: route.name === 'tools' || route.name === 'tool-detail' }"
+            @click.prevent="$emit('navigate', 'tools')"
+          >Tools</a>
           <a
             href="/blog/guestbook"
             :class="{ active: route.name === 'blog-guestbook' }"

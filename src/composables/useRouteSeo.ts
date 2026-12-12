@@ -1,5 +1,6 @@
 import { computed, type ComputedRef } from 'vue'
 import { useHead } from '@unhead/vue'
+import { getToolBySlug, TOOLS_CATALOG } from '../components/tools/toolsCatalog'
 
 const SITE_URL = 'https://nextify.cn'
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.png`
@@ -29,6 +30,11 @@ const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
     description: '多市场指数行情看板、量化策略回测引擎与市场情绪研究实验台。',
     path: '/quant-lab',
   },
+  tools: {
+    title: 'Tools 在线工具箱 — NEXTIFY',
+    description: '免费纯前端在线工具集合：图文卡片工坊、基金回撤与补仓计算器、Cron 表达式解析器、高颜值艺术二维码生成器。',
+    path: '/tools',
+  },
   guestbook: {
     title: '留言板 — NEXTIFY',
     description: '在 NEXTIFY 留言板与 Cassian 交流技术想法、产品实验或开通体验账号。',
@@ -54,6 +60,7 @@ const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
 export function useRouteSeo(
   currentPage: ComputedRef<string>,
   isArticleDetailOpen: ComputedRef<boolean>,
+  toolSlug?: ComputedRef<string>,
 ) {
   const homeJsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -75,11 +82,85 @@ export function useRouteSeo(
     ],
   }).replace(/</g, '\\u003C')
 
+  const toolsCollectionJsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'NEXTIFY Tools 在线工具箱',
+    url: `${SITE_URL}/tools`,
+    inLanguage: 'zh-CN',
+    description: PUBLIC_ROUTE_META.tools.description,
+    hasPart: TOOLS_CATALOG.map((item) => ({
+      '@type': 'SoftwareApplication',
+      name: item.name,
+      url: `${SITE_URL}/tools/${item.slug}`,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Web',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
+    })),
+  }).replace(/</g, '\\u003C')
+
   const headInput = computed(() => {
     const page = currentPage.value
 
     if (page === 'post-detail' && isArticleDetailOpen.value) {
       return {}
+    }
+
+    if (page === 'tool-detail') {
+      const tool = getToolBySlug(toolSlug?.value || '')
+      if (!tool) {
+        return {
+          title: '未找到该工具 — NEXTIFY Tools',
+          meta: [
+            { name: 'description', content: '你访问的工具页面不存在，请返回 NEXTIFY Tools 选择可用工具。' },
+            { name: 'robots', content: 'noindex, nofollow' },
+          ],
+        }
+      }
+      const canonicalUrl = `${SITE_URL}/tools/${tool.slug}`
+      const toolJsonLd = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'SoftwareApplication',
+            name: tool.name,
+            description: tool.seoDescription,
+            url: canonicalUrl,
+            applicationCategory: 'UtilitiesApplication',
+            operatingSystem: 'Web',
+            inLanguage: 'zh-CN',
+            offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
+          },
+          {
+            '@type': 'FAQPage',
+            mainEntity: tool.faqs.map((faq) => ({
+              '@type': 'Question',
+              name: faq.q,
+              acceptedAnswer: { '@type': 'Answer', text: faq.a },
+            })),
+          },
+        ],
+      }).replace(/</g, '\\u003C')
+
+      return {
+        title: tool.seoTitle,
+        link: [{ rel: 'canonical' as const, href: canonicalUrl }],
+        meta: [
+          { name: 'description', content: tool.seoDescription },
+          { name: 'keywords', content: tool.keywords.join(', ') },
+          { name: 'robots', content: 'index, follow' },
+          { property: 'og:title', content: tool.seoTitle },
+          { property: 'og:description', content: tool.seoDescription },
+          { property: 'og:url', content: canonicalUrl },
+          { property: 'og:image', content: DEFAULT_OG_IMAGE },
+          { property: 'og:type', content: 'website' },
+          { name: 'twitter:card', content: 'summary_large_image' },
+          { name: 'twitter:title', content: tool.seoTitle },
+          { name: 'twitter:description', content: tool.seoDescription },
+          { name: 'twitter:image', content: DEFAULT_OG_IMAGE },
+        ],
+        script: [{ type: 'application/ld+json' as const, innerHTML: toolJsonLd }],
+      }
     }
 
     if (page === 'not-found') {
@@ -107,7 +188,9 @@ export function useRouteSeo(
     const scripts =
       page === 'home'
         ? [{ type: 'application/ld+json' as const, innerHTML: homeJsonLd }]
-        : []
+        : page === 'tools'
+          ? [{ type: 'application/ld+json' as const, innerHTML: toolsCollectionJsonLd }]
+          : []
 
     return {
       title: meta.title,
