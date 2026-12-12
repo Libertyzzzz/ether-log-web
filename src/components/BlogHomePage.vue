@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { Clock, ChevronLeft, ChevronRight, Calendar, Instagram } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Calendar, Instagram } from 'lucide-vue-next'
 import type { ArticleListItem, Category, Tag as BlogTag, LoginUser } from '../types/blog'
-import { getArticleCategory, getArticleSummary, getArticleReadingTime } from '../utils/article'
+import { getArticleCategory, getArticleSummary } from '../utils/article'
 import { buildArticleUrl } from '../utils/format'
 
 const props = defineProps<{
@@ -393,17 +393,15 @@ function formatDate(dateStr: string) {
                   <a
                     class="bm-article-link"
                     :href="buildArticleUrl(post.id, post.title)"
-                    @click.prevent="$emit('openArticle', post)"
+                    @click.prevent.stop="$emit('openArticle', post)"
                   >{{ post.title }}</a>
                 </h3>
                 <div class="bm-article-meta">
                   <img class="bm-article-avatar" :src="`https://api.dicebear.com/7.x/avataaars/svg?seed=${resolveAuthor(post) || 'Cassian'}`" alt="author" />
                   <span class="bm-article-author">{{ resolveAuthor(post) || 'Cassian' }}</span>
-                  <span class="bm-article-dot">·</span>
-                  <span class="bm-article-reading"><Clock :size="11" /> {{ getArticleReadingTime(post) }} min</span>
                 </div>
                 <p class="bm-article-excerpt">{{ getArticleSummary(post) }}</p>
-                <span class="bm-article-read">continue reading..</span>
+                <span class="bm-article-read">阅读全文 <ChevronRight :size="13" class="bm-read-arrow" /></span>
               </div>
               <div v-if="showActions" class="bm-card-admin" @click.stop>
                 <button type="button" class="bm-admin-btn" @click="$emit('editArticle', post)">Edit</button>
@@ -1242,20 +1240,6 @@ function formatDate(dateStr: string) {
   border-radius: 50%;
 }
 
-.bm-article-reading {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-}
-
-.bm-article-reading svg {
-  display: inline;
-}
-
-.bm-article-dot {
-  color: var(--bm-border);
-}
-
 .bm-article-excerpt {
   font-size: 0.88rem;
   line-height: 1.6;
@@ -1268,11 +1252,22 @@ function formatDate(dateStr: string) {
 }
 
 .bm-article-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--bm-accent);
   margin-top: auto;
   letter-spacing: 0.02em;
+}
+
+.bm-read-arrow {
+  transition: transform 0.2s ease;
+}
+
+.bm-article-card:hover .bm-read-arrow {
+  transform: translateX(3px);
 }
 
 .bm-card-admin {
