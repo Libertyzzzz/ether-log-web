@@ -173,10 +173,11 @@ const groupedCatalog = computed(() => ([
   { label: '香港市场指数', items: catalog.value.filter(i => i.market === 'HK') },
   { label: '美国市场指数', items: catalog.value.filter(i => i.market === 'US') },
   { label: '越南市场指数', items: catalog.value.filter(i => i.market === 'VN') },
+  { label: '海外其他指数', items: catalog.value.filter(i => i.market === 'GLOBAL') },
   { label: '黄金现货', items: catalog.value.filter(i => i.market === 'GOLD') },
   { label: '加密资产 (CME)', items: catalog.value.filter(i => i.market === 'CRYPTO') },
   { label: '美债与市场情绪', items: catalog.value.filter(i => i.market === 'MACRO') },
-]))
+].filter(g => g.items.length > 0)))
 
 const overviewCards = computed(() => {
   if (summary.value) {
@@ -1208,7 +1209,13 @@ onUnmounted(() => {
 
               <div v-if="summary" class="summary-meta-line">
                 <span v-if="summary.strategyNote">{{ summary.strategyNote }}</span>
-                <span>
+                <span class="audit-meta-group">
+                  <span v-if="summary.auditLabel" class="audit-pill" :class="`audit-${summary.auditStatus || 'moderate'}`">
+                    策略体检 · {{ summary.auditLabel }}
+                  </span>
+                  <template v-if="summary.probabilisticSharpePct != null">
+                    PSR {{ summary.probabilisticSharpePct.toFixed(0) }}% · t={{ (summary.sharpeTStat ?? 0).toFixed(2) }} · 95%日CVaR {{ (summary.cvar95Pct ?? 0).toFixed(1) }}% ·
+                  </template>
                   卡玛比率 {{ summary.calmar ?? '—' }} · 累计费用 ¥{{ (summary.totalFees ?? 0).toFixed(0) }}
                 </span>
               </div>
@@ -1680,6 +1687,36 @@ onUnmounted(() => {
   gap: 0.45rem;
   font-size: 0.73rem;
   color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-meta-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.audit-pill {
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.audit-pill.audit-significant {
+  background: rgba(5, 150, 105, 0.12);
+  color: #047857;
+}
+
+.audit-pill.audit-moderate {
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+}
+
+.audit-pill.audit-weak {
+  background: rgba(225, 29, 72, 0.1);
+  color: #be123c;
 }
 
 /* ── Workbench Layout ── */

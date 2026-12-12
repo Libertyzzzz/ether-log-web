@@ -741,7 +741,15 @@ onUnmounted(() => {
             </div>
             <div class="meta-strip">
               <span>{{ result.summary.strategyNote }}</span>
-              <span>年化波动 {{ result.summary.annualVolatility }}% · 累计费用 ¥{{ result.summary.totalFees.toFixed(0) }} · 平均现金 {{ result.summary.avgCashRatio }}%</span>
+              <span class="audit-meta-group">
+                <span v-if="result.summary.auditLabel" class="audit-pill" :class="`audit-${result.summary.auditStatus || 'moderate'}`">
+                  策略体检 · {{ result.summary.auditLabel }}
+                </span>
+                <template v-if="result.summary.probabilisticSharpePct != null">
+                  PSR {{ result.summary.probabilisticSharpePct.toFixed(0) }}% · t={{ (result.summary.sharpeTStat ?? 0).toFixed(2) }} · 日CVaR {{ (result.summary.cvar95Pct ?? 0).toFixed(1) }}% ·
+                </template>
+                年化波动 {{ result.summary.annualVolatility }}% · 累计费用 ¥{{ result.summary.totalFees.toFixed(0) }} · 平均现金 {{ result.summary.avgCashRatio }}%
+              </span>
             </div>
           </template>
           <div v-else class="pf-placeholder">
@@ -1306,6 +1314,35 @@ onUnmounted(() => {
   font-size: 0.74rem;
   color: #64748b;
   font-variant-numeric: tabular-nums;
+}
+
+.audit-meta-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.audit-pill {
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.audit-pill.audit-significant {
+  background: rgba(5, 150, 105, 0.12);
+  color: #047857;
+}
+
+.audit-pill.audit-moderate {
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+}
+
+.audit-pill.audit-weak {
+  background: rgba(225, 29, 72, 0.1);
+  color: #be123c;
 }
 
 .pf-placeholder {

@@ -1274,8 +1274,9 @@ export async function fetchKnowledgeStats(): Promise<KnowledgeStatsVo> {
 export type StrategyType = 'ma-cross' | 'momentum' | 'rsi' | 'sentiment-dca' | 'custom'
 export type ExecutionMode = 'next_open' | 'close'
 export type PortfolioStrategyType = 'momentum-rotation' | 'all-weather' | 'custom-allocation'
-export type MarketCode = 'CN' | 'HK' | 'US' | 'VN' | 'GOLD' | 'CRYPTO' | 'MACRO'
+export type MarketCode = 'CN' | 'HK' | 'US' | 'VN' | 'GLOBAL' | 'GOLD' | 'CRYPTO' | 'MACRO'
 export type OverviewRange = '1d' | '1m' | '1y'
+export type AuditStatus = 'significant' | 'moderate' | 'weak'
 
 export interface QuantStrategy {
   id: number
@@ -1379,6 +1380,11 @@ export interface BacktestSummary {
   actualStartDate?: string
   actualEndDate?: string
   strategyNote?: string
+  sharpeTStat?: number
+  probabilisticSharpePct?: number
+  cvar95Pct?: number
+  auditStatus?: AuditStatus
+  auditLabel?: string
 }
 
 export interface CurvePoint {
@@ -1542,6 +1548,11 @@ export interface PortfolioSummary {
   actualEndDate: string
   lastRunAt: string
   strategyNote: string
+  sharpeTStat?: number
+  probabilisticSharpePct?: number
+  cvar95Pct?: number
+  auditStatus?: AuditStatus
+  auditLabel?: string
 }
 
 export interface PortfolioHoldingItem {
@@ -2028,7 +2039,59 @@ export interface FundTimingItem {
   rationale: string
   holdingReturnPct?: number | null
   personalAdvice?: string | null
+  suggestedMaxPositionPct?: number
+  monthlyCvar95Pct?: number
   sparkline: number[]
+}
+
+export interface PolicyHeadline {
+  title: string
+  source: string
+  time: string
+}
+
+export interface OpportunityItem {
+  fundKey: string
+  name: string
+  category: string
+  benchmarkSymbol: string
+  benchmarkName: string
+  referenceHint: string
+  volatilityTier: VolatilityTier
+  available: boolean
+  currentPrice?: number | null
+  drawdownFromPeakPct: number
+  upsideToPeakPct: number
+  reboundFromTroughPct: number
+  buyDrawdownThresholdPct: number
+  peakSourceWindow: string
+  ma20DistPct: number
+  rsi14: number
+  percentile1y: number
+  oddsScore: number
+  opportunityScore: number
+  suggestedMaxPositionPct: number
+  monthlyCvar95Pct: number
+  signal: FundSignalLevel
+  signalLabel: string
+  stabilizingStatus: string
+  actionHint: string
+  policyTone: 'bullish' | 'neutral' | 'cautious'
+  policyTag: string
+  policyHeadlines: PolicyHeadline[]
+  aiReason?: string | null
+  sparkline: number[]
+}
+
+export interface OpportunityRadarPayload {
+  topPicks: OpportunityItem[]
+  allCandidates: OpportunityItem[]
+  qualifiedCount: number
+  newsCount: number
+  newsSources: string[]
+  aiEnhanced: boolean
+  emptyHint?: string | null
+  updatedAt: string
 }
 
 export interface FundTimingSummary {
@@ -2050,6 +2113,7 @@ export interface FundTimingResponse {
   updatedAt: string
   summary: FundTimingSummary
   funds: FundTimingItem[]
+  opportunityRadar?: OpportunityRadarPayload | null
 }
 
 export async function analyzeFundTiming(payload: FundTimingRequest = {}): Promise<FundTimingResponse> {

@@ -58,6 +58,7 @@ const marketLabels: Record<MarketCode, string> = {
   HK: '港科',
   US: '美股',
   VN: '越南',
+  GLOBAL: '海外',
   GOLD: '黄金',
   CRYPTO: '加密',
   MACRO: '宏观',

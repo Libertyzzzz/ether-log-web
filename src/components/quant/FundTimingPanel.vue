@@ -3,9 +3,12 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import {
   AlertTriangle,
   ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
   Info,
   RefreshCw,
   SlidersHorizontal,
+  Sparkles,
   Target,
   X,
 } from 'lucide-vue-next'
@@ -35,6 +38,7 @@ const data = ref<FundTimingResponse | null>(null)
 const mode = ref<TimingThresholdMode>('adaptive')
 const peakWindow = ref<PeakWindowMode>('smart_6_12m')
 const sortBy = ref<'category' | 'odds'>('category')
+const showAllDiscovery = ref(false)
 const overridesMap = ref<Record<string, FundUserOverride>>({})
 
 const infoDialogRef = ref<HTMLDialogElement | null>(null)
@@ -449,8 +453,140 @@ onUnmounted(() => {
       <button type="button" class="ft-retry-btn" @click="fetchTimingData(true)">重新测算</button>
     </div>
 
-    <!-- 7-Fund Cards Grid -->
-    <div v-else-if="data" class="ft-cards-grid">
+    <!-- Opportunity Radar (Discovery Pool + Policy Catalysts) -->
+    <section
+      v-if="data?.opportunityRadar"
+      class="opp-radar-box"
+      aria-label="今日机会雷达：持仓外扩展赛道"
+    >
+      <div class="opp-head">
+        <div class="opp-title-group">
+          <span class="opp-title">
+            <Sparkles :size="14" />
+            今日机会雷达 · 持仓外精选
+          </span>
+          <span class="opp-sub">
+            扫描 {{ data.opportunityRadar.allCandidates.length }} 只非持仓赛道 · 匹配 {{ data.opportunityRadar.newsCount }} 条实时快讯
+            <template v-if="data.opportunityRadar.newsSources.length">
+              ({{ data.opportunityRadar.newsSources.join('/') }})
+            </template>
+            <template v-if="data.opportunityRadar.aiEnhanced"> · AI 政策提炼</template>
+          </span>
+        </div>
+
+        <button
+          type="button"
+          class="opp-toggle-btn"
+          @click="showAllDiscovery = !showAllDiscovery"
+        >
+          <span>{{ showAllDiscovery ? '收起全部扩展赛道' : `查看全部 ${data.opportunityRadar.allCandidates.length} 只扩展赛道` }}</span>
+          <ChevronUp v-if="showAllDiscovery" :size="14" />
+          <ChevronDown v-else :size="14" />
+        </button>
+      </div>
+
+      <div v-if="data.opportunityRadar.topPicks.length > 0" class="opp-picks-grid">
+        <article
+          v-for="pick in data.opportunityRadar.topPicks"
+          :key="pick.fundKey"
+          class="opp-pick-card"
+        >
+          <div class="opp-pick-head">
+            <div class="opp-pick-name">
+              <h4>{{ pick.name }}</h4>
+              <span>{{ pick.benchmarkSymbol }} · {{ pick.category }}</span>
+            </div>
+            <span class="ft-signal-badge" :class="signalClassMap[pick.signal]">
+              {{ pick.signalLabel }}
+            </span>
+          </div>
+
+          <div class="opp-metrics-line">
+            <div>
+              <small>距高点回撤</small>
+              <strong class="is-reach">{{ pick.drawdownFromPeakPct.toFixed(1) }}%</strong>
+            </div>
+            <div>
+              <small>回前高空间</small>
+              <strong :class="{ 'is-odds-high': pick.upsideToPeakPct >= 30 }">+{{ pick.upsideToPeakPct.toFixed(1) }}%</strong>
+            </div>
+            <div>
+              <small>建议仓位</small>
+              <strong>≤{{ pick.suggestedMaxPositionPct.toFixed(0) }}%</strong>
+            </div>
+          </div>
+
+          <div class="opp-policy-strip">
+            <span class="policy-pill" :class="`tone-${pick.policyTone}`">{{ pick.policyTag }}</span>
+            <span class="opp-hint-text">{{ pick.aiReason || pick.policyHeadlines[0]?.title || pick.actionHint }}</span>
+          </div>
+
+          <div class="opp-pick-foot">
+            <span class="opp-ref-hint">{{ pick.referenceHint }}</span>
+            <button type="button" class="ft-foot-link" @click="emit('openKline', pick.benchmarkSymbol)">
+              <span>看 K 线</span>
+              <ArrowUpRight :size="13" />
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <div v-else class="opp-empty-strip">
+        {{ data.opportunityRadar.emptyHint || '今日持仓外暂无显著赔率+企稳共振机会，守好现有 8 只持仓' }}
+      </div>
+
+      <!-- Expanded 12-Track Comparison Table -->
+      <div v-if="showAllDiscovery" class="opp-table-wrap">
+        <table class="opp-table">
+          <thead>
+            <tr>
+              <th>赛道</th>
+              <th>信号</th>
+              <th>距高点回撤</th>
+              <th>回前高空间</th>
+              <th>建议仓位</th>
+              <th>当下政策 / 催化</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="cand in data.opportunityRadar.allCandidates" :key="cand.fundKey">
+              <td>
+                <div class="tbl-name">{{ cand.name }}</div>
+                <div class="tbl-sub">{{ cand.benchmarkSymbol }} · {{ cand.category }}</div>
+              </td>
+              <td>
+                <span class="ft-signal-badge" :class="signalClassMap[cand.signal]">
+                  {{ cand.signalLabel }}
+                </span>
+              </td>
+              <td class="num-cell">{{ cand.available ? `${cand.drawdownFromPeakPct.toFixed(1)}%` : '—' }}</td>
+              <td class="num-cell">{{ cand.available ? `+${cand.upsideToPeakPct.toFixed(1)}%` : '—' }}</td>
+              <td class="num-cell">{{ cand.available ? `≤${cand.suggestedMaxPositionPct.toFixed(0)}%` : '—' }}</td>
+              <td>
+                <span class="policy-pill" :class="`tone-${cand.policyTone}`">{{ cand.policyTag }}</span>
+                <div v-if="cand.policyHeadlines[0]" class="tbl-news" :title="cand.policyHeadlines[0].title">
+                  {{ cand.policyHeadlines[0].title }}
+                </div>
+              </td>
+              <td class="act-cell">
+                <button
+                  v-if="cand.available"
+                  type="button"
+                  class="ft-foot-link"
+                  @click="emit('openKline', cand.benchmarkSymbol)"
+                >
+                  K线 <ArrowUpRight :size="12" />
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Held 8-Fund Cards Grid -->
+    <div v-if="data" class="ft-cards-grid">
       <article
         v-for="fund in displayedFunds"
         :key="fund.fundKey"
@@ -542,6 +678,14 @@ onUnmounted(() => {
                 <span>MA20 {{ fund.ma20DistPct >= 0 ? '+' : '' }}{{ fund.ma20DistPct.toFixed(1) }}%</span>
                 <span>·</span>
                 <span>RSI {{ fund.rsi14.toFixed(0) }}</span>
+                <template v-if="fund.suggestedMaxPositionPct != null">
+                  <span>·</span>
+                  <span>建议仓位 ≤{{ fund.suggestedMaxPositionPct.toFixed(0) }}%</span>
+                </template>
+                <template v-if="fund.monthlyCvar95Pct != null && fund.monthlyCvar95Pct < 0">
+                  <span>·</span>
+                  <span>月尾险 {{ fund.monthlyCvar95Pct.toFixed(0) }}%</span>
+                </template>
                 <span>·</span>
                 <b>{{ fund.stabilizingStatus }}</b>
                 <span v-if="fund.sentimentNote" class="ft-warn-inline">{{ fund.sentimentNote }}</span>
@@ -1479,6 +1623,249 @@ onUnmounted(() => {
   .ft-skeleton-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ── Opportunity Radar (Discovery Pool) ── */
+.opp-radar-box {
+  display: grid;
+  gap: 0.72rem;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.opp-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.opp-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.65rem;
+}
+
+.opp-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.opp-sub {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.opp-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.opp-toggle-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.opp-picks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.opp-pick-card {
+  display: grid;
+  gap: 0.52rem;
+  padding: 0.78rem 0.88rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.opp-pick-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.opp-pick-name h4 {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.opp-pick-name span {
+  font-size: 0.68rem;
+  color: #64748b;
+}
+
+.opp-metrics-line {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.opp-metrics-line small {
+  display: block;
+  font-size: 0.64rem;
+  color: #64748b;
+}
+
+.opp-metrics-line strong {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.opp-metrics-line strong.is-reach,
+.opp-metrics-line strong.is-odds-high {
+  color: #059669;
+}
+
+.opp-policy-strip {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.policy-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.12rem 0.48rem;
+  border-radius: 6px;
+  font-size: 0.67rem;
+  font-weight: 700;
+}
+
+.policy-pill.tone-bullish {
+  background: rgba(5, 150, 105, 0.11);
+  color: #047857;
+}
+
+.policy-pill.tone-neutral {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.policy-pill.tone-cautious {
+  background: rgba(225, 29, 72, 0.1);
+  color: #be123c;
+}
+
+.opp-hint-text {
+  font-size: 0.72rem;
+  color: #334155;
+  line-height: 1.42;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.opp-pick-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.opp-ref-hint {
+  font-size: 0.68rem;
+  color: #64748b;
+}
+
+.opp-empty-strip {
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.76rem;
+}
+
+.opp-table-wrap {
+  overflow-x: auto;
+  border-top: 1px solid rgba(15, 23, 42, 0.07);
+  padding-top: 0.6rem;
+}
+
+.opp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.opp-table th {
+  text-align: left;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+  padding: 0.42rem 0.5rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  white-space: nowrap;
+}
+
+.opp-table td {
+  padding: 0.48rem 0.5rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+  vertical-align: middle;
+}
+
+.tbl-name {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.tbl-sub {
+  font-size: 0.66rem;
+  color: #64748b;
+}
+
+.num-cell {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.tbl-news {
+  margin-top: 0.2rem;
+  font-size: 0.68rem;
+  color: #475569;
+  max-width: 280px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.act-cell {
+  text-align: right;
+  white-space: nowrap;
 }
 
 @container fund-timing (inline-size < 520px) {
