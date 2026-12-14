@@ -44,7 +44,7 @@ export type AIAssistantContextKey =
   | 'quant-lab'
   | 'media-hub'
   | 'sensitive-word'
-  | 'assessment'
+  | 'trip'
   | 'guestbook'
   | 'generic'
 
@@ -122,10 +122,10 @@ const quickActionMap: Record<AIAssistantContextKey, AIQuickAction[]> = {
     { key: 'chat', label: '替代表达', icon: '✏️', hint: '请给出更温和、合规但不改变原意的替代表达。' },
     { key: 'chat', label: '规则优化', icon: '🔧', hint: '请审视当前敏感词规则，建议如何降低漏判和误判。' },
   ],
-  assessment: [
-    { key: 'chat', label: '解读结果', icon: '🧭', hint: '请用容易理解的方式解读当前评估结果，并列出最关键的 3 个结论。' },
-    { key: 'chat', label: '行动建议', icon: '✅', hint: '请基于当前评估内容，生成一组可以马上执行的改进建议。' },
-    { key: 'chat', label: '分享文案', icon: '📣', hint: '请把当前评估结果改写成适合分享的简短文案。' },
+  trip: [
+    { key: 'chat', label: '优化行程', icon: '🧭', hint: '帮我看看这个行程安排是否顺路，还有哪些本地顺路冷门替代点？' },
+    { key: 'chat', label: '餐饮建议', icon: '🍜', hint: '结合这套游玩节奏，推荐几个不踩雷的地道吃喝商圈或菜系。' },
+    { key: 'chat', label: '行前精简', icon: '🎒', hint: '根据这个目的地的季节和节奏，帮我精简一份带娃/长辈友好提醒。' },
   ],
   guestbook: [
     { key: 'chat', label: '回复灵感', icon: '💡', hint: '帮我给这条留言写一个得体回复' },
@@ -188,8 +188,8 @@ function buildDefaultWelcome(contextKey: AIAssistantContextKey): string {
       return '我已经在素材库上下文里。\n\n可以帮你补图片描述、整理标签，也可以给出素材清理建议。'
     case 'sensitive-word':
       return '我已经在敏感词管理上下文里。\n\n可以帮你解释命中原因、生成替代表达，或优化规则。'
-    case 'assessment':
-      return '我已经在评估上下文里。\n\n可以帮你解读结果、压缩结论，或整理成分享文案。'
+    case 'trip':
+      return '我已经在旅行攻略上下文里。\n\n可以帮你顺路微调行程、补充地道商圈美食，或精简行前准备。'
     default:
       return '我是 Cassian 的智能助手 ✨\n\n你可以直接问我任何问题，或者点击上面的快捷操作。'
   }
@@ -286,7 +286,7 @@ export function useAIAssistant() {
       'quant-lab': '数据实验室',
       'media-hub': '素材库',
       'sensitive-word': '敏感词',
-      assessment: '评估',
+      trip: '旅行攻略',
       guestbook: '留言板',
       generic: '通用',
     }
@@ -592,7 +592,7 @@ export function useAIAssistant() {
     else if (path.includes('/dashboard') || path.includes('/admin')) key = 'dashboard'
     else if (path.includes('/quant')) key = 'quant-lab'
     else if (path.includes('/media') || path.includes('/image')) key = 'media-hub'
-    else if (path.includes('/assessment')) key = 'assessment'
+    else if (path.includes('/trip') || path.includes('/assessment')) key = 'trip'
     else if (path.includes('/guestbook') || path.includes('留言')) key = 'guestbook'
 
     _context.value = {

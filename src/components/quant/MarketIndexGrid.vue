@@ -492,6 +492,9 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
   border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 1.15rem 1.25rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: 0.9rem;
 }
 
@@ -1105,6 +1108,38 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
 @container market-grid (inline-size < 460px) {
   .cards-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .market-grid-section {
+    padding: 0.9rem 0.85rem;
+    border-radius: 14px;
+  }
+
+  .market-grid-header,
+  .market-controls {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .filter-pills {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding-right: 1.4rem;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+  }
+
+  .cards-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .card-refresh-btn {
+    display: none;
   }
 }
 

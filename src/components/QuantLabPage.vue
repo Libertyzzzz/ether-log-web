@@ -1324,6 +1324,7 @@ onUnmounted(() => {
   padding: 5.75rem 0 4rem;
   background: #f8fafc;
   color: #0f172a;
+  overflow-x: clip;
 }
 
 .quant-inner {
@@ -1333,6 +1334,7 @@ onUnmounted(() => {
   padding: 0 1.25rem;
   box-sizing: border-box;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 

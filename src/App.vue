@@ -2,12 +2,9 @@
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
-import QRCode from 'qrcode'
-import confetti from 'canvas-confetti'
 import AppFooter from './components/AppFooter.vue'
 import AppNavbar from './components/AppNavbar.vue'
 import HomePage from './components/HomePage.vue'
-import BrandLogo from './components/BrandLogo.vue'
 import AppToast from './components/AppToast.vue'
 import AppConfirmDialog from './components/AppConfirmDialog.vue'
 import { useAIAssistant } from './composables/useAIAssistantGlobal'
@@ -23,6 +20,7 @@ const DownloadsPage = defineAsyncComponent(() => import('./components/DownloadsP
 const LegalPage = defineAsyncComponent(() => import('./components/LegalPage.vue'))
 const ProfilePage = defineAsyncComponent(() => import('./components/ProfilePage.vue'))
 const QuantLabPage = defineAsyncComponent(() => import('./components/QuantLabPage.vue'))
+const TripPlannerPage = defineAsyncComponent(() => import('./components/trip/TripPlannerPage.vue'))
 const ToolsHubPage = defineAsyncComponent(() => import('./components/tools/ToolsHubPage.vue'))
 const ToolDetailPage = defineAsyncComponent(() => import('./components/tools/ToolDetailPage.vue'))
 const LoginModal = defineAsyncComponent(() => import('./components/LoginModal.vue'))
@@ -53,7 +51,6 @@ import { renderMarkdown } from './utils/markdown'
 import { getUploadedImageUrl } from './utils/format'
 import { useAuth } from './composables/useAuth'
 import { useArticles } from './composables/useArticles'
-import { useGate } from './composables/useGate'
 import { useDarkMode } from './composables/useDarkMode'
 import { useComments } from './composables/useComments'
 import { completeSplashAfter, isSplashActive, setSplashProgress } from './utils/splash'
@@ -103,7 +100,6 @@ const adminPage = ref(1)
 const adminTotal = ref(0)
 const ADMIN_PAGE_SIZE = 6
 
-const { accessGranted, isCheckingGate, checkGateStatus, validateAccessCode } = useGate()
 const splashBlocking = ref(isSplashActive())
 
 const {
@@ -979,32 +975,6 @@ function handleLogout() {
   showAppToast('已退出登录。', 'info')
 }
 
-const accessCodeInput = ref('')
-const accessCodeError = ref('')
-const isVerifyingAccessCode = ref(false)
-
-async function verifyMainAccess() {
-  accessCodeError.value = ''
-  const code = accessCodeInput.value.trim()
-  if (!code) {
-    accessCodeError.value = '请输入 access code。'
-    return
-  }
-  isVerifyingAccessCode.value = true
-  try {
-    const result = await validateAccessCode(code)
-    if (result?.success) {
-      accessCodeInput.value = ''
-    } else {
-      accessCodeError.value = result?.message || 'access code 不正确，请重新输入。'
-    }
-  } catch {
-    accessCodeError.value = 'Access code 校验失败，请稍后重试。'
-  } finally {
-    isVerifyingAccessCode.value = false
-  }
-}
-
 const showSearchModal = ref(false)
 const searchModalQuery = ref('')
 
@@ -1037,7 +1007,7 @@ function navigateToSection(sectionId: string) {
   closeUserMenu()
   const targetSection =
     sectionId === 'posts' ? 'blog'
-    : sectionId === 'assessment' ? 'assessment-home'
+    : (sectionId === 'assessment' || sectionId === 'trip') ? 'trip'
     : sectionId === 'guestbook' ? 'blog-guestbook'
     : sectionId
 
@@ -1129,39 +1099,9 @@ function openQuantLab() {
 }
 
 function openAssessment() {
-  router.push({ name: 'assessment-home' })
+  router.push({ name: 'trip' })
   closeArticleDetail()
-}
-
-const isDonateOpen = ref(false)
-const donateQrCanvasRef = ref<HTMLCanvasElement | null>(null)
-const ALIPAY_URL = 'https://qr.alipay.com/fkx15570bli95fl5zczgq60'
-
-function checkIsMobile() {
-  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-}
-
-async function openDonate() {
-  if (checkIsMobile()) {
-    window.open(ALIPAY_URL, '_blank')
-  } else {
-    confetti({
-      particleCount: 150,
-      spread: 70,
-      origin: { y: 0.7 },
-      colors: ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6'],
-      zIndex: 9999,
-    })
-    isDonateOpen.value = true
-    await nextTick()
-    if (donateQrCanvasRef.value) {
-      await QRCode.toCanvas(donateQrCanvasRef.value, ALIPAY_URL, {
-        width: 188,
-        margin: 2,
-        color: { dark: '#0f172a', light: '#ffffff' },
-      })
-    }
-  }
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 const showToast = ref(false)
@@ -1263,8 +1203,6 @@ onMounted(async () => {
     setSplashProgress(0.45)
   }
 
-  const gatePromise = checkGateStatus()
-
   // 优先识别专属预览链接参数 (?preview=xxx)，先换取真实后端 JWT 再初始化后续数据请求
   const urlObj = new URL(window.location.href)
   const previewCode = urlObj.searchParams.get('preview')
@@ -1277,7 +1215,6 @@ onMounted(async () => {
   }
 
   const startupTasks = [
-    gatePromise,
     fetchUserProfile(true),
     fetchCategories(),
     fetchTags(),
@@ -1333,14 +1270,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="app-container" :class="{ 'gate-pending': isCheckingGate }">
-    <!-- 全局初始加载 Loading -->
-    <div v-if="isCheckingGate && !splashBlocking" class="app-init-loader">
-      <BrandLogo variant="mark" size="lg" class="loader-brand-mark" />
-      <div class="loader-line"></div>
-    </div>
-
-    <div v-else class="main-site-shell" :class="{ locked: !accessGranted }" :aria-hidden="!accessGranted">
+  <div class="app-container">
+    <div class="main-site-shell">
       <AppNavbar
         v-if="!isAdminConsolePage"
         :is-logged-in="isLoggedIn"
@@ -1359,7 +1290,6 @@ onUnmounted(() => {
         @toggle-dark="toggleDark"
         @close-user-menu="closeUserMenu"
         @open-ai-assistant="openAIAssistant"
-        @open-donate="openDonate"
       />
 
       <!-- Global sidebar belongs to the Blog reading system, not the Portfolio landing page. -->
@@ -1404,7 +1334,6 @@ onUnmounted(() => {
 
             @toggle-featured="showFeaturedOnly = $event"
             @open-assessment="openAssessment"
-            @open-donate="openDonate"
             @navigate="navigateToSection"
             @load-more="loadMoreArticles"
             @open-search="openSearchWithQuery"
@@ -1438,7 +1367,6 @@ onUnmounted(() => {
 
             @toggle-featured="showFeaturedOnly = $event"
             @open-assessment="openAssessment"
-            @open-donate="openDonate"
             @navigate="handleBlogNavigate"
             @page-change="handlePageChange"
             @page-size-change="handlePageSizeChange"
@@ -1548,6 +1476,9 @@ onUnmounted(() => {
             :is-logged-in="isLoggedIn"
             @open-login="openLoginModal"
           />
+          <TripPlannerPage
+            v-if="currentPage === 'trip'"
+          />
           <ToolsHubPage
             v-if="currentPage === 'tools'"
             @navigate="navigateToSection"
@@ -1561,7 +1492,7 @@ onUnmounted(() => {
             v-if="currentPage === 'downloads'"
           />
           <LegalPage
-            v-if="currentPage === 'privacy' || currentPage === 'terms'"
+            v-if="currentPage === 'privacy' || currentPage === 'terms' || currentPage === 'refund'"
             :type="currentPage"
             @navigate="navigateToSection"
           />
@@ -1576,7 +1507,7 @@ onUnmounted(() => {
           </section>
           <ContactSection v-if="false" />
           <AppFooter
-            v-if="['home', 'blog', 'guestbook', 'quant-lab', 'tools', 'tool-detail', 'downloads', 'privacy', 'terms'].includes(currentPage)"
+            v-if="['home', 'blog', 'guestbook', 'quant-lab', 'trip', 'tools', 'tool-detail', 'downloads', 'privacy', 'terms', 'refund'].includes(currentPage)"
             @navigate="navigateToSection"
             @open-ai-assistant="openAIAssistant"
           />
@@ -1623,23 +1554,6 @@ onUnmounted(() => {
         @image-input-ready="imageInput = $event"
       />
 
-      <!-- 打赏模态框 -->
-      <Teleport to="body">
-        <div v-if="isDonateOpen" class="donate-overlay" @click.self="isDonateOpen = false">
-          <div class="donate-dialog">
-            <button class="donate-close" type="button" @click="isDonateOpen = false">×</button>
-            <div class="donate-icon">☕</div>
-            <h3>来杯咖啡吧</h3>
-            <p>别卷了 🙏</p>
-            <div class="donate-qr-box">
-              <canvas ref="donateQrCanvasRef" width="188" height="188"></canvas>
-            </div>
-            <p class="donate-tip">打开支付宝扫一扫</p>
-            <p class="donate-sub-tip">PC端扫码，手机端跳转</p>
-          </div>
-        </div>
-      </Teleport>
-
       <SearchModal :show="showSearchModal" :articles="articles" :initial-query="searchModalQuery" @close="showSearchModal = false" @select="handleSearchSelect" />
 
       <AppToast :message="toastMessage" :type="toastType" :show="showToast" />
@@ -1656,60 +1570,10 @@ onUnmounted(() => {
 
       <AIAssistant />
     </div>
-
-    <div v-if="!accessGranted && !isCheckingGate" class="access-gate" role="dialog" aria-modal="true" aria-label="主站访问校验">
-      <form class="access-card" @submit.prevent="verifyMainAccess">
-        <span>PRIVATE AREA</span>
-        <h1>Access Code</h1>
-        <p>主站内容已被临时遮罩。输入 access code 后继续访问。</p>
-        <input
-          v-model="accessCodeInput"
-          type="password"
-          autocomplete="off"
-          placeholder="Enter access code"
-          :disabled="isVerifyingAccessCode"
-          autofocus
-        />
-        <button type="submit" :disabled="isVerifyingAccessCode">
-          {{ isVerifyingAccessCode ? '校验中...' : '进入主站' }}
-        </button>
-        <small v-if="accessCodeError">{{ accessCodeError }}</small>
-      </form>
-    </div>
   </div>
 </template>
 
 <style>
-/* 打赏弹窗全局样式 */
-.donate-overlay {
-  position: fixed; inset: 0; z-index: 3000;
-  display: grid; place-items: center; padding: 20px;
-  background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(12px);
-  animation: fadeIn 0.3s ease;
-}
-.donate-dialog {
-  position: relative; width: min(340px, 100%); padding: 32px 24px;
-  border-radius: 20px; background: white; text-align: center;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(226, 232, 240, 0.8);
-}
-.donate-close {
-  position: absolute; top: 12px; right: 16px; border: none;
-  background: transparent; font-size: 24px; color: #94a3b8; cursor: pointer;
-}
-.donate-icon { font-size: 40px; margin-bottom: 12px; }
-.donate-dialog h3 { margin: 0 0 8px; color: #0f172a; font-size: 20px; font-weight: 800; }
-.donate-dialog p { margin: 0 0 20px; color: #64748b; font-size: 14px; font-weight: 500; }
-.donate-qr-box {
-  display: grid; place-items: center; width: 210px; height: 212px;
-  margin: 0 auto 16px; border-radius: 16px; border: 1px solid #e2e8f0;
-  background: #f8fafc; padding: 10px;
-}
-.donate-tip { font-weight: 800; color: #0f172a; font-size: 15px; margin: 0; }
-.donate-sub-tip { font-size: 12px; color: #94a3b8; margin-top: 4px; }
-
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
 /* Global page transition styles */
 .page-fade-enter-active,
 .page-fade-leave-active {
@@ -1728,36 +1592,6 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
 }
-
-/* ── 初始门禁校验 Loading ── */
-.app-init-loader {
-  position: fixed; inset: 0; z-index: 9999;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: #f5f5f7; gap: 2.5rem;
-}
-.loader-brand-mark {
-  animation: loaderPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-.loader-line {
-  width: 140px; height: 2px; background: #e2e8f0; border-radius: 99px;
-  position: relative; overflow: hidden;
-}
-.loader-line::after {
-  content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 30%;
-  background: #2563eb; border-radius: 99px;
-  animation: loaderMove 1.5s infinite ease-in-out;
-}
-
-@keyframes loaderPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.7; transform: scale(0.94); }
-}
-@keyframes loaderMove {
-  0% { left: -30%; }
-  100% { left: 100%; }
-}
-
-.gate-pending { overflow: hidden; height: 100vh;}
 
 /* ── 404 页面 ── */
 .not-found-page {

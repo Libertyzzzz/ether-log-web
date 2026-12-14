@@ -17,7 +17,7 @@ const emit = defineEmits<{
             <BrandLogo variant="wordmark" size="md" />
           </a>
           <p class="footer-desc">
-            Cassian 的个人主页与数字工作台，聚焦系统工程、技术写作、AI 助手与量化研究。
+            聚焦系统工程、技术写作、旅行手账与效率工具的数字工作台。
           </p>
           <span class="footer-studio-badge">Independent Studio · Built by Cassian</span>
         </div>
@@ -33,7 +33,7 @@ const emit = defineEmits<{
               <a href="/tools" @click.prevent="emit('navigate', 'tools')">Tools 在线工具箱</a>
             </li>
             <li>
-              <a href="/assessment" @click.prevent="emit('navigate', 'assessment')">Aether Valuation</a>
+              <a href="/trip" @click.prevent="emit('navigate', 'trip')">NEXTIFY Trip 旅行手账</a>
             </li>
             <li>
               <button type="button" class="footer-link-btn" @click="emit('openAiAssistant')">AI 智能助手</button>
@@ -77,6 +77,9 @@ const emit = defineEmits<{
               <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer">LinkedIn</a>
             </li>
             <li>
+              <a href="mailto:support@nextifyos.com">support@nextifyos.com</a>
+            </li>
+            <li>
               <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a>
             </li>
           </ul>
@@ -90,6 +93,8 @@ const emit = defineEmits<{
           <a href="/privacy" @click.prevent="emit('navigate', 'privacy')">隐私政策</a>
           <span class="footer-dot" aria-hidden="true">·</span>
           <a href="/terms" @click.prevent="emit('navigate', 'terms')">使用条款</a>
+          <span class="footer-dot" aria-hidden="true">·</span>
+          <a href="/refund" @click.prevent="emit('navigate', 'refund')">退款政策</a>
         </div>
       </div>
     </div>
@@ -243,23 +248,83 @@ const emit = defineEmits<{
 
 @media (max-width: 640px) {
   .footer-wrap {
-    padding: 2.25rem 0 5.8rem;
+    padding: 1.75rem 0 calc(4.8rem + env(safe-area-inset-bottom, 0px));
   }
 
   .footer-inner {
-    padding: 0 1.15rem;
+    padding: 0 1rem;
   }
 
   .footer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.65rem 1.25rem;
-    padding-bottom: 1.75rem;
+    grid-template-columns: 1.18fr 0.78fr 1.16fr;
+    gap: 1.15rem 0.65rem;
+    padding-bottom: 1.2rem;
+  }
+
+  .footer-brand {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    text-align: left !important;
+  }
+
+  .footer-brand :deep(.brand-logo) {
+    gap: 0.42rem;
+  }
+
+  .footer-brand :deep(.brand-mark-svg) {
+    width: 22px;
+    height: 22px;
+  }
+
+  .footer-brand :deep(.brand-wordmark) {
+    font-size: 0.8rem;
+  }
+
+  .footer-desc {
+    text-align: left;
+    margin: 0.5rem 0 0;
+    font-size: 0.73rem;
+    line-height: 1.55;
+    max-width: 100%;
+  }
+
+  .footer-studio-badge {
+    display: none;
+  }
+
+  .footer-col {
+    gap: 0.45rem;
+  }
+
+  .footer-col-title {
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+  }
+
+  .footer-link-list {
+    gap: 0.28rem;
+  }
+
+  .footer-link-list a,
+  .footer-link-btn {
+    min-height: 24px;
+    font-size: 0.69rem;
+    line-height: 1.35;
+    word-break: break-word;
   }
 
   .footer-bottom {
-    flex-direction: column;
-    align-items: flex-start;
-    padding-top: 1.15rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem 0.85rem;
+    padding-top: 0.9rem;
+  }
+
+  .footer-copy,
+  .footer-legal-links {
+    font-size: 0.68rem;
   }
 }
 </style>

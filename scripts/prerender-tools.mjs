@@ -122,6 +122,38 @@ function main() {
   })
   writeRouteHtml('/tools', hubHtml)
 
+  const tripDesc =
+    '免费免登录旅行路线规划工具：先选酒店预测淡旺季房价，围绕酒店顺路排程并一键导出小红书风格手账长图。'
+  const tripHtml = buildPrerenderedHtml(baseHtml, {
+    routePath: '/trip',
+    title: 'NEXTIFY Trip — 选酒店看房价，10 秒生成顺路旅行手账长图',
+    description: tripDesc,
+    keywords: ['旅行攻略', '懒人旅游攻略', '旅游路线规划', '小红书攻略长图生成器', 'NEXTIFY Trip'],
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'NEXTIFY Trip 旅行手账',
+      url: `${SITE_URL}/trip`,
+      applicationCategory: 'TravelApplication',
+      operatingSystem: 'Web',
+      inLanguage: 'zh-CN',
+      description: tripDesc,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
+    },
+    semanticBody: `
+      <main data-seo-prerender="true">
+        <h1>NEXTIFY Trip — 顺路旅行手账</h1>
+        <p>${escapeHtml(tripDesc)}</p>
+        <ul>
+          <li>点选目的地、出行天数、同行人群、人均预算与游玩节奏</li>
+          <li>结合高德实时天气与片区地铁聚类，顺路不折返</li>
+          <li>一键导出 3 种配色的无水印高清旅行长图，支持复制纯文本行程与高德地图直达导航</li>
+        </ul>
+      </main>
+    `,
+  })
+  writeRouteHtml('/trip', tripHtml)
+
   for (const tool of catalog) {
     const routePath = `/tools/${tool.slug}`
     const toolHtml = buildPrerenderedHtml(baseHtml, {
@@ -170,6 +202,67 @@ function main() {
       `,
     })
     writeRouteHtml(routePath, toolHtml)
+  }
+
+  const staticPages = [
+    {
+      routePath: '/privacy',
+      title: '隐私政策 · Privacy Policy — NEXTIFY',
+      description: 'NEXTIFY 隐私政策与 Merchant of Record 安全结账数据保护说明，客服邮箱 support@nextifyos.com。',
+      keywords: ['Privacy Policy', '隐私政策', 'NEXTIFY'],
+      bodyHtml: `
+        <main data-seo-prerender="true">
+          <h1>隐私政策 · Privacy Policy — NEXTIFY</h1>
+          <p>NEXTIFY 重视用户隐私保护。浏览器本地工具数据仅保存在本地；自愿打赏与 NEXTIFY Trip 一次性扩展使用结账由记录商户（Merchant of Record, Creem）安全处理，NEXTIFY 不采集或存储银行卡号及支付凭据。</p>
+          <p>客服与隐私请求邮箱：<a href="mailto:support@nextifyos.com">support@nextifyos.com</a> · 一般咨询：<a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a></p>
+        </main>
+      `,
+    },
+    {
+      routePath: '/terms',
+      title: '使用条款 · Terms of Service — NEXTIFY',
+      description: 'NEXTIFY 使用条款、自愿打赏与 NEXTIFY Trip 一次性扩展使用说明及客服联系邮箱 support@nextifyos.com。',
+      keywords: ['Terms of Service', '使用条款', 'NEXTIFY'],
+      bodyHtml: `
+        <main data-seo-prerender="true">
+          <h1>使用条款 · Terms of Service — NEXTIFY</h1>
+          <p>NEXTIFY 核心本地工具、技术博客与 NEXTIFY Trip 基础行程规划均免费开放；本站不提供周期性自动续费订阅，也不提供任何 API 中转转售服务。用户可自愿进行一次性打赏（Tip Jar），或在 Trip 免费额度用完后按提示进行一次性扩展使用解锁，均由记录商户（Merchant of Record, Creem）处理结账，适用 14 天退款政策（<a href="/refund">/refund</a>）。</p>
+          <p>客服邮箱：<a href="mailto:support@nextifyos.com">support@nextifyos.com</a> · 一般咨询：<a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a></p>
+        </main>
+      `,
+    },
+    {
+      routePath: '/refund',
+      title: '退款政策 · Refund Policy — NEXTIFY',
+      description: 'NEXTIFY 14 天未使用权益无忧退款政策与客服联系方式（support@nextifyos.com）。',
+      keywords: ['Refund Policy', '退款政策', 'NEXTIFY'],
+      bodyHtml: `
+        <main data-seo-prerender="true">
+          <h1>退款政策 · Refund Policy — NEXTIFY</h1>
+          <p>完成 NEXTIFY Trip 一次性扩展使用购买或自愿支持者打赏后 14 个自然日内，若对应使用次数尚未消耗，或出现重复扣款与技术原因未到账，均可申请全额退款。</p>
+          <p>退款申请请发送订单号与下单邮箱至 <a href="mailto:support@nextifyos.com">support@nextifyos.com</a>（2 个工作日内响应处理）。</p>
+        </main>
+      `,
+    },
+  ]
+
+  for (const page of staticPages) {
+    const html = buildPrerenderedHtml(baseHtml, {
+      routePath: page.routePath,
+      title: page.title,
+      description: page.description,
+      keywords: page.keywords,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: page.title,
+        url: `${SITE_URL}${page.routePath}`,
+        description: page.description,
+        inLanguage: 'zh-CN',
+      },
+      semanticBody: page.bodyHtml,
+    })
+    writeRouteHtml(page.routePath, html)
   }
 }
 

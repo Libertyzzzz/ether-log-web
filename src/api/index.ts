@@ -39,6 +39,18 @@ import type {
   SysUserUpdateRequest,
   SysUserQueryDto,
 } from '../types/blog'
+import type {
+  TripHotelSearchRequest,
+  TripHotelSearchVO,
+  TripInsertResultVO,
+  TripInsertStopRequest,
+  TripPlanRequest,
+  TripPlanVO,
+  TripQuotaVO,
+  TripReplaceStopRequest,
+  TripReplaceStopVO,
+  TripShareVO,
+} from '../components/trip/tripTypes'
 
 const TOKEN_KEY = 'authToken'
 const TOKEN_EXPIRE_KEY = 'authTokenExpire'
@@ -131,7 +143,7 @@ axios.interceptors.request.use(
     const method = (config.method || 'get').toLowerCase()
     const url = config.url || ''
     if (isDemoMode && ['post', 'put', 'delete', 'patch'].includes(method)) {
-      const allowedDemoPostPaths = ['/api/auth/', '/api/quant/', '/api/v2/assessment/', '/api/agent/']
+      const allowedDemoPostPaths = ['/api/auth/', '/api/quant/', '/api/trip/', '/api/v2/assessment/', '/api/agent/']
       const isAllowed = allowedDemoPostPaths.some((prefix) => url.startsWith(prefix))
       if (!isAllowed) {
         const msg = '当前为只读预览权限，不支持修改或删除数据'
@@ -619,23 +631,6 @@ export async function submitComment(body: CommentSubmitRequest): Promise<boolean
   return response.data.code === 200
 }
 
-export async function checkGateStatus(): Promise<{ status: number } | null> {
-  const response = await axios.get<ResultResponse<any>>('/api/access-code/gate', {
-    params: { id: 1 },
-  })
-  if (response.data.code === 200 && response.data.data) {
-    return response.data.data
-  }
-  return null
-}
-
-export async function verifyAccessCode(code: string): Promise<boolean> {
-  const response = await axios.get<ResultResponse<boolean>>('/api/access-code/verify', {
-    params: { id: 1, accessCode: code },
-  })
-  return response.data.code === 200 && response.data.data === true
-}
-
 export async function uploadImage(formData: FormData): Promise<UploadImageData | null> {
   const response = await axios.post<ResultResponse<UploadImageData>>(
     '/api/image/upload/with-reference',
@@ -684,19 +679,6 @@ export async function fetchAnonymousUser(): Promise<{ anonymousId?: string; hasC
   const resp = await axios.get('/api/anonymous/user')
   const payload = resp.data && resp.data.data ? resp.data.data : resp.data
   return payload || null
-}
-
-export async function fetchAssessmentShare(shareId: string): Promise<any> {
-  const res = await axios.get(`/api/v2/assessment/share/${shareId}`)
-  return res.data.data
-}
-
-export async function evaluateAssessment(payload: any, gender: string): Promise<any> {
-  const response = await axios.post('/api/v2/assessment/evaluate', payload, {
-    params: { gender },
-  })
-  const responseData = response.data
-  return 'data' in responseData ? responseData.data : response.data
 }
 
 export async function chatWithAI(payload: AIChatRequest): Promise<AIChatResponse> {
@@ -2122,4 +2104,129 @@ export async function analyzeFundTiming(payload: FundTimingRequest = {}): Promis
     return res.data.data
   }
   throw new Error(res.data.message || '场外基金择时分析加载失败')
+}
+
+export async function searchTripHotels(payload: TripHotelSearchRequest): Promise<TripHotelSearchVO> {
+  try {
+    const res = await axios.post<ResultResponse<TripHotelSearchVO>>('/api/trip/hotels', payload, {
+      timeout: 18000,
+    })
+    if (res.data.code === 200 && res.data.data) {
+      return res.data.data
+    }
+    throw new Error(res.data.message || '酒店查询失败，请稍后重试')
+  } catch (err: any) {
+    if (axios.isAxiosError(err)) {
+      const serverMsg = (err.response?.data as any)?.message
+      if (serverMsg) throw new Error(serverMsg)
+    }
+    throw err instanceof Error ? err : new Error('酒店查询失败，请稍后重试')
+  }
+}
+
+export async function generateTripPlan(payload: TripPlanRequest): Promise<TripPlanVO> {
+  try {
+    const res = await axios.post<ResultResponse<TripPlanVO>>('/api/trip/generate', payload, {
+      timeout: 65000,
+    })
+    if (res.data.code === 200 && res.data.data) {
+      return res.data.data
+    }
+    throw new Error(res.data.message || '旅行攻略生成失败，请稍后重试')
+  } catch (err: any) {
+    if (axios.isAxiosError(err)) {
+      const serverMsg = (err.response?.data as any)?.message
+      if (serverMsg) throw new Error(serverMsg)
+      if (err.code === 'ECONNABORTED') {
+        throw new Error('生成耗时较长导致超时，可尝试缩短天数或稍后重试')
+      }
+    }
+    throw err instanceof Error ? err : new Error('旅行攻略生成失败，请稍后重试')
+  }
+}
+
+export async function fetchTripQuota(): Promise<TripQuotaVO> {
+  const res = await axios.get<ResultResponse<TripQuotaVO>>('/api/trip/quota')
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  return {
+    mode: 'guest',
+    dailyLimit: 5,
+    used: 0,
+    remaining: 5,
+    refineDailyLimit: 15,
+    refineUsed: 0,
+    refineRemaining: 15,
+  }
+}
+
+export async function replaceTripStop(payload: TripReplaceStopRequest): Promise<TripReplaceStopVO> {
+  try {
+    const res = await axios.post<ResultResponse<TripReplaceStopVO>>('/api/trip/replace-stop', payload, {
+      timeout: 35000,
+    })
+    if (res.data.code === 200 && res.data.data) {
+      return res.data.data
+    }
+    throw new Error(res.data.message || '替换景点失败，请重试')
+  } catch (err: any) {
+    if (axios.isAxiosError(err)) {
+      const serverMsg = (err.response?.data as any)?.message
+      if (serverMsg) throw new Error(serverMsg)
+    }
+    throw err instanceof Error ? err : new Error('替换景点失败，请重试')
+  }
+}
+
+export async function insertTripStop(payload: TripInsertStopRequest): Promise<TripInsertResultVO> {
+  try {
+    const res = await axios.post<ResultResponse<TripInsertResultVO>>('/api/trip/insert-stop', payload, {
+      timeout: 65000,
+    })
+    if (res.data.code === 200 && res.data.data) {
+      return res.data.data
+    }
+    throw new Error(res.data.message || '行程智能重排失败，请重试')
+  } catch (err: any) {
+    if (axios.isAxiosError(err)) {
+      const serverMsg = (err.response?.data as any)?.message
+      if (serverMsg) throw new Error(serverMsg)
+    }
+    throw err instanceof Error ? err : new Error('行程智能重排失败，请重试')
+  }
+}
+
+export async function createTripShare(plan: TripPlanVO): Promise<TripShareVO> {
+  try {
+    const res = await axios.post<ResultResponse<TripShareVO>>('/api/trip/share', plan, {
+      timeout: 15000,
+    })
+    if (res.data.code === 200 && res.data.data) {
+      return res.data.data
+    }
+    throw new Error(res.data.message || '生成分享链接失败')
+  } catch (err: any) {
+    if (axios.isAxiosError(err)) {
+      const serverMsg = (err.response?.data as any)?.message
+      if (serverMsg) throw new Error(serverMsg)
+    }
+    throw err instanceof Error ? err : new Error('生成分享链接失败')
+  }
+}
+
+export async function fetchTripShare(shareId: string): Promise<TripShareVO> {
+  try {
+    const res = await axios.get<ResultResponse<TripShareVO>>(`/api/trip/share/${encodeURIComponent(shareId)}`)
+    if (res.data.code === 200 && res.data.data) {
+      return res.data.data
+    }
+    throw new Error(res.data.message || '分享行程不存在或已过期')
+  } catch (err: any) {
+    if (axios.isAxiosError(err)) {
+      const serverMsg = (err.response?.data as any)?.message
+      if (serverMsg) throw new Error(serverMsg)
+    }
+    throw err instanceof Error ? err : new Error('分享行程不存在或已过期')
+  }
 }

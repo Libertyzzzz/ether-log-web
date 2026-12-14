@@ -3,8 +3,6 @@ import App from '../App.vue'
 import { hasAuthToken } from '../api'
 import { hasPermission, hasRole } from '../composables/useAuth'
 
-const Assessment = () => import('../views/Assessment.vue')
-
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -235,29 +233,30 @@ const router = createRouter({
       meta: { page: 'terms' }
     },
     {
+      path: '/refund',
+      name: 'refund',
+      component: App,
+      meta: { page: 'refund' }
+    },
+    {
+      path: '/trip',
+      name: 'trip',
+      component: App,
+      meta: { page: 'trip' }
+    },
+    {
+      path: '/trip/s/:shareId',
+      name: 'trip-share',
+      component: App,
+      meta: { page: 'trip' }
+    },
+    {
       path: '/assessment',
-      name: 'assessment-home',
-      component: Assessment
+      redirect: '/trip'
     },
     {
-      path: '/assessment/evaluate',
-      name: 'assessment-evaluate',
-      component: Assessment
-    },
-    {
-      path: '/assessment/processing',
-      name: 'assessment-processing',
-      component: Assessment
-    },
-    {
-      path: '/assessment/result',
-      name: 'assessment-result',
-      component: Assessment
-    },
-    {
-      path: '/assessment/share/:shareId',
-      name: 'assessment-share',
-      component: Assessment
+      path: '/assessment/:pathMatch(.*)*',
+      redirect: '/trip'
     },
     {
       path: '/:pathMatch(.*)*',

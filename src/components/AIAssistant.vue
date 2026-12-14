@@ -284,7 +284,7 @@ const contextIntro = computed(() => {
     'quant-lab': '辅助解读图表、异常波动和数据结论',
     'media-hub': '帮助素材补描述、归类、命名和清理',
     'sensitive-word': '辅助判断命中原因、替代表达和规则质量',
-    assessment: '把评估结果整理成结论、建议和分享文案',
+    trip: '帮你微调顺路动线、推荐吃喝商圈与行前贴士',
     guestbook: '帮你整理留言回复和沟通语气',
   }
   return map[context.value.key] || '根据当前页面上下文回答你的问题'

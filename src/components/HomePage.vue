@@ -6,9 +6,10 @@ import {
   BookOpen,
   Bot,
   FileText,
-  MessageSquare,
+  MapPin,
   Search,
   Sparkles,
+  Wrench,
   X,
 } from 'lucide-vue-next'
 import type { ArticleListItem, Category, Tag as BlogTag, LoginUser } from '../types/blog'
@@ -38,7 +39,6 @@ const emit = defineEmits<{
   scrollToPosts: []
   toggleFeatured: [val: boolean]
   openAssessment: []
-  openDonate: []
   navigate: [page: string]
   loadMore: []
   openSearch: [query: string]
@@ -58,8 +58,9 @@ const articleCountText = computed(() =>
   props.isLoadingArticles && articleCount.value === 0 ? '加载中…' : `${articleCount.value} 篇原创文章`
 )
 const isAuthenticated = computed(() => Boolean(props.loginUser?.id || props.loginUser?.username))
+const latestTwoArticles = computed(() => (props.articles || []).slice(0, 2))
 
-type StageTarget = 'blog' | 'quant-lab' | 'assessment' | 'guestbook'
+type StageTarget = 'blog' | 'quant-lab' | 'trip' | 'tools' | 'guestbook'
 
 interface PromptPreset {
   id: string
@@ -73,40 +74,33 @@ interface PromptPreset {
 const aiPromptPresets: readonly PromptPreset[] = [
   {
     id: 'intro',
-    label: '你是谁？擅长什么技术栈',
+    label: '你是谁与技术栈',
     prompt: '介绍一下 Cassian 和他的核心技术栈与代表项目',
     answer:
-      'Cassian 是一名全栈工程师与独立创作者。Nextify 主栈采用 Vue 3 + TypeScript + Vite 前端与 Spring Boot 3 + MyBatis-Plus + MySQL + Redis 后端，结合 Qwen 向量检索构建了站内 RAG 知识库，并将工程实践落地在博客、量化实验台与 AI 评估产品中。',
+      'Cassian 是一名全栈工程师与独立创作者。Nextify 主栈采用 Vue 3 + TypeScript + Vite 前端与 Spring Boot 3 + MyBatis-Plus + MySQL + Redis 后端，结合 Qwen 向量检索构建了站内 RAG 知识库，并将工程实践落地在博客、量化实验台、Tools 工具箱与 NEXTIFY Trip 旅行手账中。',
     actionLabel: '浏览博客归档',
     actionTarget: 'blog',
   },
   {
     id: 'preview',
-    label: '只读预览链接与权限怎么设计的',
+    label: '只读预览与权限架构',
     prompt: 'Nextify 的面试官只读预览链接和 RBAC 权限体系是怎么设计的？',
     answer:
       '访客打开带 ?preview= 的专属链接后，前端立即用 history.replaceState 擦除地址栏凭证并调用 /api/auth/preview-login；后端校验 Redis 中存储的预览开关与随机码，签发 userId = -999L 的只读 JWT，再配合 Filter/AOP 拦截非 GET 请求，实现全模块可见但写操作严格 403 隔离。',
   },
   {
     id: 'perf',
-    label: '接口与首屏是怎么做性能优化的',
+    label: '首屏与慢接口优化',
     prompt: '你对 Nextify 的首屏渲染和慢接口做了哪些性能优化？',
     answer:
-      '主要从前后端两层协同切入：后端在列表/搜索/推荐查询中排除 content 与 content_html 大字段、用单次 GROUP BY 聚合替换 getTrending 的 N+1 查询，并拆分独立的 /api/admin/articles 接口；前端用 Promise.all 并行初始化请求，并将侧边栏目录与后台数据改为按需懒加载。',
-  },
-  {
-    id: 'rag',
-    label: '站内 RAG 知识库管线怎么实现',
-    prompt: '站内的 AI 知识库检索（RAG）是如何与文章和上下文结合的？',
-    answer:
-      '发布或更新文章时触发知识库索引切片与向量化入库；对话时根据当前页面上下文（首页、文章详情、量化实验台等）自动注入场景标识，检索最相关的站内技术沉淀再交由大模型生成带站内依据的回答。',
+      '主要从前后端两层协同切入：后端在列表/搜索/推荐查询中排除 content 与 content_html 大字段、用单次 GROUP BY 聚合替换 getTrending 的 N+1 查询，并拆分独立的 /api/admin/articles 接口；前端用 Promise.all 并行初始化请求，并将重型页面（Quant Lab、Tools）改为按需异步分包。',
   },
   {
     id: 'labs',
-    label: 'Quant Lab 和人间估值有什么亮点',
-    prompt: 'Quant Lab 量化实验台和 Aether Valuation 人间估值分别有什么特色？',
+    label: 'Quant Lab 与工具箱',
+    prompt: 'Quant Lab 量化实验台和 Tools 工具箱分别有什么特色？',
     answer:
-      'Quant Lab 聚焦策略回测、净值曲线可视化与风险指标对比；Aether Valuation 则把结构化问答、情绪化视觉反馈和可分享结果海报结合在一起，用来验证轻量 AI 交互产品的快速原型能力。',
+      'Quant Lab 聚焦多市场指数行情、策略回测与场外基金择时；Tools 工具箱集合了 Excel/CSV 合并、PDF 合并拆分、图片压缩转 WebP、金句卡片等 10 款 100% 浏览器本地运行的实用工具，零后端消耗且保护文件隐私。',
     actionLabel: '体验 Quant Lab',
     actionTarget: 'quant-lab',
   },
@@ -295,10 +289,6 @@ function selectQuickSearch(kw: string) {
 
 function runPresetAction(target?: StageTarget) {
   if (!target) return
-  if (target === 'assessment') {
-    emit('openAssessment')
-    return
-  }
   emit('navigate', target)
 }
 
@@ -405,10 +395,21 @@ function setupReveal() {
   portfolioRoot.value.querySelectorAll<HTMLElement>('.pf-reveal').forEach((el) => revealObserver?.observe(el))
 }
 
+const isMobileViewport = ref(false)
+
+function updateMobileViewport() {
+  if (typeof window !== 'undefined') {
+    isMobileViewport.value = window.innerWidth <= 640
+  }
+}
+
 onMounted(() => {
+  updateMobileViewport()
+  window.addEventListener('resize', updateMobileViewport)
   nextTick(setupReveal)
 })
 onUnmounted(() => {
+  window.removeEventListener('resize', updateMobileViewport)
   revealObserver?.disconnect()
   if (searchTimer) clearTimeout(searchTimer)
 })
@@ -471,9 +472,6 @@ onUnmounted(() => {
         <div class="pf-hero-veil"></div>
       </div>
       <div class="pf-hero-inner">
-        <p class="pf-hero-greeting pf-reveal">
-          Hello, I'm Cassian — an independent builder exploring ideas through code, design &amp; AI.
-        </p>
         <h1 class="pf-hero-heading pf-reveal">
           Think<span class="pf-dot-sep">·</span><span class="pf-underline">Build</span><span class="pf-dot-sep">·</span>Evolve
         </h1>
@@ -491,254 +489,17 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- ===== SELECTED WORKS ===== -->
-    <section id="works" class="pf-section pf-section-light pf-works">
+    <!-- ===== UNIFIED WORKSPACE: ASK ME + SELECTED WORKS ===== -->
+    <section id="works" class="pf-section pf-section-light pf-works pf-workspace-unified">
       <div class="pf-section-inner">
         <div class="pf-section-intro pf-reveal">
-          <span class="pf-badge">An Area For My Best Work</span>
-          <h2>Selected Works</h2>
+          <h2>Ask me</h2>
           <p class="pf-section-desc">
-            四个真实运行中的核心模块 —— 写作、AI、研究与互动。
+            向站内知识库提问、搜索原创文章，或直接探索运行中的核心模块。
           </p>
         </div>
 
-        <div class="pf-bento-grid">
-          <!-- Card 1 (Wide): NEXTIFY Blog & RAG -->
-          <article
-            class="pf-bento-card pf-bento-wide pf-reveal"
-            role="button"
-            tabindex="0"
-            @click="emit('navigate', 'blog')"
-            @keydown="handleCardKeydown($event, () => emit('navigate', 'blog'))"
-          >
-            <div class="pf-bento-stage pf-stage-blog">
-              <div class="pf-stage-bar">
-                <span class="pf-stage-pill">
-                  <BookOpen :size="12" />
-                  {{ articleCountText }}
-                </span>
-                <button
-                  type="button"
-                  class="pf-stage-action-btn"
-                  @click.stop="openAIAssistant()"
-                >
-                  <Bot :size="12" />
-                  试问 AI 助手
-                </button>
-              </div>
-              <div class="pf-mini-rag">
-                <div class="pf-mini-prompt">
-                  <span class="pf-mini-role">Q</span>
-                  <span class="pf-mini-text">预览链接和权限体系是怎么设计的？</span>
-                </div>
-                <div class="pf-mini-answer">
-                  <span class="pf-mini-cite">RAG · 站内引用</span>
-                  <span class="pf-mini-answer-text">基于只读 JWT 凭证与 Filter 级读写隔离，支持链接重置与按需鉴权。</span>
-                </div>
-              </div>
-            </div>
-            <div class="pf-bento-body">
-              <div class="pf-bento-meta">
-                <span class="pf-project-cat">WRITING &amp; AI</span>
-                <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>Live</span>
-              </div>
-              <div class="pf-bento-title-row">
-                <h3 class="pf-project-title">
-                  <a class="pf-card-title-link" href="/blog" @click.prevent>NEXTIFY Blog</a>
-                </h3>
-                <ArrowUpRight :size="18" class="pf-card-arrow" />
-              </div>
-              <p class="pf-project-desc">技术写作、架构复盘与可对话检索的个人知识库。</p>
-              <div class="pf-tech-tags">
-                <span class="pf-tech-tag">Vue 3</span>
-                <span class="pf-tech-tag">Spring Boot</span>
-                <span class="pf-tech-tag">RAG</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Card 2 (Narrow, Dark): Quant Lab -->
-          <article
-            class="pf-bento-card pf-bento-narrow pf-bento-dark pf-reveal"
-            role="button"
-            tabindex="0"
-            @click="emit('navigate', 'quant-lab')"
-            @keydown="handleCardKeydown($event, () => emit('navigate', 'quant-lab'))"
-          >
-            <div class="pf-bento-stage pf-stage-quant">
-              <div class="pf-quant-badges">
-                <span class="pf-quant-chip">回测引擎</span>
-                <span class="pf-quant-chip">风险指标</span>
-                <span class="pf-quant-chip">策略对比</span>
-              </div>
-              <svg class="pf-quant-svg" viewBox="0 0 280 96" fill="none" aria-hidden="true">
-                <defs>
-                  <linearGradient id="pfQuantArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#34d399" stop-opacity="0.32" />
-                    <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M0 78 L36 68 L68 72 L104 52 L142 56 L180 34 L218 40 L264 16 L264 96 L0 96 Z"
-                  fill="url(#pfQuantArea)"
-                />
-                <polyline
-                  points="0,78 36,68 68,72 104,52 142,56 180,34 218,40 264,16"
-                  stroke="#34d399"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-                <circle cx="264" cy="16" r="4.5" fill="#34d399" />
-                <circle cx="264" cy="16" r="9" fill="#34d399" fill-opacity="0.22" />
-              </svg>
-            </div>
-            <div class="pf-bento-body">
-              <div class="pf-bento-meta">
-                <span class="pf-project-cat">RESEARCH</span>
-                <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>Live</span>
-              </div>
-              <div class="pf-bento-title-row">
-                <h3 class="pf-project-title">
-                  <a class="pf-card-title-link" href="/quant-lab" @click.prevent>Quant Lab</a>
-                </h3>
-                <ArrowUpRight :size="18" class="pf-card-arrow" />
-              </div>
-              <p class="pf-project-desc">量化策略回测、净值曲线与风险指标研究实验台。</p>
-              <div class="pf-tech-tags">
-                <span class="pf-tech-tag">ECharts</span>
-                <span class="pf-tech-tag">Strategy</span>
-                <span class="pf-tech-tag">Backtest</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Card 3 (Narrow, Warm): Aether Valuation -->
-          <article
-            class="pf-bento-card pf-bento-narrow pf-reveal"
-            role="button"
-            tabindex="0"
-            @click="emit('openAssessment')"
-            @keydown="handleCardKeydown($event, () => emit('openAssessment'))"
-          >
-            <div class="pf-bento-stage pf-stage-aether">
-              <div class="pf-aether-card">
-                <div class="pf-aether-head">
-                  <span class="pf-aether-pill">
-                    <Sparkles :size="11" />
-                    Aether Index
-                  </span>
-                  <span class="pf-aether-badge">AI 维度评估</span>
-                </div>
-                <div class="pf-aether-bars">
-                  <div class="pf-aether-row">
-                    <span>认知潜能</span>
-                    <div class="pf-aether-track"><div class="pf-aether-fill" style="width: 86%"></div></div>
-                  </div>
-                  <div class="pf-aether-row">
-                    <span>稀缺度</span>
-                    <div class="pf-aether-track"><div class="pf-aether-fill" style="width: 74%"></div></div>
-                  </div>
-                  <div class="pf-aether-row">
-                    <span>创造力</span>
-                    <div class="pf-aether-track"><div class="pf-aether-fill" style="width: 91%"></div></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="pf-bento-body">
-              <div class="pf-bento-meta">
-                <span class="pf-project-cat">PRODUCT · AI</span>
-                <span class="pf-status-pill pf-status-muted">Interactive</span>
-              </div>
-              <div class="pf-bento-title-row">
-                <h3 class="pf-project-title">
-                  <a class="pf-card-title-link" href="/assessment" @click.prevent>Aether Valuation</a>
-                </h3>
-                <ArrowUpRight :size="18" class="pf-card-arrow" />
-              </div>
-              <p class="pf-project-desc">结合结构化问答、情绪化视觉与可分享海报的 AI 估值实验。</p>
-              <div class="pf-tech-tags">
-                <span class="pf-tech-tag">AI</span>
-                <span class="pf-tech-tag">Poster</span>
-                <span class="pf-tech-tag">Interactive</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Card 4 (Wide, Stone): Guestbook -->
-          <article
-            class="pf-bento-card pf-bento-wide pf-reveal"
-            role="button"
-            tabindex="0"
-            @click="emit('navigate', 'guestbook')"
-            @keydown="handleCardKeydown($event, () => emit('navigate', 'guestbook'))"
-          >
-            <div class="pf-bento-stage pf-stage-guestbook">
-              <div class="pf-gb-stack">
-                <div class="pf-gb-bubble">
-                  <span class="pf-gb-avatar" aria-hidden="true">
-                    <MessageSquare :size="13" />
-                  </span>
-                  <div class="pf-gb-content">
-                    <div class="pf-gb-top">
-                      <strong>访客留言 · Markdown</strong>
-                      <span>支持匿名访客与实时互动</span>
-                    </div>
-                    <div class="pf-gb-lines" aria-hidden="true">
-                      <span class="pf-gb-line pf-gb-line-lg"></span>
-                      <span class="pf-gb-line pf-gb-line-sm"></span>
-                    </div>
-                  </div>
-                </div>
-                <div class="pf-gb-bubble pf-gb-bubble-reply">
-                  <span class="pf-gb-avatar pf-gb-avatar-host" aria-hidden="true">C</span>
-                  <div class="pf-gb-content">
-                    <div class="pf-gb-top">
-                      <strong>站长回复</strong>
-                      <span class="pf-gb-chip">Instant Reply</span>
-                    </div>
-                    <div class="pf-gb-lines" aria-hidden="true">
-                      <span class="pf-gb-line pf-gb-line-md"></span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="pf-bento-body">
-              <div class="pf-bento-meta">
-                <span class="pf-project-cat">COMMUNITY</span>
-                <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>Open</span>
-              </div>
-              <div class="pf-bento-title-row">
-                <h3 class="pf-project-title">
-                  <a class="pf-card-title-link" href="/blog/guestbook" @click.prevent>Guestbook</a>
-                </h3>
-                <ArrowUpRight :size="18" class="pf-card-arrow" />
-              </div>
-              <p class="pf-project-desc">支持匿名访客与 Markdown 的轻量留言互动空间。</p>
-              <div class="pf-tech-tags">
-                <span class="pf-tech-tag">Markdown</span>
-                <span class="pf-tech-tag">Guestbook</span>
-                <span class="pf-tech-tag">Realtime</span>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== AI DIGITAL TWIN + SEARCH STAGE ===== -->
-    <section id="about" class="pf-section pf-ai-section">
-      <div class="pf-section-inner">
-        <div class="pf-section-intro pf-reveal">
-          <span class="pf-badge">AI Digital Twin · Search</span>
-          <h2>Ask Cassian's Brain.</h2>
-          <p class="pf-section-desc">
-            向站内知识库提问，或直接检索原创文章与技术笔记 —— 一个入口搞定 RAG 对话与站内搜索。
-          </p>
-        </div>
-
+        <!-- Top Full-Width Ask Me Command Bar -->
         <div class="pf-ai-stage pf-reveal">
           <div class="pf-ai-topbar">
             <div class="pf-topbar-left">
@@ -764,9 +525,6 @@ onUnmounted(() => {
                   <span>搜站内文章</span>
                 </button>
               </div>
-              <span class="pf-ai-model-tag">
-                {{ stageMode === 'rag' ? 'Qwen · Vector RAG' : 'Full-Text · 实时索引' }}
-              </span>
             </div>
 
             <div class="pf-ai-status-group">
@@ -793,9 +551,11 @@ onUnmounted(() => {
               type="text"
               class="pf-ai-input"
               :placeholder="
-                stageMode === 'rag'
-                  ? '问点什么：技术栈、只读预览架构、性能优化，或推荐一篇文章…'
-                  : '输入关键词搜索站内文章标题、标签或摘要…'
+                isMobileViewport
+                  ? (stageMode === 'rag' ? '向知识库提问，或搜文章…' : '输入关键词搜站内文章…')
+                  : (stageMode === 'rag'
+                    ? '问点什么：技术栈、只读预览架构、性能优化，或推荐一篇文章…'
+                    : '输入关键词搜索站内文章标题、标签或摘要…')
               "
               :disabled="stageMode === 'rag' && (isStageThinking || isAiGlobalLoading)"
               :aria-label="stageMode === 'rag' ? '向 Nextify AI 数字分身提问' : '搜索站内文章'"
@@ -1022,6 +782,224 @@ onUnmounted(() => {
               </button>
             </div>
           </div>
+        </div>
+
+        <!-- Below Ask Me: 2x2 Bento Grid -->
+        <div class="pf-bento-grid">
+          <!-- Card 1 (Wide): NEXTIFY Blog (Live Latest 2 Articles) -->
+          <article
+            class="pf-bento-card pf-bento-wide pf-reveal"
+            role="button"
+            tabindex="0"
+            @click="emit('navigate', 'blog')"
+            @keydown="handleCardKeydown($event, () => emit('navigate', 'blog'))"
+          >
+            <div class="pf-bento-stage pf-stage-blog">
+              <div class="pf-stage-bar">
+                <span class="pf-stage-pill">
+                  <BookOpen :size="12" />
+                  {{ articleCountText }}
+                </span>
+                <span class="pf-stage-pill-muted">最新技术笔记</span>
+              </div>
+
+              <div v-if="latestTwoArticles.length" class="pf-blog-live-list">
+                <button
+                  v-for="art in latestTwoArticles"
+                  :key="art.id"
+                  type="button"
+                  class="pf-blog-live-item"
+                  @click.stop="emit('openArticle', art)"
+                >
+                  <FileText :size="14" class="pf-blog-live-ico" />
+                  <span class="pf-blog-live-title">{{ art.title }}</span>
+                  <span v-if="art.categoryName" class="pf-blog-live-cat">{{ art.categoryName }}</span>
+                </button>
+              </div>
+              <div v-else class="pf-blog-live-list">
+                <div class="pf-blog-live-skeleton"></div>
+                <div class="pf-blog-live-skeleton short"></div>
+              </div>
+            </div>
+            <div class="pf-bento-body">
+              <div class="pf-bento-meta">
+                <span class="pf-project-cat">WRITING &amp; AI</span>
+                <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>Live</span>
+              </div>
+              <div class="pf-bento-title-row">
+                <h3 class="pf-project-title">
+                  <a class="pf-card-title-link" href="/blog" @click.prevent>NEXTIFY Blog</a>
+                </h3>
+                <ArrowUpRight :size="18" class="pf-card-arrow" />
+              </div>
+              <p class="pf-project-desc">技术写作、架构复盘与可对话检索的个人知识库。</p>
+              <div class="pf-tech-tags">
+                <span class="pf-tech-tag">Vue 3</span>
+                <span class="pf-tech-tag">Spring Boot</span>
+                <span class="pf-tech-tag">RAG</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2 (Narrow, Dark): Quant Lab -->
+          <article
+            class="pf-bento-card pf-bento-narrow pf-bento-dark pf-reveal"
+            role="button"
+            tabindex="0"
+            @click="emit('navigate', 'quant-lab')"
+            @keydown="handleCardKeydown($event, () => emit('navigate', 'quant-lab'))"
+          >
+            <div class="pf-bento-stage pf-stage-quant">
+              <div class="pf-quant-badges">
+                <span class="pf-quant-chip">回测引擎</span>
+                <span class="pf-quant-chip">风险指标</span>
+                <span class="pf-quant-chip">策略对比</span>
+              </div>
+              <svg class="pf-quant-svg" viewBox="0 0 280 96" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="pfQuantArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#34d399" stop-opacity="0.32" />
+                    <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M0 78 L36 68 L68 72 L104 52 L142 56 L180 34 L218 40 L264 16 L264 96 L0 96 Z"
+                  fill="url(#pfQuantArea)"
+                />
+                <polyline
+                  points="0,78 36,68 68,72 104,52 142,56 180,34 218,40 264,16"
+                  stroke="#34d399"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <circle cx="264" cy="16" r="4.5" fill="#34d399" />
+                <circle cx="264" cy="16" r="9" fill="#34d399" fill-opacity="0.22" />
+              </svg>
+            </div>
+            <div class="pf-bento-body">
+              <div class="pf-bento-meta">
+                <span class="pf-project-cat">RESEARCH</span>
+                <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>Live</span>
+              </div>
+              <div class="pf-bento-title-row">
+                <h3 class="pf-project-title">
+                  <a class="pf-card-title-link" href="/quant-lab" @click.prevent>Quant Lab</a>
+                </h3>
+                <ArrowUpRight :size="18" class="pf-card-arrow" />
+              </div>
+              <p class="pf-project-desc">指数行情、场外基金择时与量化策略回测实验台。</p>
+              <div class="pf-tech-tags">
+                <span class="pf-tech-tag">ECharts</span>
+                <span class="pf-tech-tag">Strategy</span>
+                <span class="pf-tech-tag">Backtest</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3 (Narrow, Warm): NEXTIFY Trip -->
+          <article
+            class="pf-bento-card pf-bento-narrow pf-reveal"
+            role="button"
+            tabindex="0"
+            @click="emit('navigate', 'trip')"
+            @keydown="handleCardKeydown($event, () => emit('navigate', 'trip'))"
+          >
+            <div class="pf-bento-stage pf-stage-aether">
+              <div class="pf-aether-card">
+                <div class="pf-aether-head">
+                  <span class="pf-aether-pill">
+                    <MapPin :size="11" />
+                    成都 · 3 天顺路攻略
+                  </span>
+                  <span class="pf-aether-badge">晴 18°C</span>
+                </div>
+                <div class="pf-trip-mini-stops">
+                  <div class="pf-trip-mini-row">
+                    <span class="pf-trip-day-tag">D1</span>
+                    <span>宽窄巷子 → 人民公园喝茶</span>
+                  </div>
+                  <div class="pf-trip-mini-row">
+                    <span class="pf-trip-day-tag">D2</span>
+                    <span>熊猫基地 → 大慈寺太古里</span>
+                  </div>
+                  <div class="pf-trip-mini-row">
+                    <span class="pf-trip-day-tag">D3</span>
+                    <span>杜甫草堂 → 武侯祠红墙</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pf-bento-body">
+              <div class="pf-bento-meta">
+                <span class="pf-project-cat">TRAVEL</span>
+                <span class="pf-status-pill pf-status-muted">Interactive</span>
+              </div>
+              <div class="pf-bento-title-row">
+                <h3 class="pf-project-title">
+                  <a class="pf-card-title-link" href="/trip" @click.prevent>NEXTIFY Trip</a>
+                </h3>
+                <ArrowUpRight :size="18" class="pf-card-arrow" />
+              </div>
+              <p class="pf-project-desc">先定落脚酒店看房价，围绕酒店顺路排行程，一键导出手账长图。</p>
+              <div class="pf-tech-tags">
+                <span class="pf-tech-tag">酒店锚点</span>
+                <span class="pf-tech-tag">高德天气</span>
+                <span class="pf-tech-tag">长图导出</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 4 (Wide): NEXTIFY Tools -->
+          <article
+            class="pf-bento-card pf-bento-wide pf-reveal"
+            role="button"
+            tabindex="0"
+            @click="emit('navigate', 'tools')"
+            @keydown="handleCardKeydown($event, () => emit('navigate', 'tools'))"
+          >
+            <div class="pf-bento-stage pf-stage-tools">
+              <div class="pf-stage-bar">
+                <span class="pf-stage-pill">
+                  <Wrench :size="12" />
+                  10 款纯前端本地工具
+                </span>
+                <span class="pf-stage-pill-muted">零上传 · 即开即用</span>
+              </div>
+              <div class="pf-tools-preview-row">
+                <div class="pf-tools-mini-tile">
+                  <span class="pf-tools-badge green">.xlsx / .csv</span>
+                  <strong>表格合并</strong>
+                </div>
+                <div class="pf-tools-mini-tile">
+                  <span class="pf-tools-badge red">PDF</span>
+                  <strong>PDF 拆分</strong>
+                </div>
+                <div class="pf-tools-mini-tile">
+                  <span class="pf-tools-badge blue">-82% WebP</span>
+                  <strong>图片压缩</strong>
+                </div>
+              </div>
+            </div>
+            <div class="pf-bento-body">
+              <div class="pf-bento-meta">
+                <span class="pf-project-cat">TOOLS · LOCAL</span>
+                <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>10 Tools</span>
+              </div>
+              <div class="pf-bento-title-row">
+                <h3 class="pf-project-title">
+                  <a class="pf-card-title-link" href="/tools" @click.prevent>NEXTIFY Tools</a>
+                </h3>
+                <ArrowUpRight :size="18" class="pf-card-arrow" />
+              </div>
+              <p class="pf-project-desc">Excel 合并、PDF 拆分、图片压缩与开发效率工具，浏览器本地零上传运行。</p>
+              <div class="pf-tech-tags">
+                <span class="pf-tech-tag">Local-First</span>
+                <span class="pf-tech-tag">WebCrypto</span>
+                <span class="pf-tech-tag">Zero Backend</span>
+              </div>
+            </div>
+          </article>
         </div>
       </div>
     </section>
@@ -1374,42 +1352,72 @@ onUnmounted(() => {
   font-weight: 600;
 }
 
-.pf-stage-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.32rem 0.72rem;
-  border-radius: 999px;
-  border: 1px solid rgba(0, 0, 0, 0.14);
-  background: #111111;
-  color: #ffffff;
-  font: inherit;
+.pf-stage-pill-muted {
   font-size: 0.72rem;
   font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
+  color: rgba(0, 0, 0, 0.42);
 }
 
-.pf-stage-action-btn:hover {
-  background: #2c2c30;
-  transform: translateY(-1px);
-}
-
-.pf-mini-rag {
+.pf-blog-live-list {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  padding: 0.85rem 0.95rem;
-  border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.07);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
+  gap: 0.48rem;
 }
 
-.pf-mini-prompt {
+.pf-blog-live-item {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
+  padding: 0.58rem 0.78rem;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: #ffffff;
+  color: #111111;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.pf-blog-live-item:hover {
+  border-color: rgba(59, 130, 246, 0.35);
+  transform: translateX(2px);
+}
+
+.pf-blog-live-ico {
+  flex-shrink: 0;
+  color: #3b82f6;
+}
+
+.pf-blog-live-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-blog-live-cat {
+  flex-shrink: 0;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.pf-blog-live-skeleton {
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.15);
+}
+
+.pf-blog-live-skeleton.short {
+  width: 78%;
 }
 
 .pf-mini-role {
@@ -1424,36 +1432,6 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-
-.pf-mini-text {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #111111;
-}
-
-.pf-mini-answer {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding-top: 0.45rem;
-  border-top: 1px dashed rgba(0, 0, 0, 0.08);
-}
-
-.pf-mini-cite {
-  flex-shrink: 0;
-  padding: 0.14rem 0.45rem;
-  border-radius: 4px;
-  background: rgba(16, 185, 129, 0.1);
-  color: #059669;
-  font-size: 0.66rem;
-  font-weight: 700;
-}
-
-.pf-mini-answer-text {
-  font-size: 0.76rem;
-  color: rgba(0, 0, 0, 0.56);
-  line-height: 1.45;
 }
 
 /* Stage 2: Quant Lab */
@@ -1487,7 +1465,7 @@ onUnmounted(() => {
   display: block;
 }
 
-/* Stage 3: Aether Valuation */
+/* Stage 3: NEXTIFY Trip */
 .pf-stage-aether {
   background: linear-gradient(135deg, #fbf7f1 0%, #f3eadc 100%);
   justify-content: center;
@@ -1551,100 +1529,74 @@ onUnmounted(() => {
   background: linear-gradient(90deg, #d4a36a 0%, #9f713a 100%);
 }
 
-/* Stage 4: Guestbook */
-.pf-stage-guestbook {
-  background: linear-gradient(135deg, #f2efe9 0%, #e5dfd3 100%);
-  justify-content: center;
-}
-
-.pf-gb-stack {
+.pf-trip-mini-stops {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.42rem;
 }
 
-.pf-gb-bubble {
+.pf-trip-mini-row {
   display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  padding: 0.72rem 0.9rem;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-}
-
-.pf-gb-bubble-reply {
-  margin-left: 1.5rem;
-}
-
-.pf-gb-avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  background: rgba(107, 94, 74, 0.12);
-  color: #5c5040;
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.48rem;
   font-size: 0.72rem;
-  font-weight: 700;
+  color: rgba(0, 0, 0, 0.72);
+  font-weight: 500;
+}
+
+.pf-trip-day-tag {
+  padding: 0.1rem 0.36rem;
+  border-radius: 5px;
+  background: rgba(183, 119, 56, 0.14);
+  color: #8b5a23;
+  font-size: 0.65rem;
+  font-weight: 800;
   flex-shrink: 0;
 }
 
-.pf-gb-avatar-host {
-  background: #111111;
-  color: #ffffff;
-}
-
-.pf-gb-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.pf-gb-top {
-  display: flex;
-  align-items: center;
+/* Stage 4: NEXTIFY Tools */
+.pf-stage-tools {
+  background-color: #f8fafc;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 14px 14px;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.35rem;
 }
 
-.pf-gb-top strong {
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: #111111;
+.pf-tools-preview-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
 }
 
-.pf-gb-top span {
-  font-size: 0.68rem;
-  color: rgba(0, 0, 0, 0.45);
-}
-
-.pf-gb-chip {
-  padding: 0.1rem 0.42rem;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.06);
-  color: rgba(0, 0, 0, 0.65) !important;
-  font-weight: 600;
-}
-
-.pf-gb-lines {
+.pf-tools-mini-tile {
+  padding: 0.72rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-direction: column;
-  gap: 0.28rem;
+  gap: 0.35rem;
 }
 
-.pf-gb-line {
-  display: block;
-  height: 6px;
+.pf-tools-mini-tile strong {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.pf-tools-badge {
+  align-self: flex-start;
+  padding: 0.14rem 0.45rem;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.08);
+  font-size: 0.64rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.pf-gb-line-lg { width: 88%; }
-.pf-gb-line-md { width: 68%; }
-.pf-gb-line-sm { width: 52%; }
+.pf-tools-badge.green { background: rgba(16, 185, 129, 0.12); color: #059669; }
+.pf-tools-badge.red { background: rgba(239, 68, 68, 0.12); color: #dc2626; }
+.pf-tools-badge.blue { background: rgba(14, 165, 233, 0.12); color: #0284c7; }
 
 /* Card Body */
 .pf-bento-body {
@@ -1782,24 +1734,24 @@ onUnmounted(() => {
 }
 
 /* ===== AI DIGITAL TWIN PROMPT STAGE ===== */
-.pf-ai-section {
+.pf-workspace-unified {
   position: relative;
   overflow: clip;
-  background: #ffffff;
+  background: #fafafa;
 }
 
-.pf-ai-section::before {
+.pf-workspace-unified::before {
   content: '';
   position: absolute;
   left: 50%;
-  top: 56%;
+  top: 230px;
   width: min(980px, 94vw);
-  height: 440px;
+  height: 360px;
   transform: translate(-50%, -50%);
   background:
-    radial-gradient(closest-side at 28% 45%, rgba(192, 132, 252, 0.22), transparent 72%),
-    radial-gradient(closest-side at 72% 52%, rgba(56, 189, 248, 0.2), transparent 72%),
-    radial-gradient(closest-side at 50% 62%, rgba(244, 114, 182, 0.14), transparent 70%);
+    radial-gradient(closest-side at 28% 45%, rgba(192, 132, 252, 0.18), transparent 72%),
+    radial-gradient(closest-side at 72% 52%, rgba(56, 189, 248, 0.16), transparent 72%),
+    radial-gradient(closest-side at 50% 62%, rgba(244, 114, 182, 0.12), transparent 70%);
   filter: blur(54px);
   pointer-events: none;
   z-index: 0;
@@ -1817,26 +1769,27 @@ onUnmounted(() => {
   }
 }
 
-.pf-ai-section .pf-section-inner {
+.pf-workspace-unified .pf-section-inner {
   position: relative;
   z-index: 1;
 }
 
 .pf-ai-stage {
-  max-width: 860px;
-  margin: 0 auto;
-  padding: 1.45rem 1.55rem;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.86);
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 1.35rem;
+  padding: 1.35rem 1.45rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(15, 23, 42, 0.08);
   box-shadow:
-    0 24px 60px -18px rgba(99, 102, 241, 0.14),
-    0 8px 24px rgba(0, 0, 0, 0.04);
+    0 20px 48px -16px rgba(99, 102, 241, 0.12),
+    0 6px 20px rgba(0, 0, 0, 0.03);
   display: flex;
   flex-direction: column;
-  gap: 1.05rem;
+  gap: 0.95rem;
 }
 
 .pf-ai-topbar {
@@ -2386,7 +2339,7 @@ onUnmounted(() => {
     display: none;
   }
 
-  .pf-ai-section::before {
+  .pf-workspace-unified::before {
     animation: none;
   }
 
@@ -2427,10 +2380,14 @@ onUnmounted(() => {
   .pf-search-item:hover {
     transform: none;
   }
+
+  .pf-bento-card:active {
+    transform: scale(0.985);
+  }
 }
 
 /* ════════════════════════════════
-   iOS 移动端响应式
+   iOS / 微信移动端响应式
    ════════════════════════════════ */
 @media (max-width: 680px) {
   .pf-page {
@@ -2438,102 +2395,128 @@ onUnmounted(() => {
   }
 
   .pf-section {
-    padding: 2rem 0.85rem;
+    padding: 2.2rem 1rem 2.8rem;
+    border-top: none;
   }
 
-  /* ── Hero：紧凑排版 ── */
+  /* ── Hero：自然收束高度 + 与下方 #fafafa 无缝融合 ── */
   .pf-hero {
-    min-height: 100vh;
-    min-height: 100svh;
-    padding: calc(52px + env(safe-area-inset-top, 0px) + 1rem) 0.85rem 1.5rem;
+    min-height: auto;
+    padding: calc(54px + env(safe-area-inset-top, 0px) + 2.8rem) 1.15rem 2.2rem;
+  }
+  .pf-hero-veil {
+    background: linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(250, 250, 250, 0.55) 55%,
+      #fafafa 100%
+    );
   }
   .pf-hero-inner {
     max-width: 100%;
+    margin: 0 auto;
     padding: 0;
   }
-  .pf-hero-greeting {
-    font-size: 0.8rem;
-    margin-bottom: 0.6rem;
-    color: rgba(0, 0, 0, 0.45);
-    line-height: 1.5;
-  }
   .pf-hero-heading {
-    font-size: clamp(1rem, 5.2vw, 1.35rem);
+    font-size: clamp(1.85rem, 8.4vw, 2.5rem);
     max-width: 100%;
     white-space: nowrap;
-    margin-bottom: 0.6rem;
-    line-height: 1.1;
+    margin-bottom: 0.9rem;
+    line-height: 1.08;
     letter-spacing: -0.03em;
   }
   .pf-dot-sep {
-    margin: 0 0.18em;
-    font-size: 0.65em;
+    margin: 0 0.2em;
+    font-size: 0.72em;
   }
   .pf-underline::after {
-    bottom: -5px;
-    height: 1.5px;
+    bottom: -6px;
+    height: 2px;
   }
   .pf-hero-desc {
-    font-size: 0.82rem;
-    max-width: 100%;
-    margin-bottom: 1.2rem;
-    line-height: 1.55;
+    font-size: 0.88rem;
+    max-width: 330px;
+    margin: 0 auto 1.45rem;
+    line-height: 1.6;
   }
   .pf-hero-actions {
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.6rem;
+    max-width: 340px;
+    margin: 0 auto;
   }
   .pf-hero-actions .pf-btn {
     flex: 1;
     min-width: 0;
-    min-height: 40px;
-    padding: 0.5rem 0.9rem;
-    font-size: 0.82rem;
-    border-radius: 10px;
+    min-height: 44px;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.85rem;
+    border-radius: 12px;
   }
-  .pf-btn-outline {
-    border-width: 1px;
+  .pf-hero-actions .pf-btn:first-child {
+    background: #0f172a;
+    color: #ffffff;
+    border: 1px solid #0f172a;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+  }
+  .pf-hero-actions .pf-btn:last-child {
+    background: rgba(255, 255, 255, 0.85);
+    color: #0f172a;
+    border: 1px solid rgba(15, 23, 42, 0.16);
   }
 
   /* ── Bento Grid ── */
   .pf-bento-grid {
     grid-template-columns: 1fr;
-    gap: 0.85rem;
+    gap: 0.95rem;
   }
   .pf-bento-card {
-    border-radius: 12px;
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
   }
   .pf-bento-stage {
     min-height: 155px;
     padding: 0.95rem 1rem;
   }
   .pf-bento-body {
-    padding: 0.95rem 1rem 1.05rem;
+    padding: 1rem 1.05rem 1.1rem;
   }
   .pf-project-cat {
-    font-size: 0.64rem;
+    font-size: 0.66rem;
   }
   .pf-project-title {
-    font-size: 1rem;
+    font-size: 1.04rem;
   }
   .pf-project-desc {
-    font-size: 0.78rem;
-    margin-bottom: 0.7rem;
+    font-size: 0.8rem;
+    margin-bottom: 0.75rem;
   }
-  .pf-mini-answer {
-    flex-wrap: wrap;
-    gap: 0.35rem;
+  .pf-blog-live-item {
+    min-height: 42px;
   }
-  .pf-gb-bubble-reply {
-    margin-left: 1rem;
+  .pf-trip-mini-row span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pf-tools-preview-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+  .pf-tools-mini-tile {
+    padding: 0.6rem 0.45rem;
+  }
+  .pf-tools-mini-tile strong {
+    font-size: 0.75rem;
   }
 
   /* ── AI Prompt Stage ── */
   .pf-ai-stage {
     padding: 1rem;
-    border-radius: 14px;
-    gap: 0.85rem;
+    border-radius: 16px;
+    gap: 0.82rem;
   }
   .pf-ai-topbar {
     gap: 0.5rem;
@@ -2543,11 +2526,12 @@ onUnmounted(() => {
     justify-content: space-between;
   }
   .pf-mode-btn {
-    padding: 0.32rem 0.65rem;
-    font-size: 0.74rem;
+    padding: 0.34rem 0.7rem;
+    font-size: 0.76rem;
   }
   .pf-ai-composer {
-    padding: 0.45rem 0.5rem 0.45rem 0.75rem;
+    min-height: 48px;
+    padding: 0.42rem 0.5rem 0.42rem 0.8rem;
     border-radius: 12px;
   }
   .pf-ai-input {
@@ -2557,15 +2541,19 @@ onUnmounted(() => {
     font-size: 0.84rem;
   }
   .pf-ai-submit {
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
   }
   .pf-ai-chips {
     flex-wrap: nowrap;
     overflow-x: auto;
+    scroll-snap-type: x proximity;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 2px;
+    padding-right: 1.5rem;
+    -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 86%, transparent 100%);
   }
   .pf-ai-chips::-webkit-scrollbar {
     display: none;
@@ -2573,11 +2561,15 @@ onUnmounted(() => {
   .pf-ai-chip {
     flex-shrink: 0;
     white-space: nowrap;
-    font-size: 0.74rem;
-    padding: 0.38rem 0.72rem;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    scroll-snap-align: start;
+    font-size: 0.76rem;
+    padding: 0.38rem 0.78rem;
   }
   .pf-ai-response {
-    padding: 0.9rem;
+    padding: 0.95rem;
   }
   .pf-ai-response-head {
     flex-wrap: wrap;
@@ -2594,21 +2586,33 @@ onUnmounted(() => {
     -webkit-box-orient: vertical;
   }
   .pf-ai-answer-text {
-    font-size: 0.82rem;
+    font-size: 0.84rem;
   }
   .pf-ai-footer {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+  .pf-ai-hint {
+    display: none;
   }
   .pf-ai-footer-links {
-    gap: 0.8rem;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .pf-ai-footer-links > button:nth-child(2) {
+    display: none;
   }
   .pf-ai-footer-links .pf-text-link {
-    font-size: 0.78rem;
+    min-height: 34px;
+    font-size: 0.8rem;
   }
 
   /* ── Section header ── */
+  .pf-section-intro {
+    margin-bottom: 1.35rem;
+  }
   .pf-section-intro.pf-row {
     flex-direction: column;
     align-items: flex-start;
@@ -2618,14 +2622,29 @@ onUnmounted(() => {
     font-size: 0.66rem;
   }
   .pf-section-intro h2 {
-    font-size: 1.3rem;
+    font-size: 1.7rem;
+    margin-bottom: 0.35rem;
   }
   .pf-section-desc {
-    font-size: 0.82rem;
+    font-size: 0.84rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .pf-ai-status-group {
+    display: none;
   }
 }
 
 @media (max-width: 480px) {
+  .pf-mode-switch {
+    width: 100%;
+  }
+  .pf-mode-btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 36px;
+  }
   .pf-ai-response-actions {
     width: 100%;
   }
@@ -2636,22 +2655,43 @@ onUnmounted(() => {
 }
 
 @media (max-width: 420px) {
-  .pf-section { padding: 1.75rem 0.7rem; }
-  .pf-hero {
-    min-height: 100vh;
-    min-height: 100svh;
-    padding: calc(48px + env(safe-area-inset-top, 0px) + 0.85rem) 0.7rem 1.25rem;
+  .pf-section {
+    padding: 1.85rem 0.9rem 2.4rem;
   }
-  .pf-hero-heading { font-size: clamp(0.92rem, 5vw, 1.15rem); }
-  .pf-gb-bubble-reply { margin-left: 0.65rem; }
-  .pf-hero-greeting { font-size: 0.74rem; }
-  .pf-hero-desc { font-size: 0.76rem; margin-bottom: 1rem; }
-  .pf-hero-actions { gap: 0.4rem; }
-  .pf-hero-actions .pf-btn { min-height: 38px; font-size: 0.78rem; padding: 0.45rem 0.75rem; }
-  .pf-bento-stage { min-height: 140px; padding: 0.85rem; }
-  .pf-bento-body { padding: 0.85rem 0.9rem; }
-  .pf-project-title { font-size: 0.92rem; }
-  .pf-project-desc { font-size: 0.74rem; }
-  .pf-section-intro h2 { font-size: 1.15rem; }
+  .pf-hero {
+    min-height: auto;
+    padding: calc(52px + env(safe-area-inset-top, 0px) + 2.2rem) 0.95rem 1.85rem;
+  }
+  .pf-hero-heading {
+    font-size: clamp(1.6rem, 7.8vw, 2rem);
+  }
+  .pf-hero-desc {
+    font-size: 0.82rem;
+    margin-bottom: 1.2rem;
+  }
+  .pf-hero-actions {
+    gap: 0.5rem;
+  }
+  .pf-hero-actions .pf-btn {
+    min-height: 42px;
+    font-size: 0.82rem;
+    padding: 0.45rem 0.75rem;
+  }
+  .pf-bento-stage {
+    min-height: 145px;
+    padding: 0.85rem;
+  }
+  .pf-bento-body {
+    padding: 0.9rem 0.95rem;
+  }
+  .pf-project-title {
+    font-size: 0.96rem;
+  }
+  .pf-project-desc {
+    font-size: 0.78rem;
+  }
+  .pf-section-intro h2 {
+    font-size: 1.5rem;
+  }
 }
 </style>

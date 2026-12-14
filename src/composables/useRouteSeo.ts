@@ -5,7 +5,7 @@ import { getToolBySlug, TOOLS_CATALOG } from '../components/tools/toolsCatalog'
 const SITE_URL = 'https://nextifyos.com'
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.png`
 const DEFAULT_DESC =
-  'Cassian 的个人作品集。技术写作、AI实验、量化研究与人间估值，共同组成一个持续生长的数字工作台。'
+  'Cassian 的个人作品集。技术写作、旅行手账、量化研究与免费在线工具，共同组成一个持续生长的数字工作台。'
 
 interface RouteSeoMeta {
   title: string
@@ -30,6 +30,11 @@ const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
     description: '多市场指数行情看板、量化策略回测引擎与市场情绪研究实验台。',
     path: '/quant-lab',
   },
+  trip: {
+    title: 'NEXTIFY Trip — 选酒店看房价，10 秒生成顺路旅行手账长图',
+    description: '免费免登录旅行路线规划工具：先选酒店预测淡旺季房价，围绕酒店顺路排程并一键导出小红书风格手账长图。',
+    path: '/trip',
+  },
   tools: {
     title: 'Tools 在线工具箱 — NEXTIFY',
     description: '免费纯前端在线工具集合：图文卡片工坊、基金回撤与补仓计算器、Cron 表达式解析器、高颜值艺术二维码生成器。',
@@ -46,14 +51,19 @@ const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
     path: '/downloads',
   },
   privacy: {
-    title: '隐私政策 — NEXTIFY',
-    description: 'NEXTIFY 如何收集、使用与保护你的信息。',
+    title: '隐私政策 · Privacy Policy — NEXTIFY',
+    description: 'NEXTIFY 如何收集、使用与保护你的信息，以及 Merchant of Record 安全结账隐私说明。',
     path: '/privacy',
   },
   terms: {
-    title: '使用条款 — NEXTIFY',
-    description: '使用 NEXTIFY 网站与工具时需要了解的条款与免责声明。',
+    title: '使用条款 · Terms of Service — NEXTIFY',
+    description: '使用 NEXTIFY 网站、在线工具、自愿打赏与 NEXTIFY Trip 扩展使用时的条款与声明。',
     path: '/terms',
+  },
+  refund: {
+    title: '退款政策 · Refund Policy — NEXTIFY',
+    description: 'NEXTIFY 14 天未使用权益无忧退款政策与客服联系方式（support@nextifyos.com）。',
+    path: '/refund',
   },
 }
 
@@ -97,6 +107,18 @@ export function useRouteSeo(
       operatingSystem: 'Web',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
     })),
+  }).replace(/</g, '\\u003C')
+
+  const tripAppJsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'NEXTIFY Trip 旅行手账',
+    url: `${SITE_URL}/trip`,
+    applicationCategory: 'TravelApplication',
+    operatingSystem: 'Web',
+    inLanguage: 'zh-CN',
+    description: PUBLIC_ROUTE_META.trip.description,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
   }).replace(/</g, '\\u003C')
 
   const headInput = computed(() => {
@@ -190,7 +212,9 @@ export function useRouteSeo(
         ? [{ type: 'application/ld+json' as const, innerHTML: homeJsonLd }]
         : page === 'tools'
           ? [{ type: 'application/ld+json' as const, innerHTML: toolsCollectionJsonLd }]
-          : []
+          : page === 'trip'
+            ? [{ type: 'application/ld+json' as const, innerHTML: tripAppJsonLd }]
+            : []
 
     return {
       title: meta.title,

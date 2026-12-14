@@ -2,7 +2,7 @@
 import { ArrowLeft } from 'lucide-vue-next'
 
 defineProps<{
-  type: 'privacy' | 'terms'
+  type: 'privacy' | 'terms' | 'refund'
 }>()
 
 const emit = defineEmits<{
@@ -30,20 +30,26 @@ const emit = defineEmits<{
             :class="{ active: type === 'terms' }"
             @click.prevent="emit('navigate', 'terms')"
           >使用条款</a>
+          <span class="legal-sep">/</span>
+          <a
+            href="/refund"
+            :class="{ active: type === 'refund' }"
+            @click.prevent="emit('navigate', 'refund')"
+          >退款政策</a>
         </div>
       </div>
 
       <article v-if="type === 'privacy'" class="legal-article">
         <header class="legal-header">
           <span class="legal-kicker">PRIVACY POLICY</span>
-          <h1>隐私政策</h1>
-          <p class="legal-meta">最后更新：2026 年 12 月 10 日 · NEXTIFY (Cassian)</p>
+          <h1>隐私政策 · Privacy Policy</h1>
+          <p class="legal-meta">最后更新：2026 年 12 月 14 日 · NEXTIFY</p>
         </header>
 
         <section>
-          <h2>1. 我们收集的信息</h2>
+          <h2>1. 我们收集的信息 · Information We Collect</h2>
           <p>
-            NEXTIFY 定位为 Cassian 的个人主页、技术博客与轻量实验工作台。普通访客无需登录即可浏览公开文章与行情数据：
+            NEXTIFY 是集技术写作、本地效率工具、量化看板与旅行手账于一体的在线数字工作台。普通访客无需登录即可浏览公开文章与免费工具：
           </p>
           <ul>
             <li><strong>本地浏览器存储：</strong>主题偏好、Quant Lab 自动刷新开关及「场外基金择时」个人持仓/阈值配置仅保存在您浏览器的 <code>localStorage</code> 中，不会上传至后台。</li>
@@ -53,49 +59,109 @@ const emit = defineEmits<{
         </section>
 
         <section>
-          <h2>2. 第三方数据与 AI 服务</h2>
+          <h2>2. 第三方数据与 AI 服务 · Third-Party &amp; AI Services</h2>
           <p>
-            部分实验模块（例如 AI 助手、Quant Lab 公开市场行情看板）会将您主动输入的问题或查询标的转发至相应的模型接口或公开行情接口以生成实时结果，我们不会出售或向无关第三方分享您的个人信息。
+            部分实验模块（例如 AI 助手、NEXTIFY Trip、Quant Lab 公开市场行情看板）会将您主动输入的问题或查询标的转发至相应的模型接口或公开行情接口以生成实时结果，我们不会出售或向无关第三方分享您的个人信息。
           </p>
         </section>
 
         <section>
-          <h2>3. 您的权利与联系方式</h2>
+          <h2>3. 支付与订单信息 · Payment Processing (Merchant of Record)</h2>
           <p>
-            您可以随时在浏览器设置中清除本地存储，或通过留言板及邮箱 <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a> 联系 Cassian 查询、更正或删除相关账号留言记录。
+            自愿打赏及 NEXTIFY Trip 超出免费配额后的一次性扩展使用结账，均由合规记录商户（Merchant of Record，包括 Creem）统一处理并代扣适用税费。NEXTIFY <strong>绝不访问、收集或存储您的银行卡号、支付密码或完整支付凭据</strong>；仅保留兑现权益与客服对账所需的订单号（Order ID）、下单邮箱及订单状态记录。
+          </p>
+        </section>
+
+        <section>
+          <h2>4. 您的权利与联系方式 · Contact &amp; Privacy Requests</h2>
+          <p>
+            您可以随时在浏览器设置中清除本地存储，或发送邮件联系我们查询、更正或删除账号及订单关联记录：
+          </p>
+          <ul>
+            <li>客服、订单与隐私请求：<a href="mailto:support@nextifyos.com">support@nextifyos.com</a></li>
+            <li>一般咨询与合作交流：<a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a></li>
+          </ul>
+        </section>
+      </article>
+
+      <article v-else-if="type === 'terms'" class="legal-article">
+        <header class="legal-header">
+          <span class="legal-kicker">TERMS OF USE</span>
+          <h1>使用条款 · Terms of Service</h1>
+          <p class="legal-meta">最后更新：2026 年 12 月 14 日 · NEXTIFY</p>
+        </header>
+
+        <section>
+          <h2>1. 内容版权与署名 · Intellectual Property</h2>
+          <p>
+            除非另有标注，本站所有原创技术文章、界面设计、代码实验与工具产物均保留版权（© 2026 NEXTIFY）。转载或引用原创文章请注明出处与原文链接。
+          </p>
+        </section>
+
+        <section>
+          <h2>2. 工具与 AI 生成内容免责声明 · Disclaimers</h2>
+          <p>
+            本站 <strong>Quant Lab 量化实验室</strong>、<strong>Tools 在线工具箱</strong> 与 <strong>NEXTIFY Trip 旅行手账</strong> 均为效率工具与技术研究产物：
+          </p>
+          <ul>
+            <li>Quant Lab 展示的指数点位、回撤测算与信号标签<strong>不构成任何形式的投资建议或收益保证</strong>；</li>
+            <li>NEXTIFY Trip 生成的酒店参考价、天气与路线动线供行程规划参考，实际房态、票价与出行安排请以预订平台和官方机构实时信息为准。</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>3. 自愿打赏与 Trip 扩展使用说明 · Creator Support &amp; Trip Extended Usage</h2>
+          <p>
+            本站 10 款浏览器本地工具、技术博客与 NEXTIFY Trip 每日基础行程规划均免费开放使用。NEXTIFY <strong>不提供任何周期性自动扣费订阅，也不从事第三方模型 API 中转转售</strong>：
+          </p>
+          <ul>
+            <li><strong>自愿一次性打赏（Creator Support / Tip Jar）：</strong>支持者可自愿通过单次结账请作者喝咖啡，以支持网站服务器带宽与持续迭代。</li>
+            <li><strong>NEXTIFY Trip 扩展使用：</strong>当免费体验次数用完后，页面将弹出可选的一次性付费解锁提示（无自动续费），解锁后可继续使用顺路路线规划与高清长图生成功能。</li>
+            <li>所有上述一次性付款均由合规记录商户（Merchant of Record, Creem）处理，适用本网站 <a href="/refund" @click.prevent="emit('navigate', 'refund')">退款政策（/refund）</a>。</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>4. 合理使用与联系客服 · Acceptable Use &amp; Support</h2>
+          <p>
+            请勿对本站接口执行恶意高频抓取、注入或未授权自动化攻击。如对服务条款、自愿打赏、Trip 扩展使用或订单存在疑问，请联系客服邮箱 <a href="mailto:support@nextifyos.com">support@nextifyos.com</a> 或一般咨询邮箱 <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a>。
           </p>
         </section>
       </article>
 
       <article v-else class="legal-article">
         <header class="legal-header">
-          <span class="legal-kicker">TERMS OF USE</span>
-          <h1>使用条款</h1>
-          <p class="legal-meta">最后更新：2026 年 12 月 10 日 · NEXTIFY (Cassian)</p>
+          <span class="legal-kicker">REFUND POLICY</span>
+          <h1>退款政策 · Refund Policy</h1>
+          <p class="legal-meta">最后更新：2026 年 12 月 14 日 · NEXTIFY</p>
         </header>
 
         <section>
-          <h2>1. 内容版权与署名</h2>
+          <h2>1. 14 天无忧退款 · 14-Day Refund Window</h2>
           <p>
-            除非另有标注，本站所有原创技术文章、界面设计、代码实验与工具产物均由 Cassian 创作并保留版权（© 2026 NEXTIFY）。转载或引用原创文章请注明出处与原文链接。
+            对于在 NEXTIFY 完成的 NEXTIFY Trip 一次性扩展使用购买或自愿支持者打赏，自订单支付成功之日起 <strong>14 个自然日内</strong>，若对应的 Trip 扩展使用次数尚未消耗，您可申请全额退款。
           </p>
         </section>
 
         <section>
-          <h2>2. 量化实验与 AI 工具免责声明</h2>
+          <h2>2. 异常扣款与未到账保障 · Billing Errors &amp; Non-Delivery</h2>
           <p>
-            本站 <strong>Quant Lab 量化实验室</strong>（含策略回测、SWCS 系统、小红书指数及场外基金择时）与 <strong>Aether Valuation</strong> 等工具均属于技术验证与个人研究展示：
+            若因网络波动、支付网关回调延迟或系统异常导致重复扣款，或支付成功后 24 小时内仍未正常生效对应权益，请及时联系客服核实，我们承诺 <strong>100% 补发或原路全额退款</strong>。
+          </p>
+        </section>
+
+        <section>
+          <h2>3. 如何申请退款 · How to Request a Refund</h2>
+          <p>
+            请使用您的下单邮箱或站内绑定邮箱，发送邮件至 <a href="mailto:support@nextifyos.com">support@nextifyos.com</a>，并在正文中提供以下信息：
           </p>
           <ul>
-            <li>展示的指数点位、回撤测算、信号标签与 AI 生成内容<strong>不构成任何形式的投资建议、证券买卖邀约或收益保证</strong>。</li>
-            <li>历史回测与公开接口行情可能受延迟或口径差异影响，实际投资决策请结合官方净值与自身风险承受能力独立判断。</li>
+            <li>订单编号（Order ID，可在支付成功邮件回执中查看）</li>
+            <li>购买时填写的邮箱及站内用户名</li>
+            <li>简短的退款原因说明（便于我们持续改进产品体验）</li>
           </ul>
-        </section>
-
-        <section>
-          <h2>3. 合理使用与外链说明</h2>
           <p>
-            请勿对本站接口执行恶意高频抓取、注入或未授权自动化攻击。本站可能包含指向 GitHub、X、LinkedIn 或第三方资讯源的外部链接，其内容与隐私实践由对应第三方自行负责。
+            我们将在收到邮件后的 <strong>2 个工作日内</strong> 完成核验并回复确认；审核通过后，款项将由支付处理方（Merchant of Record, Creem）原路退回至您的原支付账户（具体到账时间视发卡行或支付宝渠道而定，通常为 3–7 个工作日）。一般咨询也可联系 <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a>。
           </p>
         </section>
       </article>
@@ -118,8 +184,10 @@ const emit = defineEmits<{
 
 .legal-topbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.65rem 1rem;
   margin-bottom: 2.5rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid rgba(15, 23, 42, 0.08);

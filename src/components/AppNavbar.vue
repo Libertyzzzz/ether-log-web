@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   User, LogOut, FlaskConical, House, FileText,
   Twitter, Linkedin, Github,
-  Settings, Search, Coffee, Sparkles
+  Settings, Search, Sparkles, MapPin
 } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
 import type { LoginUser } from '../types/blog'
@@ -53,13 +53,13 @@ const emit = defineEmits<{
   toggleStatus: []
   openSearch: []
   openAiAssistant: []
-  openDonate: []
   logout: []
   toggleDark: []
   closeUserMenu: []
 }>()
 
 const isPortfolioHome = computed(() => route.name === 'home')
+const isTripPage = computed(() => route.name === 'trip' || route.name === 'trip-share')
 const isBlogContext = computed(() => {
   const name = String(route.name)
   const blogPageNames = ['blog', 'blog-guestbook', 'blog-post-detail', 'post-detail', 'profile', 'publish', 'publish-edit']
@@ -113,9 +113,7 @@ const checkMobile = () => {
 
 const contentPageNames = new Set([
   'blog', 'guestbook', 'profile',
-  'publish', 'publish-edit', 'quant-lab', 'tools', 'tool-detail',
-  'assessment-home', 'assessment-evaluate',
-  'assessment-processing', 'assessment-result', 'assessment-share'
+  'publish', 'publish-edit', 'quant-lab', 'trip', 'trip-share', 'tools', 'tool-detail'
 ])
 const isContentPage = computed(() => contentPageNames.has(String(route.name)))
 
@@ -240,10 +238,10 @@ onUnmounted(() => {
             @click.prevent="$emit('navigate', 'blog')"
           >Blog</a>
           <a
-            href="/assessment"
-            :class="{ active: String(route.name).startsWith('assessment') }"
-            @click.prevent="$emit('navigate', 'assessment')"
-          >Aether</a>
+            href="/trip"
+            :class="{ active: route.name === 'trip' || route.name === 'trip-share' }"
+            @click.prevent="$emit('navigate', 'trip')"
+          >Trip</a>
           <a
             href="/quant-lab"
             :class="{ active: route.name === 'quant-lab' }"
@@ -273,16 +271,6 @@ onUnmounted(() => {
           >
             <Sparkles :size="14" class="nav-ai-icon" />
             <span class="nav-ai-label">AI 助手</span>
-          </button>
-
-          <button
-            v-if="!isBlogContext"
-            type="button"
-            class="portfolio-coffee-btn"
-            title="来杯咖啡吧"
-            @click="emit('openDonate')"
-          >
-            <Coffee :size="17" />
           </button>
         </div>
 
@@ -336,12 +324,12 @@ onUnmounted(() => {
               type="button"
               :class="{ logged: isLoggedIn }"
               :title="isLoggedIn ? `已登录 · ${getLoginUserName(loginUser)}` : '点击登录'"
-              @click="isLoggedIn ? $emit('toggleStatus') : $emit('openLogin')"
+              @click="userMenuFromTabbar = false; isLoggedIn ? $emit('toggleStatus') : $emit('openLogin')"
             >
               <span class="portfolio-dot-inner"></span>
             </button>
             <Transition name="dropdown-fade">
-              <div v-if="isLoggedIn && showUserMenu && !isMobile" class="portfolio-user-menu portfolio-user-menu-simple" @click.stop>
+              <div v-if="isLoggedIn && showUserMenu && !userMenuFromTabbar" class="portfolio-user-menu portfolio-user-menu-simple" @click.stop>
                 <div class="dropdown-header">
                   <img class="dropdown-avatar" :src="loginUser.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Scribe'" alt="avatar" />
                   <div class="dropdown-user-info">
@@ -369,9 +357,9 @@ onUnmounted(() => {
 
 
     <div
-      v-if="!isPortfolioHome"
-      class="mobile-tabbar"
-      :class="[{ 'tabbar-hidden': !isVisible, 'tabbar-4col': isLoggedIn }]"
+      v-if="!isPortfolioHome && !isTripPage"
+      class="mobile-tabbar tabbar-4col"
+      :class="{ 'tabbar-hidden': !isVisible }"
       aria-label="移动端主导航"
     >
       <!-- 移动端 My 弹出菜单：直接在 tabbar 内用 absolute 定位，从上方弹出 -->
@@ -421,11 +409,11 @@ onUnmounted(() => {
       <button
         type="button"
         class="mobile-tabbar-item"
-        :class="{ active: route.name === 'quant-lab' }"
-        @click="$emit('openQuantLab')"
+        :class="{ active: route.name === 'trip' || route.name === 'trip-share' }"
+        @click="$emit('navigate', 'trip')"
       >
-        <FlaskConical :size="17" />
-        <span>Lab</span>
+        <MapPin :size="17" />
+        <span>Trip</span>
       </button>
       <button
         v-if="isLoggedIn"
@@ -436,6 +424,16 @@ onUnmounted(() => {
       >
         <User :size="17" />
         <span>My</span>
+      </button>
+      <button
+        v-else
+        type="button"
+        class="mobile-tabbar-item"
+        :class="{ active: route.name === 'quant-lab' }"
+        @click="$emit('openQuantLab')"
+      >
+        <FlaskConical :size="17" />
+        <span>Lab</span>
       </button>
     </div>
   </div>
@@ -1238,26 +1236,6 @@ kbd {
   font-size: 0.74rem;
 }
 
-.portfolio-coffee-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.4rem;
-  background: transparent;
-  border: 0;
-  color: #111111;
-  cursor: pointer;
-  border-radius: 8px;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
-  flex-shrink: 0;
-}
-
-.portfolio-coffee-btn:hover {
-  background: rgba(0, 0, 0, 0.06);
-  color: #6F4E37;
-  transform: translateY(-1px);
-}
-
 .portfolio-chevron {
   transition: transform 0.2s ease;
 }
@@ -1601,42 +1579,119 @@ kbd {
   }
 }
 
-/* ════════════════════════════════
-   iOS 移动端 Portfolio 导航重设计
-   ════════════════════════════════ */
+/* ══════════════════════════════════════════════════
+   移动端顶部栏：与 Web 端保持同一套品牌结构，放不下时横向流畅滑动
+   ══════════════════════════════════════════════════ */
 @media (max-width: 768px) {
   .portfolio-nav {
     padding-top: env(safe-area-inset-top, 0px);
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
   }
+
+  .portfolio-nav::after {
+    content: '';
+    position: absolute;
+    top: env(safe-area-inset-top, 0px);
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.94) 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
   .portfolio-nav-inner {
-    flex-wrap: nowrap;
     height: 52px;
-    padding: 0 0.6rem;
-    gap: 0.35rem;
+    padding: 0 1.8rem 0 0.85rem;
+    gap: 0.55rem;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
     overflow-x: auto;
+    overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    scroll-snap-type: x proximity;
   }
+
   .portfolio-nav-inner::-webkit-scrollbar {
     display: none;
   }
 
   .portfolio-brand {
-    gap: 0.35rem;
     flex-shrink: 0;
+    padding-right: 0.15rem;
   }
-  .portfolio-brand-mark {
-    width: 28px;
-    height: 28px;
-    font-size: 1.1rem;
-    border-radius: 6px;
+
+  .portfolio-brand :deep(.brand-logo) {
+    gap: 0.42rem;
   }
-  .portfolio-brand-name {
+
+  .portfolio-brand :deep(.brand-mark-svg) {
+    width: 25px;
+    height: 25px;
+  }
+
+  .portfolio-brand :deep(.brand-wordmark) {
     font-size: 0.82rem;
-    line-height: 1.1;
+    letter-spacing: 0.12em;
   }
-  .portfolio-brand-name small {
-    display: none;
+
+  .portfolio-links {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    flex: 0 0 auto;
+  }
+
+  .portfolio-links > a,
+  .portfolio-links > button {
+    padding: 0.38rem 0.55rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #475569;
+    background: transparent;
+    border-radius: 6px;
+    min-height: 34px;
+    scroll-snap-align: start;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .portfolio-links > a.active,
+  .portfolio-links > button.active {
+    color: #0f172a;
+    font-weight: 700;
+    background: transparent;
+  }
+
+  .portfolio-links > a.active::after,
+  .portfolio-links > button.active::after {
+    bottom: 0.18rem;
+    width: 16px;
+    height: 2px;
+    background: #0f172a;
+  }
+
+  .portfolio-links > .nav-ai-toggle {
+    padding: 0.26rem 0.58rem;
+    font-size: 0.74rem;
+    min-height: 28px;
+    margin-left: 0.15rem;
+  }
+
+  .portfolio-links > .portfolio-search-btn {
+    padding: 0.26rem 0.55rem;
+    min-height: 28px;
+  }
+
+  .portfolio-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
   }
 
   .portfolio-social {
@@ -1644,102 +1699,26 @@ kbd {
   }
 
   .portfolio-main-action {
-    padding: 0.35rem 0.7rem;
-    font-size: 0.72rem;
-    min-height: 28px;
-    flex-shrink: 0;
-    border-radius: 8px;
+    padding: 0.34rem 0.78rem;
+    font-size: 0.74rem;
+    border-radius: 999px;
   }
 
   .portfolio-admin-entry {
-    padding: 0.3rem 0.55rem;
-    font-size: 0.68rem;
-    gap: 0.25rem;
-    flex-shrink: 0;
-    min-height: 28px;
-  }
-  .portfolio-admin-entry.has-chevron {
-    padding-right: 0.4rem;
-  }
-  .portfolio-admin-entry svg:first-child {
-    width: 13px;
-    height: 13px;
-  }
-  .portfolio-admin-entry .portfolio-chevron {
-    width: 10px;
-    height: 10px;
-  }
-  .portfolio-system-menu {
-    right: 0;
-    left: auto;
-    min-width: 130px;
-  }
-
-  .portfolio-actions {
-    flex-shrink: 0;
-  }
-
-  .portfolio-links {
-    order: initial;
-    width: auto;
-    flex: 0 0 auto;
-    min-width: 0;
-    display: flex;
-    gap: 0.25rem;
-    overflow: visible;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    justify-content: flex-start;
-  }
-  .portfolio-links::-webkit-scrollbar {
-    display: none;
-  }
-
-  .portfolio-links > button,
-  .portfolio-links > a {
-    flex-shrink: 0;
-    padding: 0.3rem 0.65rem;
+    padding: 0.28rem 0.58rem;
     font-size: 0.72rem;
-    font-weight: 600;
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.05);
-    color: #111111;
-    min-height: 28px;
-    transition: background 0.2s ease, color 0.2s ease;
-    -webkit-tap-highlight-color: transparent;
-    text-decoration: none;
   }
-  .portfolio-links > button:active,
-  .portfolio-links > a:active {
-    background: rgba(0, 0, 0, 0.12);
-  }
-  .portfolio-links > button.active,
-  .portfolio-links > a.active {
-    background: #111111;
-    color: #FDF800;
-    font-weight: 700;
-  }
-  .portfolio-links > button.active::after,
-  .portfolio-links > a.active::after {
-    display: none;
-  }
-  .portfolio-links > .nav-ai-toggle {
-    flex-shrink: 0;
-    padding: 0.28rem 0.6rem;
-    font-size: 0.72rem;
-    min-height: 28px;
-    background: rgba(245, 243, 255, 0.92);
-    border: 1px solid rgba(196, 181, 253, 0.65);
-    color: #4f46e5;
-  }
-  .portfolio-links > .portfolio-coffee-btn {
-    flex-shrink: 0;
+
+  .portfolio-status-dot {
     width: 28px;
     height: 28px;
-    padding: 0;
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.05);
-    color: #111111;
+  }
+
+  .portfolio-user-menu {
+    position: fixed;
+    top: calc(52px + env(safe-area-inset-top, 0px) + 6px);
+    right: 0.75rem;
+    z-index: 1005;
   }
 }
 
@@ -1748,48 +1727,7 @@ kbd {
     display: none;
   }
   .portfolio-links > .portfolio-search-btn {
-    padding: 0.28rem 0.5rem;
-  }
-}
-
-@media (max-width: 420px) {
-  .portfolio-nav-inner {
-    padding: 0 0.45rem;
-    gap: 0.25rem;
-    height: 48px;
-  }
-  .portfolio-brand-mark {
-    width: 26px;
-    height: 26px;
-    font-size: 1rem;
-    border-radius: 5px;
-  }
-  .portfolio-brand-name {
-    font-size: 0.76rem;
-  }
-  .portfolio-main-action {
-    padding: 0.3rem 0.55rem;
-    font-size: 0.68rem;
-    min-height: 26px;
-  }
-  .portfolio-links {
-    gap: 0.18rem;
-  }
-  .portfolio-links > button,
-  .portfolio-links > a {
-    padding: 0.25rem 0.55rem;
-    font-size: 0.68rem;
-    min-height: 26px;
-  }
-  .portfolio-links > .nav-ai-toggle {
-    padding: 0.24rem 0.5rem;
-    font-size: 0.68rem;
-    min-height: 26px;
-  }
-  .portfolio-links > .portfolio-coffee-btn {
-    width: 26px;
-    height: 26px;
-    min-height: 26px;
+    padding: 0.26rem 0.45rem;
   }
 }
 
