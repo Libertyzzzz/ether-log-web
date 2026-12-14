@@ -8,7 +8,7 @@ const DEMO_PAYLOAD = {
   sub: 'user_2026',
   name: 'Cassian',
   role: 'ADMIN',
-  iss: 'https://nextify.cn',
+  iss: 'https://nextifyos.com',
   iat: 1797080000,
   exp: 1893456000,
 }

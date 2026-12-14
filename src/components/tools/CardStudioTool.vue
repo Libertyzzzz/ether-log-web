@@ -122,7 +122,7 @@ const state = reactive({
   title: '把复杂留给内核，把简单还给界面。',
   body: '打开即用、实时反馈、可预期的输出，才是数字工具最长久的质感。',
   author: 'Cassian',
-  source: 'nextify.cn',
+  source: 'nextifyos.com',
   dateText: '2026.12.12',
 
   socialName: 'Cassian',
@@ -239,7 +239,7 @@ function resetDemo() {
   state.fontScale = 100
   state.showWatermark = true
   state.author = 'Cassian'
-  state.source = 'nextify.cn'
+  state.source = 'nextifyos.com'
   state.dateText = '2026.12.12'
   state.socialAvatarData = ''
   applyTemplatePreset(state.template)
@@ -404,7 +404,7 @@ async function copyImageToClipboard() {
               :class="{ 'is-light-bg': state.bgId === 'paper' || state.bgId === 'titanium' || state.bgId === 'white' }"
             >
               <Sparkles :size="11" />
-              <span>nextify.cn</span>
+              <span>nextifyos.com</span>
             </div>
           </div>
         </div>

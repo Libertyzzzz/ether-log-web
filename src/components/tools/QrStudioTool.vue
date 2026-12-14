@@ -30,7 +30,7 @@ const errorMessage = ref('')
 
 const state = reactive({
   payloadMode: 'url' as PayloadMode,
-  urlValue: 'https://nextify.cn',
+  urlValue: 'https://nextifyos.com',
   textValue: 'Hello from NEXTIFY Tools',
   wifiSsid: 'NEXTIFY-Studio',
   wifiPassword: '',
@@ -38,8 +38,8 @@ const state = reactive({
   vcardName: 'Cassian',
   vcardOrg: 'NEXTIFY Studio',
   vcardPhone: '',
-  vcardEmail: 'hello@nextify.cn',
-  vcardUrl: 'https://nextify.cn',
+  vcardEmail: 'hello@nextifyos.com',
+  vcardUrl: 'https://nextifyos.com',
 
   dotShape: 'rounded' as DotShape,
   colorPresetId: 'cobalt',
@@ -49,7 +49,7 @@ const state = reactive({
   badgeMode: 'nextify' as CenterBadgeMode,
   badgeText: 'NX',
   badgeImageData: '',
-  caption: 'NEXTIFY.CN',
+  caption: 'NEXTIFYOS.COM',
 })
 
 const effectiveEcc = computed<QRCodeErrorCorrectionLevel>(() =>
@@ -58,7 +58,7 @@ const effectiveEcc = computed<QRCodeErrorCorrectionLevel>(() =>
 
 const encodedPayload = computed(() => {
   if (state.payloadMode === 'url') {
-    return state.urlValue.trim() || 'https://nextify.cn'
+    return state.urlValue.trim() || 'https://nextifyos.com'
   }
   if (state.payloadMode === 'text') {
     return state.textValue.trim() || 'NEXTIFY'
@@ -362,11 +362,11 @@ function downloadSvg() {
 
 function resetQrDefaults() {
   state.payloadMode = 'url'
-  state.urlValue = 'https://nextify.cn'
+  state.urlValue = 'https://nextifyos.com'
   state.dotShape = 'rounded'
   selectColorPreset(COLOR_PRESETS[1])
   state.badgeMode = 'nextify'
-  state.caption = 'NEXTIFY.CN'
+  state.caption = 'NEXTIFYOS.COM'
 }
 
 watch(
@@ -433,7 +433,7 @@ onMounted(async () => {
 
       <!-- Content Block -->
       <div class="qr-block">
-        <input v-if="state.payloadMode === 'url'" v-model="state.urlValue" type="url" placeholder="https://nextify.cn" />
+        <input v-if="state.payloadMode === 'url'" v-model="state.urlValue" type="url" placeholder="https://nextifyos.com" />
 
         <textarea v-else-if="state.payloadMode === 'text'" v-model="state.textValue" rows="3" placeholder="输入文本..." />
 

@@ -2,7 +2,7 @@ import { computed, type ComputedRef } from 'vue'
 import { useHead } from '@unhead/vue'
 import { getToolBySlug, TOOLS_CATALOG } from '../components/tools/toolsCatalog'
 
-const SITE_URL = 'https://nextify.cn'
+const SITE_URL = 'https://nextifyos.com'
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.png`
 const DEFAULT_DESC =
   'Cassian 的个人作品集。技术写作、AI实验、量化研究与人间估值，共同组成一个持续生长的数字工作台。'

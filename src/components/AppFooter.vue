@@ -77,7 +77,7 @@ const emit = defineEmits<{
               <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer">LinkedIn</a>
             </li>
             <li>
-              <a href="mailto:hello@nextify.cn">hello@nextify.cn</a>
+              <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a>
             </li>
           </ul>
         </div>

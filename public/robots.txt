@@ -7,4 +7,4 @@ Disallow: /profile
 Disallow: /api/
 
 # Sitemaps
-Sitemap: https://nextify.cn/sitemap.xml
+Sitemap: https://nextifyos.com/sitemap.xml

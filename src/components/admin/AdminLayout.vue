@@ -49,7 +49,7 @@ const isLoadingPreview = ref(false)
 const isCopied = ref(false)
 
 const fullPreviewUrl = computed(() => {
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://nextify.cn'
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://nextifyos.com'
   return `${origin}/?preview=${previewConfig.value.code}`
 })
 

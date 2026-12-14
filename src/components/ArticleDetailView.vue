@@ -30,7 +30,7 @@ defineEmits<{
 }>()
 
 // --- SEO Meta Tags ---
-const SITE_URL = 'https://nextify.cn'
+const SITE_URL = 'https://nextifyos.com'
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.png`
 
 function toIso8601(raw?: string | null): string | undefined {

@@ -8,7 +8,7 @@ const DIST_DIR = path.join(ROOT_DIR, 'dist')
 const DIST_INDEX = path.join(DIST_DIR, 'index.html')
 const CATALOG_PATH = path.join(ROOT_DIR, 'src', 'components', 'tools', 'toolsCatalog.json')
 
-const SITE_URL = 'https://nextify.cn'
+const SITE_URL = 'https://nextifyos.com'
 
 function escapeHtml(value) {
   return String(value)

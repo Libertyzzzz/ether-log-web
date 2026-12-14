@@ -194,8 +194,8 @@ useHead(
   computed(() => {
     const isShare = Boolean(route.params.shareId)
     const canonical = isShare
-      ? `https://nextify.cn/assessment/share/${route.params.shareId}`
-      : 'https://nextify.cn/assessment'
+      ? `https://nextifyos.com/assessment/share/${route.params.shareId}`
+      : 'https://nextifyos.com/assessment'
     const title = 'Aether Valuation 人间估值 — NEXTIFY'
     const description = '基于多维度特征与 AI 对话分析的个人价值评估实验，生成可分享的专属估值报告。'
     return {

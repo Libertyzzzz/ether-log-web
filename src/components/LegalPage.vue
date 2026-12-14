@@ -62,7 +62,7 @@ const emit = defineEmits<{
         <section>
           <h2>3. 您的权利与联系方式</h2>
           <p>
-            您可以随时在浏览器设置中清除本地存储，或通过留言板及邮箱 <a href="mailto:hello@nextify.cn">hello@nextify.cn</a> 联系 Cassian 查询、更正或删除相关账号留言记录。
+            您可以随时在浏览器设置中清除本地存储，或通过留言板及邮箱 <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a> 联系 Cassian 查询、更正或删除相关账号留言记录。
           </p>
         </section>
       </article>

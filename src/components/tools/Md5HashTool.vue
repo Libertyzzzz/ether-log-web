@@ -7,7 +7,7 @@ import { toast } from '../../utils/toast'
 type HashMode = 'text' | 'file'
 
 const mode = ref<HashMode>('text')
-const textInput = ref('nextify.cn')
+const textInput = ref('nextifyos.com')
 const saltInput = ref('')
 const textSha256 = ref('')
 
