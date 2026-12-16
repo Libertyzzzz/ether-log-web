@@ -196,11 +196,15 @@ function formatDate(dateStr: string) {
   if (!dateStr) return ''
   return dateStr.slice(0, 10)
 }
+
+function isCjkTitle(title?: string): boolean {
+  return Boolean(title && /[\u4e00-\u9fff]/.test(title))
+}
 </script>
 
 <template>
   <div class="home-page">
-    <h1 class="sr-only">NEXTIFY 技术博客与文章归档</h1>
+    <h1 class="sr-only">NEXTIFY Engineering Notes &amp; Articles</h1>
     <!-- ── 1. Hero 区：大图特色文章 + Trending 侧栏 ── -->
     <section class="bm-hero">
       <div class="bm-hero-inner">
@@ -372,7 +376,7 @@ function formatDate(dateStr: string) {
             </div>
           </div>
           <div v-else-if="!filteredArticles.length" class="bm-empty">
-            <p>暂无文章</p>
+            <p>No articles yet</p>
           </div>
 
           <!-- 文章列表：左图右文 -->
@@ -388,7 +392,10 @@ function formatDate(dateStr: string) {
                 <span class="bm-category-badge">{{ getArticleCategory(post) }}</span>
               </div>
               <div class="bm-article-body">
-                <div class="bm-article-date"><Calendar :size="11" /> {{ formatDate(post.createTime) }}</div>
+                <div class="bm-article-date">
+                  <span><Calendar :size="11" /> {{ formatDate(post.createTime) }}</span>
+                  <span v-if="isCjkTitle(post.title)" class="bm-lang-tag" title="Written in Chinese">CN</span>
+                </div>
                 <h3 class="bm-article-title">
                   <a
                     class="bm-article-link"
@@ -401,7 +408,7 @@ function formatDate(dateStr: string) {
                   <span class="bm-article-author">{{ resolveAuthor(post) || 'Cassian' }}</span>
                 </div>
                 <p class="bm-article-excerpt">{{ getArticleSummary(post) }}</p>
-                <span class="bm-article-read">阅读全文 <ChevronRight :size="13" class="bm-read-arrow" /></span>
+                <span class="bm-article-read">Read more <ChevronRight :size="13" class="bm-read-arrow" /></span>
               </div>
               <div v-if="showActions" class="bm-card-admin" @click.stop>
                 <button type="button" class="bm-admin-btn" @click="$emit('editArticle', post)">Edit</button>
@@ -453,26 +460,26 @@ function formatDate(dateStr: string) {
             <div class="bm-quick-list">
               <button class="bm-quick-item" @click="$emit('navigate', 'profile')">
                 <span class="bm-quick-icon">👤</span>
-                <span class="bm-quick-label">个人主页</span>
+                <span class="bm-quick-label">Profile</span>
               </button>
               <button v-if="canAccessDashboard" class="bm-quick-item" @click="$emit('navigate', 'dashboard')">
                 <span class="bm-quick-icon">📊</span>
-                <span class="bm-quick-label">数据面板</span>
+                <span class="bm-quick-label">Dashboard</span>
               </button>
               <button v-if="canAccessSystem" class="bm-quick-item" @click="$emit('navigate', 'system')">
                 <span class="bm-quick-icon">⚙️</span>
-                <span class="bm-quick-label">系统管理</span>
+                <span class="bm-quick-label">System</span>
               </button>
             </div>
           </div>
 
-          <!-- 未登录：登录提示 -->
+          <!-- Sign-in prompt when logged out -->
           <div v-else class="bm-side-card bm-login-tip-card">
             <div class="bm-side-title">
               <span class="bm-side-title-dot"></span>
               MEMBERS
             </div>
-            <button class="bm-login-tip-btn" @click="$emit('openLogin')">点击登录</button>
+            <button class="bm-login-tip-btn" @click="$emit('openLogin')">Sign In</button>
           </div>
 
           <!-- Trending Posts -->
@@ -1204,7 +1211,27 @@ function formatDate(dateStr: string) {
   margin-bottom: 0.5rem;
   display: inline-flex;
   align-items: center;
+  gap: 0.45rem;
+}
+
+.bm-article-date > span:first-child {
+  display: inline-flex;
+  align-items: center;
   gap: 0.3rem;
+}
+
+.bm-lang-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.38rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  color: var(--bm-text-muted);
+  background: var(--bm-surface-alt, rgba(15, 23, 42, 0.05));
+  border: 1px solid var(--bm-border);
+  border-radius: 4px;
 }
 
 .bm-article-date svg {

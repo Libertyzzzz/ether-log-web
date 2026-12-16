@@ -95,7 +95,7 @@ function handleKeyDown(e: KeyboardEvent) {
             ref="searchInput"
             v-model="searchQuery"
             type="text"
-            placeholder="搜索文章、内容或分类..."
+            placeholder="Search notes, content, or categories..."
             class="search-input"
           />
           <Loader2 v-if="isLoading" :size="18" class="animate-spin loading-icon" />
@@ -115,7 +115,7 @@ function handleKeyDown(e: KeyboardEvent) {
             <FileText :size="18" class="item-icon" />
             <div class="item-info">
               <span class="item-title">{{ item.title }}</span>
-              <span class="item-desc">{{ item.summary || '无内容摘要' }}</span>
+              <span class="item-desc">{{ item.summary || 'No summary available' }}</span>
             </div>
             <CornerDownLeft :size="14" class="enter-icon" />
           </div>
@@ -129,18 +129,18 @@ function handleKeyDown(e: KeyboardEvent) {
               <div class="skeleton-line w40"></div>
             </div>
           </div>
-          <p class="loading-tip">正在搜索 "{{ searchQuery }}" ...</p>
+          <p class="loading-tip">Searching for "{{ searchQuery }}" ...</p>
         </div>
 
         <div v-else-if="searchQuery" class="search-empty">
-          <p>没有找到与 "{{ searchQuery }}" 相关的结果</p>
+          <p>No results found for "{{ searchQuery }}"</p>
         </div>
 
         <div class="search-footer">
           <div class="footer-tip">
-            <span><Command :size="12" /> K</span> 唤起
+            <span><Command :size="12" /> K</span> to open
           </div>
-          <div class="footer-tip">按上下键选择，回车确认</div>
+          <div class="footer-tip">Use ↑↓ to select, Enter to open</div>
         </div>
       </div>
     </div>

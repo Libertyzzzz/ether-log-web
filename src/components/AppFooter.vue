@@ -13,59 +13,59 @@ const emit = defineEmits<{
       <div class="footer-grid">
         <!-- Brand Column -->
         <div class="footer-brand">
-          <a href="/" class="footer-brand-link" aria-label="NEXTIFY 首页" @click.prevent="emit('navigate', 'home')">
+          <a href="/" class="footer-brand-link" aria-label="NEXTIFY Home" @click.prevent="emit('navigate', 'home')">
             <BrandLogo variant="wordmark" size="md" />
           </a>
           <p class="footer-desc">
-            聚焦系统工程、技术写作、旅行手账与效率工具的数字工作台。
+            Independent software studio crafting privacy-first browser utilities, smart travel planning, and engineering notes.
           </p>
-          <span class="footer-studio-badge">Independent Studio · Built by Cassian</span>
+          <span class="footer-studio-badge">Independent Software Studio</span>
         </div>
 
         <!-- Product Links -->
         <div class="footer-col">
-          <span class="footer-col-title">产品与实验</span>
+          <span class="footer-col-title">Products</span>
           <ul class="footer-link-list">
             <li>
-              <a href="/quant-lab" @click.prevent="emit('navigate', 'quant-lab')">Quant Lab 量化实验室</a>
+              <a href="/tools" @click.prevent="emit('navigate', 'tools')">NEXTIFY Tools</a>
             </li>
             <li>
-              <a href="/tools" @click.prevent="emit('navigate', 'tools')">Tools 在线工具箱</a>
+              <a href="/trip" @click.prevent="emit('navigate', 'trip')">NEXTIFY Trip</a>
             </li>
             <li>
-              <a href="/trip" @click.prevent="emit('navigate', 'trip')">NEXTIFY Trip 旅行手账</a>
+              <button type="button" class="footer-link-btn" @click="emit('openAiAssistant')">Ask AI</button>
             </li>
             <li>
-              <button type="button" class="footer-link-btn" @click="emit('openAiAssistant')">AI 智能助手</button>
-            </li>
-            <li>
-              <a href="/downloads" @click.prevent="emit('navigate', 'downloads')">资源下载</a>
+              <a href="/downloads" @click.prevent="emit('navigate', 'downloads')">Downloads</a>
             </li>
           </ul>
         </div>
 
         <!-- Content Links -->
         <div class="footer-col">
-          <span class="footer-col-title">内容与交流</span>
+          <span class="footer-col-title">Resources</span>
           <ul class="footer-link-list">
             <li>
-              <a href="/" @click.prevent="emit('navigate', 'home')">首页</a>
+              <a href="/" @click.prevent="emit('navigate', 'home')">Home</a>
             </li>
             <li>
-              <a href="/blog" @click.prevent="emit('navigate', 'blog')">技术博客</a>
+              <a href="/blog" @click.prevent="emit('navigate', 'blog')">Notes (CN)</a>
             </li>
             <li>
-              <a href="/blog/guestbook" @click.prevent="emit('navigate', 'guestbook')">留言板</a>
+              <a href="/quant-lab" @click.prevent="emit('navigate', 'quant-lab')">Quant Lab</a>
             </li>
             <li>
-              <a href="/rss">RSS 订阅</a>
+              <a href="/blog/guestbook" @click.prevent="emit('navigate', 'guestbook')">Guestbook</a>
+            </li>
+            <li>
+              <a href="/rss">RSS Feed</a>
             </li>
           </ul>
         </div>
 
         <!-- Connect Links -->
         <div class="footer-col">
-          <span class="footer-col-title">联系与外链</span>
+          <span class="footer-col-title">Connect</span>
           <ul class="footer-link-list">
             <li>
               <a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a>
@@ -88,13 +88,13 @@ const emit = defineEmits<{
 
       <!-- Bottom Legal Bar -->
       <div class="footer-bottom">
-        <span class="footer-copy">© 2026 NEXTIFY · Cassian. All rights reserved.</span>
+        <span class="footer-copy">© 2026 NEXTIFY. All rights reserved.</span>
         <div class="footer-legal-links">
-          <a href="/privacy" @click.prevent="emit('navigate', 'privacy')">隐私政策</a>
+          <a href="/privacy" @click.prevent="emit('navigate', 'privacy')">Privacy Policy</a>
           <span class="footer-dot" aria-hidden="true">·</span>
-          <a href="/terms" @click.prevent="emit('navigate', 'terms')">使用条款</a>
+          <a href="/terms" @click.prevent="emit('navigate', 'terms')">Terms of Service</a>
           <span class="footer-dot" aria-hidden="true">·</span>
-          <a href="/refund" @click.prevent="emit('navigate', 'refund')">退款政策</a>
+          <a href="/refund" @click.prevent="emit('navigate', 'refund')">Refund Policy</a>
         </div>
       </div>
     </div>

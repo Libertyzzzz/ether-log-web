@@ -61,26 +61,26 @@ function cancelComposer() {
 
 async function submitFromComposer() {
   if (!props.isLoggedIn && props.allowAnonymous === false) {
-    commentError.value = '请登录后发表评论。'
+    commentError.value = 'Please sign in to post a comment.'
     emit('require-login')
     return
   }
   if (!newCommentContent.value.trim()) {
-    commentError.value = '评论内容不能为空。'
+    commentError.value = 'Comment cannot be empty.'
     return
   }
   if (props.articleId === null) {
-    commentError.value = '无法获取文章ID，请刷新页面。'
+    commentError.value = 'Missing article ID. Please refresh the page.'
     return
   }
   // If not logged in, consult backend check: only require nickname/email when backend indicates user hasn't commented before
   if (!props.isLoggedIn && anonymousChecked.value && anonymousHasCommented.value === false) {
     if (!anonymousNickname.value.trim()) {
-      commentError.value = '请填写昵称。'
+      commentError.value = 'Please enter a display name.'
       return
     }
     if (!anonymousEmail.value.trim()) {
-      commentError.value = '请填写邮箱。'
+      commentError.value = 'Please enter an email address.'
       return
     }
   }
@@ -150,41 +150,41 @@ onMounted(() => {
   <div :class="['comment-section', `variant-${variant || 'card'}`]">
     <div class="comment-header-line">
       <div class="comment-title-group">
-        <h2 class="comment-section-title">{{ variant === 'inline' ? '评论' : '全部留言' }}</h2>
+        <h2 class="comment-section-title">{{ variant === 'inline' ? 'Comments' : 'All Notes' }}</h2>
         <span class="comment-count-pill">{{ totalComments }}</span>
       </div>
-      <div v-if="!isLoggedIn" class="comment-login-inline">游客可直接留言</div>
+      <div v-if="!isLoggedIn" class="comment-login-inline">Guest posting enabled</div>
     </div>
 
-    <!-- 留言板模式：输入框置顶，无需翻过所有留言才能写 -->
+    <!-- Guestbook mode: top composer -->
     <div v-if="variant !== 'inline'" class="inline-composer top-composer">
       <div v-if="!composerOpen" class="composer-placeholder" @click="openComposer">
-        <span>写下你的留言、建议或技术交流...</span>
-        <span class="composer-trigger-pill">写留言</span>
+        <span>Leave a note, feedback, or technical question...</span>
+        <span class="composer-trigger-pill">Write a Note</span>
       </div>
       <div v-else class="composer-expanded">
         <div v-if="!isLoggedIn && anonymousChecked && anonymousHasCommented === false" class="anonymous-form">
-          <input v-model="anonymousNickname" type="text" placeholder="昵称（必填）" :disabled="isSubmitting" />
-          <input v-model="anonymousEmail" type="email" placeholder="邮箱（必填）" :disabled="isSubmitting" />
-          <input v-model="anonymousWebsite" type="text" placeholder="个人网站（选填）" :disabled="isSubmitting" />
+          <input v-model="anonymousNickname" type="text" placeholder="Name (required)" :disabled="isSubmitting" />
+          <input v-model="anonymousEmail" type="email" placeholder="Email (required)" :disabled="isSubmitting" />
+          <input v-model="anonymousWebsite" type="text" placeholder="Website (optional)" :disabled="isSubmitting" />
         </div>
         <div v-else-if="!isLoggedIn && (anonymousProfileReady || anonymousHasCommented)" class="anonymous-identity-hint">
-          <span>以 <b>{{ anonymousNickname }}</b> 身份发表</span>
-          <span class="identity-switch" @click="clearAnonymousProfile">切换身份</span>
+          <span>Posting as <b>{{ anonymousNickname }}</b></span>
+          <span class="identity-switch" @click="clearAnonymousProfile">Switch</span>
         </div>
-        <textarea v-model="newCommentContent" placeholder="支持 Markdown 语法，写下你的留言..." rows="4" :disabled="isSubmitting"></textarea>
+        <textarea v-model="newCommentContent" placeholder="Write your note (Markdown supported)..." rows="4" :disabled="isSubmitting"></textarea>
         <div class="composer-actions">
-          <button @click="submitFromComposer" :disabled="isSubmitting || !newCommentContent.trim()">发布留言</button>
-          <button @click="cancelComposer" type="button">取消</button>
+          <button @click="submitFromComposer" :disabled="isSubmitting || !newCommentContent.trim()">Post Note</button>
+          <button @click="cancelComposer" type="button">Cancel</button>
         </div>
         <div v-if="commentError" class="comment-error">{{ commentError }}</div>
       </div>
     </div>
 
     <div class="comment-list-container">
-      <p v-if="isLoadingComments" class="loading-message">加载留言中...</p>
+      <p v-if="isLoadingComments" class="loading-message">Loading notes...</p>
       <p v-else-if="commentError && !comments.length" class="error-message">{{ commentError }}</p>
-      <p v-else-if="!comments.length" class="no-comments-message">{{ variant === 'inline' ? '还没有评论，来抢沙发吧 ☕' : '暂无留言，快来留下第一条足迹吧！' }}</p>
+      <p v-else-if="!comments.length" class="no-comments-message">{{ variant === 'inline' ? 'No comments yet — be the first to share your thoughts.' : 'No notes yet — leave the first message!' }}</p>
       <div v-else class="comment-tree">
         <CommentItemComponent
           v-for="comment in comments"
@@ -200,23 +200,23 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- 文章详情页 inline 模式：输入框保持在底部 -->
+    <!-- Article inline mode: bottom composer -->
     <div v-if="variant === 'inline'" class="inline-composer">
-      <div v-if="!composerOpen" class="composer-placeholder" @click="openComposer">写下你的评论...</div>
+      <div v-if="!composerOpen" class="composer-placeholder" @click="openComposer">Write a comment...</div>
       <div v-else class="composer-expanded">
         <div v-if="!isLoggedIn && anonymousChecked && anonymousHasCommented === false" class="anonymous-form">
-          <input v-model="anonymousNickname" type="text" placeholder="昵称（必填）" :disabled="isSubmitting" />
-          <input v-model="anonymousEmail" type="email" placeholder="邮箱（必填）" :disabled="isSubmitting" />
-          <input v-model="anonymousWebsite" type="text" placeholder="个人网站（选填）" :disabled="isSubmitting" />
+          <input v-model="anonymousNickname" type="text" placeholder="Name (required)" :disabled="isSubmitting" />
+          <input v-model="anonymousEmail" type="email" placeholder="Email (required)" :disabled="isSubmitting" />
+          <input v-model="anonymousWebsite" type="text" placeholder="Website (optional)" :disabled="isSubmitting" />
         </div>
         <div v-else-if="!isLoggedIn && (anonymousProfileReady || anonymousHasCommented)" class="anonymous-identity-hint">
-          <span>以 <b>{{ anonymousNickname }}</b> 身份发表</span>
-          <span class="identity-switch" @click="clearAnonymousProfile">切换身份</span>
+          <span>Posting as <b>{{ anonymousNickname }}</b></span>
+          <span class="identity-switch" @click="clearAnonymousProfile">Switch</span>
         </div>
-        <textarea v-model="newCommentContent" placeholder="发表你的评论..." rows="4" :disabled="isSubmitting"></textarea>
+        <textarea v-model="newCommentContent" placeholder="Write your comment..." rows="4" :disabled="isSubmitting"></textarea>
         <div class="composer-actions">
-          <button @click="submitFromComposer" :disabled="isSubmitting || !newCommentContent.trim()">发布</button>
-          <button @click="cancelComposer" type="button">取消</button>
+          <button @click="submitFromComposer" :disabled="isSubmitting || !newCommentContent.trim()">Post</button>
+          <button @click="cancelComposer" type="button">Cancel</button>
         </div>
         <div v-if="commentError" class="comment-error">{{ commentError }}</div>
       </div>

@@ -46,8 +46,8 @@ function openTool(slug: ToolSlug) {
       <!-- Light Airy Centered Header -->
       <header class="th-hero">
         <span class="th-kicker">NEXTIFY TOOLS</span>
-        <h1>在线工具箱</h1>
-        <p class="th-sub">本地运行 · 免登录 · 开箱即用</p>
+        <h1>Online Tools</h1>
+        <p class="th-sub">100% Local · No Sign-up · Instant</p>
 
         <div class="th-controls">
           <div class="th-search">
@@ -55,12 +55,12 @@ function openTool(slug: ToolSlug) {
             <input
               v-model="searchQuery"
               type="search"
-              placeholder="搜索工具：Excel、PDF、WebP、JWT、MD5..."
-              aria-label="搜索工具"
+              placeholder="Search tools: Excel, PDF, WebP, JWT, Cron, MD5..."
+              aria-label="Search tools"
             />
           </div>
 
-          <div class="th-cats" role="tablist" aria-label="工具分类">
+          <div class="th-cats" role="tablist" aria-label="Tool categories">
             <button
               v-for="cat in TOOL_CATEGORIES"
               :key="cat.key"
@@ -74,7 +74,7 @@ function openTool(slug: ToolSlug) {
       </header>
 
       <!-- Visual-First 3-Column Bento Grid -->
-      <section aria-label="工具列表">
+      <section aria-label="Tools directory">
         <div v-if="filteredTools.length" class="th-grid">
           <a
             v-for="tool in filteredTools"
@@ -182,7 +182,7 @@ function openTool(slug: ToolSlug) {
                     <span class="tok-dim">*</span>
                     <span class="tok-c">1-5</span>
                   </div>
-                  <span class="mini-cron-tag">工作日 09:30</span>
+                  <span class="mini-cron-tag">Weekdays 09:30</span>
                 </div>
               </template>
 
@@ -200,7 +200,7 @@ function openTool(slug: ToolSlug) {
               <template v-else-if="tool.slug === 'timestamp'">
                 <div class="mini-ts">
                   <code>1797083503</code>
-                  <span>秒 / 毫秒</span>
+                  <span>Sec / ms</span>
                 </div>
               </template>
 
@@ -225,17 +225,17 @@ function openTool(slug: ToolSlug) {
         </div>
 
         <div v-else class="th-empty">
-          <span>暂无匹配工具</span>
-          <button type="button" @click="searchQuery = ''; activeCategory = 'all'">重置</button>
+          <span>No matching tools</span>
+          <button type="button" @click="searchQuery = ''; activeCategory = 'all'">Reset</button>
         </div>
       </section>
 
       <!-- Subtle Minimal Bottom Strip -->
       <footer class="th-bottom-strip">
-        <span>探索更多：</span>
-        <a href="/quant-lab" @click.prevent="emit('navigate', 'quant-lab')">Quant Lab ↗</a>
+        <span>Explore more:</span>
+        <a href="/trip" @click.prevent="emit('navigate', 'trip')">NEXTIFY Trip ↗</a>
         <span class="th-dot" aria-hidden="true">·</span>
-        <a href="/blog" @click.prevent="emit('navigate', 'blog')">技术博客 ↗</a>
+        <a href="/blog" @click.prevent="emit('navigate', 'blog')">Engineering Notes ↗</a>
       </footer>
     </div>
   </main>

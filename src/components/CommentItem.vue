@@ -36,7 +36,7 @@ const hasChildren = computed(() => props.comment.children && props.comment.child
 const childCount = computed(() => props.comment.children?.length || 0)
 const anonymousProfileReadyItem = computed(() => isAnonymousProfileReady())
 const avatarFailed = ref(false)
-const authorDisplayName = computed(() => props.comment.nickname || props.comment.author || '访客')
+const authorDisplayName = computed(() => props.comment.nickname || props.comment.author || 'Guest')
 const authorInitial = computed(() => authorDisplayName.value.trim().charAt(0).toUpperCase())
 
 function toggleCollapse() {
@@ -70,15 +70,15 @@ function clearAnonymousProfileItem() {
 
 async function submitReply(): Promise<boolean> {
   if (!replyContent.value.trim()) {
-    errorMsg.value = '回复内容不能为空。'
+    errorMsg.value = 'Reply cannot be empty.'
     return false
   }
   if (!props.isLoggedIn && !anonymousNickname.value.trim()) {
-    errorMsg.value = '请填写昵称。'
+    errorMsg.value = 'Please enter a display name.'
     return false
   }
   if (!props.isLoggedIn && !anonymousEmail.value.trim()) {
-    errorMsg.value = '请填写邮箱。'
+    errorMsg.value = 'Please enter an email address.'
     return false
   }
 
@@ -103,7 +103,7 @@ async function submitReply(): Promise<boolean> {
     anonymousWebsite.value = ''
     emit('comment-posted')
   } else {
-    errorMsg.value = error.value || '回复提交失败，请稍后重试。'
+    errorMsg.value = error.value || 'Failed to submit reply. Please try again.'
   }
 
   isSubmitting.value = false
@@ -126,42 +126,42 @@ async function submitReply(): Promise<boolean> {
         <span class="comment-author">{{ authorDisplayName }}</span>
         <span v-if="comment.parentNickname" class="comment-reply-to">@{{ comment.parentNickname }}</span>
         <span class="comment-time">{{ comment.createTime }}</span>
-        <button type="button" class="comment-reply-btn" @click="openReply">回复</button>
+        <button type="button" class="comment-reply-btn" @click="openReply">Reply</button>
       </div>
       <p class="comment-content">{{ comment.content }}</p>
 
       <div v-if="showReplyBox" :class="['reply-box', `reply-box-${comment.id}`]">
         <div class="reply-box-header">
-          回复 <span class="reply-box-target">@{{ comment.nickname || comment.author }}</span>
+          Replying to <span class="reply-box-target">@{{ comment.nickname || comment.author }}</span>
         </div>
         <div v-if="!isLoggedIn && !anonymousProfileReadyItem" class="anonymous-form">
           <input
             v-model="anonymousNickname"
             type="text"
-            placeholder="昵称（必填）"
+            placeholder="Name (required)"
             :disabled="isSubmitting"
           />
-          <input v-model="anonymousEmail" type="email" placeholder="邮箱（必填）" :disabled="isSubmitting" />
+          <input v-model="anonymousEmail" type="email" placeholder="Email (required)" :disabled="isSubmitting" />
           <input
             v-model="anonymousWebsite"
             type="text"
-            placeholder="个人网站（选填）"
+            placeholder="Website (optional)"
             :disabled="isSubmitting"
           />
         </div>
         <div v-else-if="!isLoggedIn && anonymousProfileReadyItem" class="anonymous-identity-hint">
-          <span>以 <b>{{ anonymousNickname }}</b> 身份回复</span>
-          <span class="identity-switch" @click="clearAnonymousProfileItem">切换身份</span>
+          <span>Replying as <b>{{ anonymousNickname }}</b></span>
+          <span class="identity-switch" @click="clearAnonymousProfileItem">Switch</span>
         </div>
         <textarea
           v-model="replyContent"
-          placeholder="写下你的回复..."
+          placeholder="Write your reply..."
           rows="3"
           :disabled="isSubmitting"
         ></textarea>
         <div class="composer-actions">
-          <button @click="submitReply" :disabled="isSubmitting || !replyContent.trim()">发布回复</button>
-          <button @click="cancelReply" type="button">取消</button>
+          <button @click="submitReply" :disabled="isSubmitting || !replyContent.trim()">Post Reply</button>
+          <button @click="cancelReply" type="button">Cancel</button>
         </div>
         <div v-if="errorMsg" class="comment-error">{{ errorMsg }}</div>
       </div>
@@ -171,7 +171,7 @@ async function submitReply(): Promise<boolean> {
       <div class="comment-collapse-bar" @click="toggleCollapse">
         <span class="collapse-icon">{{ collapsed ? '▸' : '▾' }}</span>
         <span class="collapse-text"
-          >{{ collapsed ? `展开 ${childCount} 条回复` : `收起 ${childCount} 条回复` }}</span
+          >{{ collapsed ? `Show ${childCount} ${childCount === 1 ? 'reply' : 'replies'}` : `Hide ${childCount} ${childCount === 1 ? 'reply' : 'replies'}` }}</span
         >
       </div>
       <div v-if="!collapsed" class="comment-children">

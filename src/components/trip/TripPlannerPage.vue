@@ -64,14 +64,14 @@ import type {
   TripThemeId,
 } from './tripTypes'
 
-const HISTORY_STORAGE_KEY = 'nextify_trip_history_v2'
+const HISTORY_STORAGE_KEY = 'nextify_trip_history_v3_en'
 const MAX_HISTORY_ITEMS = 5
 
 const LOADING_STEPS = [
-  '校准目的地实时天气与商圈网格',
-  '以锚定酒店为圆心计算各景点距离',
-  '按顺路片区排布每日极简动线',
-  '核算酒店大头占比与本地避坑指南',
+  'Fetching global destination forecast & city grid',
+  'Calculating stop distances around your anchor hotel',
+  'Clustering daily highlights with zero backtracking',
+  'Balancing hotel cost share & local travel tips',
 ]
 
 function getDefaultStartDate(): string {
@@ -167,9 +167,9 @@ const activeThemeMeta = computed(
 const nightsCount = computed(() => Math.max(1, (form.days || 3) - 1))
 
 const tunerSummaryText = computed(() => {
-  const comp = COMPANION_OPTIONS.find((c) => c.value === form.companions)?.label || '情侣'
-  const pace = PACE_OPTIONS.find((p) => p.value === form.pace)?.label || '经典'
-  return form.interests.length > 0 ? `${comp} · ${pace} · ${form.interests.length}项偏好` : `${comp} · ${pace}`
+  const comp = COMPANION_OPTIONS.find((c) => c.value === form.companions)?.label || 'Couple'
+  const pace = PACE_OPTIONS.find((p) => p.value === form.pace)?.label || 'Balanced'
+  return form.interests.length > 0 ? `${comp} · ${pace} · ${form.interests.length} interests` : `${comp} · ${pace}`
 })
 
 const activeDayObj = computed(() => {
@@ -189,12 +189,12 @@ const isGuestQuota = computed(() => !quota.value.mode || quota.value.mode === 'g
 
 const quotaDisplayText = computed(() => {
   const q = quota.value
-  return `今日剩余 ${q.remaining}/${q.dailyLimit} 次`
+  return `${q.remaining}/${q.dailyLimit} free runs left today`
 })
 
 const refineQuotaDisplayText = computed(() => {
   const q = quota.value
-  return `今日微调剩余 ${q.refineRemaining ?? 15}/${q.refineDailyLimit ?? 15} 次`
+  return `${q.refineRemaining ?? 15}/${q.refineDailyLimit ?? 15} route edits left today`
 })
 
 async function refreshQuota() {
@@ -222,7 +222,7 @@ function saveToHistory(req: TripPlanRequest, plan: TripPlanVO) {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
   const entry: SavedTripRecord = {
     id,
-    createdAt: plan.generatedAt || new Date().toLocaleDateString('zh-CN'),
+    createdAt: plan.generatedAt || new Date().toLocaleDateString('en-US'),
     request: { ...req, interests: [...req.interests] },
     plan,
   }
@@ -322,7 +322,7 @@ async function handleQuickCity(city: string) {
 async function goFindHotels(customKeyword?: string) {
   const destination = form.destination.trim()
   if (!destination) {
-    errorMessage.value = '先输入一个想去的目的地城市吧'
+    errorMessage.value = 'Please enter a destination city first'
     return
   }
   errorMessage.value = ''
@@ -340,7 +340,7 @@ async function goFindHotels(customKeyword?: string) {
     step.value = 'hotel'
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (err: any) {
-    errorMessage.value = err?.message || '查询酒店失败，请稍后重试'
+    errorMessage.value = err?.message || 'Could not load hotels. Please try again shortly.'
   } finally {
     isSearchingHotels.value = false
   }
@@ -350,7 +350,7 @@ async function generateWithBookedHotelDirect() {
   const destination = form.destination.trim()
   const hotelKw = customBookedHotel.value.trim()
   if (!destination) {
-    errorMessage.value = '先输入目的地城市'
+    errorMessage.value = 'Please enter a destination city first'
     return
   }
   if (!hotelKw) {
@@ -372,10 +372,10 @@ async function generateWithBookedHotelDirect() {
     if (topHotel) {
       await chooseHotelAndGenerate(topHotel)
     } else {
-      await generateWithHotelFields(hotelKw, `${destination}自选商圈`, '', undefined)
+      await generateWithHotelFields(hotelKw, `${destination} · Selected Stay`, '', undefined)
     }
   } catch (err: any) {
-    errorMessage.value = err?.message || '生成攻略失败，请重试'
+    errorMessage.value = err?.message || 'Failed to generate itinerary. Please try again.'
     stopLoadingProgress()
     isGenerating.value = false
   }
@@ -435,16 +435,16 @@ async function generateWithHotelFields(
     step.value = 'plan'
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (err: any) {
-    errorMessage.value = err?.message || '生成攻略时遇到网络波动，请稍后再试'
+    errorMessage.value = err?.message || 'Network error while generating your route. Please try again.'
   } finally {
     stopLoadingProgress()
     isGenerating.value = false
   }
 }
 
-function getAmapNavUrl(destination: string, spotName: string): string {
-  const q = `${destination} ${spotName}`.trim()
-  return `https://uri.amap.com/search?keyword=${encodeURIComponent(q)}`
+function getGoogleMapsUrl(destination: string, spotName: string): string {
+  const q = `${spotName}, ${destination}`.trim()
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 }
 
 function togglePackingItem(item: string) {
@@ -522,7 +522,7 @@ async function handleReplaceStop(dayNum: number, dayArea: string, stopIdx: numbe
       syncPlanToHistory(currentPlan.value)
     }
   } catch (err: any) {
-    errorMessage.value = err?.message || '替换景点失败，请稍后重试'
+    errorMessage.value = err?.message || 'Could not replace stop. Please try again.'
   } finally {
     replacingStopKey.value = null
   }
@@ -532,7 +532,7 @@ async function handleInsertStop() {
   if (!currentPlan.value || isInserting.value) return
   const place = insertPlaceInput.value.trim()
   if (!place) {
-    errorMessage.value = '先输入一个你想加入的景点、餐厅或街区吧'
+    errorMessage.value = 'Enter a landmark, restaurant, or neighborhood you want to add'
     return
   }
 
@@ -564,7 +564,7 @@ async function handleInsertStop() {
     syncPlanToHistory(res.plan)
   } catch (err: any) {
     previousPlanSnapshot.value = null
-    errorMessage.value = err?.message || '融入行程失败，请稍后重试'
+    errorMessage.value = err?.message || 'Could not merge stop into itinerary. Please try again.'
   } finally {
     isInserting.value = false
   }
@@ -628,7 +628,7 @@ async function handleSharePlan() {
       }, 2400)
     }
   } catch (err: any) {
-    errorMessage.value = err?.message || '生成分享短链失败，请重试'
+    errorMessage.value = err?.message || 'Could not create share link. Please try again.'
   } finally {
     isCreatingShare.value = false
   }
@@ -684,7 +684,7 @@ async function loadSharedTrip(shareId: string) {
       checkedPacking.value = {}
     }
   } catch (err: any) {
-    shareLoadError.value = err?.message || '该分享链接不存在或已超过 30 天有效期'
+    shareLoadError.value = err?.message || 'This share link does not exist or has expired (30-day limit).'
   } finally {
     isLoadingShare.value = false
   }
@@ -694,27 +694,27 @@ async function copyAsPlainText() {
   const p = currentPlan.value
   if (!p) return
   const lines: string[] = [
-    `【${p.destination} ${p.days}天${p.nights || Math.max(1, p.days - 1)}晚 顺路攻略】`,
+    `[${p.destination} · ${p.days}D/${p.nights || Math.max(1, p.days - 1)}N Route Journal]`,
     p.tagline,
     p.anchorHotel?.name
-      ? `锚定酒店：${p.anchorHotel.name}（约 ¥${p.anchorHotel.predictedPricePerNight}/晚 × ${p.anchorHotel.nights}晚）`
-      : `住宿建议：${p.stayArea}`,
-    `总预算参考：${p.budgetSummary}`,
+      ? `Anchor Hotel: ${p.anchorHotel.name} (~$${p.anchorHotel.predictedPricePerNight}/night × ${p.anchorHotel.nights} nights)`
+      : `Stay Area: ${p.stayArea}`,
+    `Est. Budget: ${p.budgetSummary}`,
     '',
   ]
 
   for (const day of p.itinerary || []) {
-    lines.push(`Day ${day.day} · ${day.title}（${day.area}）`)
+    lines.push(`Day ${day.day} · ${day.title} (${day.area})`)
     for (const stop of day.stops || []) {
       const dist = stop.distanceFromHotel ? ` [${stop.distanceFromHotel}]` : ''
-      lines.push(`- ${stop.period}｜${stop.name}${dist}：${stop.highlight}`)
-      if (stop.foodTip) lines.push(`  吃什么：${stop.foodTip}`)
+      lines.push(`- ${stop.period} | ${stop.name}${dist}: ${stop.highlight}`)
+      if (stop.foodTip) lines.push(`  Eat: ${stop.foodTip}`)
     }
     lines.push('')
   }
 
   if (p.pitfalls?.length) {
-    lines.push('本地避坑提醒：')
+    lines.push('Local Tips & Pitfalls:')
     p.pitfalls.forEach((tip, i) => lines.push(`${i + 1}. ${tip}`))
   }
   lines.push('')
@@ -726,7 +726,7 @@ async function copyAsPlainText() {
       copyDone.value = false
     }, 2000)
   } else {
-    errorMessage.value = '浏览器未授予剪贴板权限，可直接导出长图保存'
+    errorMessage.value = 'Clipboard permission blocked. Use Export Poster instead.'
   }
 }
 
@@ -753,7 +753,7 @@ async function shareExportedImage() {
     if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
         files: [file],
-        title: `${currentPlan.value.destination} ${currentPlan.value.days}天顺路手账`,
+        title: `${currentPlan.value.destination} ${currentPlan.value.days}-Day Route Journal`,
       })
       return
     }
@@ -802,7 +802,7 @@ async function exportPosterPng() {
       exportDone.value = false
     }, 2200)
   } catch {
-    errorMessage.value = '长图渲染失败，请重试或使用复制文字功能'
+    errorMessage.value = 'Poster export failed. Please retry or copy plain text.'
   } finally {
     isExporting.value = false
   }
@@ -849,17 +849,17 @@ onUnmounted(() => {
         <div class="gen-spinner">
           <Loader2 :size="24" class="spin-icon" />
         </div>
-        <h3>正在打开同行人分享的行程…</h3>
+        <h3>Opening shared itinerary…</h3>
       </div>
     </div>
 
     <section v-if="shareLoadError" class="step-start-shell">
       <div class="share-error-card">
         <AlertTriangle :size="28" />
-        <h2>无法打开该分享行程</h2>
+        <h2>Could Not Open Shared Itinerary</h2>
         <p>{{ shareLoadError }}</p>
         <button type="button" class="primary-start-btn" @click="goPlanOwnTrip">
-          规划一份我的新攻略
+          Plan My Own Trip
         </button>
       </div>
     </section>
@@ -870,7 +870,7 @@ onUnmounted(() => {
         <div class="gen-spinner">
           <Loader2 :size="24" class="spin-icon" />
         </div>
-        <h3>正在以「{{ selectedHotel?.name || customBookedHotel || form.destination }}」为圆心排路线</h3>
+        <h3>Routing around "{{ selectedHotel?.name || customBookedHotel || form.destination }}"</h3>
         <ul class="gen-steps">
           <li
             v-for="(txt, idx) in LOADING_STEPS"
@@ -893,45 +893,45 @@ onUnmounted(() => {
           <Sparkles :size="13" />
           NEXTIFY TRIP
         </span>
-        <h1 class="start-title">想去哪玩？</h1>
-        <p class="start-sub">先挑酒店看房价，再以酒店为圆心排顺路行程</p>
+        <h1 class="start-title">Where to next?</h1>
+        <p class="start-sub">Pick your hotel &amp; rate first, then plan zero-backtracking routes around it</p>
       </div>
 
       <div class="start-bar-card">
         <div class="bar-grid">
           <div class="bar-cell dest-cell">
-            <label for="start-city">目的地</label>
+            <label for="start-city">Destination</label>
             <input
               id="start-city"
               v-model="form.destination"
               type="text"
               maxlength="40"
-              placeholder="城市，如 成都 / 东京"
+              placeholder="City, e.g. Kyoto / Paris / Tokyo"
               @keydown.enter.prevent="goFindHotels()"
             />
           </div>
 
           <div class="bar-cell date-cell">
-            <label for="start-date">出发日期</label>
+            <label for="start-date">Check-in</label>
             <input id="start-date" v-model="form.startDate" type="date" />
           </div>
 
           <div class="bar-cell days-cell">
-            <label>玩几天</label>
+            <label>Duration</label>
             <div class="compact-stepper">
-              <button type="button" :disabled="form.days <= 1" aria-label="减少天数" @click="stepDays(-1)">
+              <button type="button" :disabled="form.days <= 1" aria-label="Decrease days" @click="stepDays(-1)">
                 <Minus :size="13" />
               </button>
-              <span>{{ form.days }}天{{ nightsCount }}晚</span>
-              <button type="button" :disabled="form.days >= 7" aria-label="增加天数" @click="stepDays(1)">
+              <span>{{ form.days }}D / {{ nightsCount }}N</span>
+              <button type="button" :disabled="form.days >= 7" aria-label="Increase days" @click="stepDays(1)">
                 <Plus :size="13" />
               </button>
             </div>
           </div>
 
           <div class="bar-cell tier-cell">
-            <label>酒店档位</label>
-            <div class="tier-pills" role="radiogroup" aria-label="酒店预算档位">
+            <label>Hotel Tier</label>
+            <div class="tier-pills" role="radiogroup" aria-label="Hotel budget tier">
               <button
                 v-for="t in HOTEL_TIER_OPTIONS"
                 :key="t.value"
@@ -955,7 +955,7 @@ onUnmounted(() => {
             @click="goFindHotels()"
           >
             <Loader2 v-if="isSearchingHotels" :size="16" class="spin-icon" />
-            <span v-else>查房价 &amp; 选酒店</span>
+            <span v-else>Check Rates &amp; Hotels</span>
             <ArrowRight v-if="!isSearchingHotels" :size="16" />
           </button>
         </div>
@@ -969,7 +969,7 @@ onUnmounted(() => {
           @click="showBookedHotelInput = !showBookedHotelInput"
         >
           <BedDouble :size="14" />
-          <span>已经订好酒店了？直接输入酒店名排路线</span>
+          <span>Already booked a hotel? Enter its name to route around it</span>
         </button>
 
         <div v-if="showBookedHotelInput" class="booked-inline-box">
@@ -977,11 +977,11 @@ onUnmounted(() => {
             v-model="customBookedHotel"
             type="text"
             maxlength="60"
-            placeholder="输入已预订酒店名（如：成都太古里亚朵酒店）"
+            placeholder="Enter booked hotel name (e.g. Ace Hotel Kyoto)"
             @keydown.enter.prevent="generateWithBookedHotelDirect"
           />
           <button type="button" class="booked-go-btn" @click="generateWithBookedHotelDirect">
-            直接生成攻略
+            Generate Route
           </button>
         </div>
       </div>
@@ -994,7 +994,7 @@ onUnmounted(() => {
       <!-- 6 Crisp Visual City Inspiration Tiles -->
       <div class="inspiration-section">
         <div class="inspiration-head">
-          <span>热门灵感 · 点一下直接看房价</span>
+          <span>Popular Destinations · Tap to Check Rates</span>
           <span v-if="isGuestQuota" class="quota-mini">{{ quotaDisplayText }}</span>
         </div>
         <div class="inspiration-grid">
@@ -1017,7 +1017,7 @@ onUnmounted(() => {
 
       <!-- Optional Compact Recent Trips Strip -->
       <div v-if="historyList.length > 0" class="start-history">
-        <span class="hist-label">最近生成：</span>
+        <span class="hist-label">Recent:</span>
         <div class="hist-pills">
           <button
             v-for="item in historyList"
@@ -1026,9 +1026,9 @@ onUnmounted(() => {
             class="hist-pill"
             @click="openHistoryRecord(item)"
           >
-            {{ item.request.destination }} · {{ item.request.days }}天
+            {{ item.request.destination }} · {{ item.request.days }}D
           </button>
-          <button type="button" class="hist-clear" title="清空记录" @click="clearHistory">
+          <button type="button" class="hist-clear" title="Clear history" @click="clearHistory">
             <Trash2 :size="12" />
           </button>
         </div>
@@ -1044,13 +1044,13 @@ onUnmounted(() => {
         <div class="hotel-context-left">
           <button type="button" class="ghost-back-link" @click="step = 'start'">
             <ArrowLeft :size="15" />
-            <span>重选目的地</span>
+            <span>Change City</span>
           </button>
           <span class="ctx-divider" aria-hidden="true"></span>
           <div class="hotel-summary-meta">
             <span class="meta-city">{{ hotelResult.destination }}</span>
             <span class="meta-sep">·</span>
-            <span>{{ hotelResult.startDate }} 出发 · {{ hotelResult.days }}天{{ hotelResult.nights }}晚</span>
+            <span>{{ hotelResult.startDate }} · {{ hotelResult.days }}D / {{ hotelResult.nights }}N</span>
             <span class="season-badge" :class="`tone-${hotelResult.seasonTone}`">
               {{ hotelResult.seasonBadge }}
             </span>
@@ -1065,14 +1065,14 @@ onUnmounted(() => {
           @click="showStyleTuner = !showStyleTuner"
         >
           <SlidersHorizontal :size="13" />
-          <span>出行偏好：{{ tunerSummaryText }}</span>
+          <span>Style: {{ tunerSummaryText }}</span>
         </button>
       </header>
 
       <!-- Tier 2: Editorial Title + Integrated Spotlight Search Pill -->
       <div class="hotel-spotlight-row">
         <div>
-          <h2>选一家落脚酒店</h2>
+          <h2>Choose Your Anchor Hotel</h2>
           <p>{{ hotelResult.priceNote }}</p>
         </div>
 
@@ -1082,7 +1082,7 @@ onUnmounted(() => {
             v-model="customBookedHotel"
             type="text"
             maxlength="50"
-            placeholder="搜想住的酒店名…"
+            placeholder="Search a specific hotel name…"
             @keydown.enter.prevent="goFindHotels(customBookedHotel)"
           />
           <button
@@ -1091,7 +1091,7 @@ onUnmounted(() => {
             :disabled="isSearchingHotels"
             @click="goFindHotels(customBookedHotel)"
           >
-            {{ isSearchingHotels ? '搜索中…' : '搜酒店' }}
+            {{ isSearchingHotels ? 'Searching…' : 'Search' }}
           </button>
         </div>
       </div>
@@ -1099,7 +1099,7 @@ onUnmounted(() => {
       <!-- Collapsible Preference Drawer (hidden by default to keep cards above fold) -->
       <div v-if="showStyleTuner" class="style-tuner-drawer">
         <div class="tuner-group">
-          <span class="tuner-label">同行</span>
+          <span class="tuner-label">Group</span>
           <div class="tuner-chips">
             <button
               v-for="c in COMPANION_OPTIONS"
@@ -1113,7 +1113,7 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="tuner-group">
-          <span class="tuner-label">节奏</span>
+          <span class="tuner-label">Pace</span>
           <div class="tuner-chips">
             <button
               v-for="p in PACE_OPTIONS"
@@ -1127,7 +1127,7 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="tuner-group">
-          <span class="tuner-label">偏好</span>
+          <span class="tuner-label">Vibe</span>
           <div class="tuner-chips">
             <button
               v-for="i in INTEREST_OPTIONS"
@@ -1169,36 +1169,36 @@ onUnmounted(() => {
           <div class="hotel-price-block">
             <div class="price-main-row">
               <div>
-                <span class="price-currency">¥</span>
+                <span class="price-currency">$</span>
                 <strong class="price-num">{{ hotel.predictedPricePerNight }}</strong>
-                <span class="price-unit">/晚预估</span>
+                <span class="price-unit">/night est.</span>
               </div>
               <span class="season-badge small" :class="`tone-${hotel.priceLevelTone || 'calm'}`">
-                {{ hotel.priceLevelLabel || '参考价' }}
+                {{ hotel.priceLevelLabel || 'Estimated' }}
               </span>
             </div>
             <div class="price-total-note">
-              连住 {{ hotel.nights }} 晚房费预算约 <strong>¥{{ hotel.totalHotelCost }}</strong>
+              Est. {{ hotel.nights }}-night stay total: <strong>${{ hotel.totalHotelCost }}</strong>
             </div>
           </div>
 
           <div class="hotel-card-actions">
             <div class="hotel-ext-links">
               <a
-                v-if="hotel.amapUrl"
-                :href="hotel.amapUrl"
+                v-if="hotel.googleMapsUrl || hotel.amapUrl"
+                :href="hotel.googleMapsUrl || hotel.amapUrl || undefined"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <MapPin :size="12" /> 高德位置
+                <MapPin :size="12" /> Google Maps
               </a>
               <a
-                v-if="hotel.ctripUrl"
-                :href="hotel.ctripUrl"
+                v-if="hotel.bookingUrl || hotel.ctripUrl"
+                :href="hotel.bookingUrl || hotel.ctripUrl || undefined"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <ExternalLink :size="12" /> 携程查底价
+                <ExternalLink :size="12" /> Booking.com
               </a>
             </div>
             <button
@@ -1206,7 +1206,7 @@ onUnmounted(() => {
               class="select-hotel-btn"
               @click="chooseHotelAndGenerate(hotel)"
             >
-              <span>住这家 · 排路线</span>
+              <span>Stay Here · Plan</span>
               <ArrowRight :size="15" />
             </button>
           </div>
@@ -1228,7 +1228,7 @@ onUnmounted(() => {
             @click="goPlanOwnTrip"
           >
             <ArrowLeft :size="15" />
-            <span>我也要规划</span>
+            <span>Plan My Own</span>
           </button>
           <button
             v-else
@@ -1237,13 +1237,13 @@ onUnmounted(() => {
             @click="step = hotelResult ? 'hotel' : 'start'"
           >
             <ArrowLeft :size="15" />
-            <span>{{ hotelResult ? '换家酒店' : '重新规划' }}</span>
+            <span>{{ hotelResult ? 'Switch Hotel' : 'Start Over' }}</span>
           </button>
 
           <template v-if="isSharedView">
-            <span class="plan-cache-pill shared">同行人分享</span>
+            <span class="plan-cache-pill shared">Shared Trip</span>
             <button type="button" class="toolbar-ghost-link" @click="enterEditFromShared">
-              基于此方案微调
+              Customize This Route
             </button>
           </template>
         </div>
@@ -1259,18 +1259,18 @@ onUnmounted(() => {
               <Loader2 v-if="isCreatingShare" :size="14" class="spin-icon" />
               <Check v-else-if="shareCopied" :size="14" />
               <Share2 v-else :size="14" />
-              <span>{{ shareCopied ? '已复制短链' : '分享' }}</span>
+              <span>{{ shareCopied ? 'Link Copied' : 'Share' }}</span>
             </button>
             <span class="seg-sep" aria-hidden="true"></span>
             <button type="button" class="utility-seg-btn" @click="showPosterPreview = true">
               <Eye :size="14" />
-              <span>预览海报</span>
+              <span>Preview</span>
             </button>
             <span class="seg-sep" aria-hidden="true"></span>
             <button type="button" class="utility-seg-btn" @click="copyAsPlainText">
               <Check v-if="copyDone" :size="14" />
               <Copy v-else :size="14" />
-              <span>{{ copyDone ? '已复制' : '复制' }}</span>
+              <span>{{ copyDone ? 'Copied' : 'Copy' }}</span>
             </button>
           </div>
 
@@ -1283,17 +1283,17 @@ onUnmounted(() => {
             <Loader2 v-if="isExporting" :size="14" class="spin-icon" />
             <Check v-else-if="exportDone" :size="14" />
             <Download v-else :size="14" />
-            <span>{{ isExporting ? '渲染中…' : exportDone ? '已存长图' : '导出长图' }}</span>
+            <span>{{ isExporting ? 'Rendering…' : exportDone ? 'Saved' : 'Export Poster' }}</span>
           </button>
         </div>
       </div>
 
       <!-- Created Short Share Link Banner -->
       <div v-if="shareShortUrl" class="share-url-banner">
-        <span class="share-url-badge">短链已就绪（30天有效）</span>
+        <span class="share-url-badge">Share link ready (valid 30 days)</span>
         <code class="share-url-code">{{ shareShortUrl }}</code>
         <button type="button" class="share-copy-mini" @click="copyShortUrlDirectly">
-          {{ shareCopied ? '已复制' : '复制链接' }}
+          {{ shareCopied ? 'Copied' : 'Copy Link' }}
         </button>
       </div>
 
@@ -1305,9 +1305,9 @@ onUnmounted(() => {
       <!-- Open Editorial Title + Single Unified 3-Column Metric Rail -->
       <header class="plan-hero-open">
         <div class="anchor-eyebrow">
-          <span>{{ currentPlan.startDate || form.startDate }} 出发</span>
+          <span>Depart {{ currentPlan.startDate || form.startDate }}</span>
           <span>·</span>
-          <span>{{ currentPlan.days }}天{{ currentPlan.nights || nightsCount }}晚</span>
+          <span>{{ currentPlan.days }}D / {{ currentPlan.nights || nightsCount }}N</span>
           <span v-if="firstWeatherTip" class="anchor-weather-chip">
             <CloudSun :size="12" /> {{ firstWeatherTip }}
           </span>
@@ -1319,12 +1319,12 @@ onUnmounted(() => {
           <div class="metric-rail-cell hotel">
             <div class="metric-rail-label">
               <BedDouble :size="13" />
-              <span>锚定酒店</span>
+              <span>Anchor Hotel</span>
             </div>
             <div class="metric-rail-val">
               <strong>{{ currentPlan.anchorHotel?.name || currentPlan.stayArea }}</strong>
               <span v-if="currentPlan.anchorHotel?.predictedPricePerNight" class="metric-sub-price">
-                ¥{{ currentPlan.anchorHotel.predictedPricePerNight }} × {{ currentPlan.anchorHotel.nights }}晚
+                ${{ currentPlan.anchorHotel.predictedPricePerNight }} × {{ currentPlan.anchorHotel.nights }}N
               </span>
             </div>
           </div>
@@ -1332,7 +1332,7 @@ onUnmounted(() => {
           <div class="metric-rail-cell">
             <div class="metric-rail-label">
               <Wallet :size="13" />
-              <span>人均总预算</span>
+              <span>Est. Budget / Person</span>
             </div>
             <div class="metric-rail-val">
               <strong>{{ currentPlan.budgetSummary }}</strong>
@@ -1342,7 +1342,7 @@ onUnmounted(() => {
           <div class="metric-rail-cell">
             <div class="metric-rail-label">
               <Compass :size="13" />
-              <span>步行强度</span>
+              <span>Walking Pace</span>
             </div>
             <div class="metric-rail-val">
               <strong>{{ currentPlan.walkingIntensity }}</strong>
@@ -1351,9 +1351,9 @@ onUnmounted(() => {
         </div>
       </header>
 
-      <!-- Horizontal Day Tabs + "+ 加入必去点" Toggle -->
+      <!-- Horizontal Day Tabs + "+ Add Must-Visit" Toggle -->
       <div class="day-tabs-wrap">
-        <div class="day-tabs-bar" role="tablist" aria-label="行程分页切换">
+        <div class="day-tabs-bar" role="tablist" aria-label="Itinerary day tabs">
           <button
             v-for="day in currentPlan.itinerary"
             :key="day.day"
@@ -1376,8 +1376,8 @@ onUnmounted(() => {
             :class="{ active: activeTab === 'extras' }"
             @click="activeTab = 'extras'"
           >
-            <span class="tab-day-num">预算 &amp; 避坑</span>
-            <span class="tab-day-area">含酒店大头 + 清单</span>
+            <span class="tab-day-num">Budget &amp; Tips</span>
+            <span class="tab-day-area">Hotel share + packing</span>
           </button>
         </div>
 
@@ -1389,7 +1389,7 @@ onUnmounted(() => {
           @click="showInsertBar = !showInsertBar"
         >
           <PlusCircle :size="14" />
-          <span>加入必去点</span>
+          <span>Add Stop</span>
         </button>
       </div>
 
@@ -1400,7 +1400,7 @@ onUnmounted(() => {
             v-model="insertPlaceInput"
             type="text"
             maxlength="60"
-            placeholder="输入想加入的景点 / 餐厅 / 街区（如：三星堆博物馆、玉林路小酒馆）"
+            placeholder="Add a landmark, cafe, or neighborhood (e.g. Fushimi Inari, Borough Market)"
             @keydown.enter.prevent="handleInsertStop"
           />
           <div class="insert-day-pills">
@@ -1409,7 +1409,7 @@ onUnmounted(() => {
               :class="{ active: insertTargetDay === 0 }"
               @click="insertTargetDay = 0"
             >
-              自动挑最顺路
+              Best Fit
             </button>
             <button
               v-for="d in currentPlan.itinerary"
@@ -1428,11 +1428,11 @@ onUnmounted(() => {
             @click="handleInsertStop"
           >
             <Loader2 v-if="isInserting" :size="14" class="spin-icon" />
-            <span>{{ isInserting ? '顺路重排中…' : '顺路融入行程' }}</span>
+            <span>{{ isInserting ? 'Rebalancing…' : 'Insert Into Route' }}</span>
           </button>
         </div>
         <div class="insert-meta-note">
-          <span>会结合酒店位置自动顺路微调<template v-if="isGuestQuota">，{{ refineQuotaDisplayText }}</template></span>
+          <span>Auto-clusters around your anchor hotel<template v-if="isGuestQuota"> · {{ refineQuotaDisplayText }}</template></span>
         </div>
       </div>
 
@@ -1445,9 +1445,9 @@ onUnmounted(() => {
         <div class="adjustment-actions">
           <button v-if="previousPlanSnapshot" type="button" class="undo-btn" @click="undoLastInsert">
             <Undo2 :size="13" />
-            <span>撤销本次修改</span>
+            <span>Undo</span>
           </button>
-          <button type="button" class="dismiss-adj-btn" aria-label="关闭提示" @click="lastAdjustmentNote = ''">
+          <button type="button" class="dismiss-adj-btn" aria-label="Dismiss notice" @click="lastAdjustmentNote = ''">
             <X :size="13" />
           </button>
         </div>
@@ -1477,7 +1477,7 @@ onUnmounted(() => {
               <div class="clean-stop-badges">
                 <span class="clean-period">{{ stop.period }}</span>
                 <span v-if="highlightedStopName && stop.name === highlightedStopName" class="new-stop-badge">
-                  新加入
+                  Added
                 </span>
               </div>
               <span v-if="stop.distanceFromHotel" class="clean-dist">
@@ -1507,16 +1507,16 @@ onUnmounted(() => {
                     class="spin-icon"
                   />
                   <RefreshCw v-else :size="11" />
-                  <span>{{ replacingStopKey === `${activeDayObj.day}-${idx}` ? '换点中…' : '换一个' }}</span>
+                  <span>{{ replacingStopKey === `${activeDayObj.day}-${idx}` ? 'Swapping…' : 'Swap' }}</span>
                 </button>
                 <a
                   class="clean-nav-btn"
-                  :href="getAmapNavUrl(currentPlan.destination, stop.name)"
+                  :href="getGoogleMapsUrl(currentPlan.destination, stop.name)"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <Navigation :size="12" />
-                  <span>高德导航</span>
+                  <span>Google Maps</span>
                 </a>
               </div>
             </div>
@@ -1530,13 +1530,13 @@ onUnmounted(() => {
           <div class="extras-card">
             <h3>
               <Wallet :size="15" />
-              <span>费用构成（含酒店预估大头）</span>
+              <span>Budget Breakdown (Anchor Hotel Included)</span>
             </h3>
             <div class="budget-list">
               <div v-for="item in currentPlan.budgetBreakdown" :key="item.category" class="budget-item">
                 <div class="budget-row-top">
                   <strong>{{ item.category }}</strong>
-                  <span>{{ item.amount }}（{{ item.percent }}%）</span>
+                  <span>{{ item.amount }} ({{ item.percent }}%)</span>
                 </div>
                 <div class="budget-track">
                   <div class="budget-fill" :style="{ width: `${Math.min(100, Math.max(6, item.percent))}%` }"></div>
@@ -1550,7 +1550,7 @@ onUnmounted(() => {
             <div class="extras-card warn-card">
               <h3>
                 <AlertTriangle :size="15" />
-                <span>本地避坑 3 条</span>
+                <span>3 Local Pitfalls</span>
               </h3>
               <div class="pitfalls-list-clean">
                 <div v-for="(tip, i) in currentPlan.pitfalls" :key="i" class="pitfall-clean-row">
@@ -1563,7 +1563,7 @@ onUnmounted(() => {
             <div class="extras-card">
               <h3>
                 <CalendarDays :size="15" />
-                <span>行前轻装清单</span>
+                <span>Packing Essentials</span>
               </h3>
               <div class="pack-grid">
                 <button
@@ -1588,7 +1588,7 @@ onUnmounted(() => {
       <div v-if="showPosterPreview" class="poster-preview-backdrop" @click.self="showPosterPreview = false">
         <div class="poster-preview-dialog">
           <div class="poster-preview-bar">
-            <div class="theme-switcher" role="group" aria-label="长图配色">
+            <div class="theme-switcher" role="group" aria-label="Poster theme">
               <button
                 v-for="t in POSTER_THEMES"
                 :key="t.id"
@@ -1610,9 +1610,9 @@ onUnmounted(() => {
               >
                 <Loader2 v-if="isExporting" :size="14" class="spin-icon" />
                 <Download v-else :size="14" />
-                <span>{{ isExporting ? '生成中…' : '保存 PNG 长图' }}</span>
+                <span>{{ isExporting ? 'Saving…' : 'Save PNG Poster' }}</span>
               </button>
-              <button type="button" class="preview-close-btn" aria-label="关闭预览" @click="showPosterPreview = false">
+              <button type="button" class="preview-close-btn" aria-label="Close preview" @click="showPosterPreview = false">
                 <X :size="16" />
               </button>
             </div>
@@ -1631,7 +1631,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Mobile Sticky Thumb Dock (<= 640px) -->
-      <div class="mobile-plan-dock" aria-label="行程快捷操作">
+      <div class="mobile-plan-dock" aria-label="Quick trip actions">
         <button
           type="button"
           class="dock-icon-btn"
@@ -1641,7 +1641,7 @@ onUnmounted(() => {
           <Loader2 v-if="isCreatingShare" :size="16" class="spin-icon" />
           <Check v-else-if="shareCopied" :size="16" />
           <Share2 v-else :size="16" />
-          <span>{{ shareCopied ? '已复制' : '分享' }}</span>
+          <span>{{ shareCopied ? 'Copied' : 'Share' }}</span>
         </button>
         <button
           type="button"
@@ -1650,7 +1650,7 @@ onUnmounted(() => {
         >
           <Check v-if="copyDone" :size="16" />
           <Copy v-else :size="16" />
-          <span>{{ copyDone ? '已复制' : '复制' }}</span>
+          <span>{{ copyDone ? 'Copied' : 'Copy' }}</span>
         </button>
         <button
           type="button"
@@ -1658,7 +1658,7 @@ onUnmounted(() => {
           @click="showPosterPreview = true"
         >
           <Eye :size="16" />
-          <span>海报</span>
+          <span>Poster</span>
         </button>
         <button
           type="button"
@@ -1669,7 +1669,7 @@ onUnmounted(() => {
           <Loader2 v-if="isExporting" :size="16" class="spin-icon" />
           <Check v-else-if="exportDone" :size="16" />
           <Download v-else :size="16" />
-          <span>{{ isExporting ? '生成中…' : exportDone ? '长图已生成' : '导出长图' }}</span>
+          <span>{{ isExporting ? 'Rendering…' : exportDone ? 'Saved' : 'Export' }}</span>
         </button>
       </div>
 
@@ -1682,10 +1682,10 @@ onUnmounted(() => {
         <div class="poster-preview-dialog export-sheet-dialog">
           <div class="poster-preview-bar">
             <div class="export-sheet-title">
-              <strong>手账长图已生成</strong>
-              <span>长按下方图片可直接保存到手机相册</span>
+              <strong>Itinerary Poster Ready</strong>
+              <span>Press and hold the image below to save to Photos</span>
             </div>
-            <button type="button" class="preview-close-btn" aria-label="关闭长图保存弹窗" @click="showExportSheet = false">
+            <button type="button" class="preview-close-btn" aria-label="Close export sheet" @click="showExportSheet = false">
               <X :size="16" />
             </button>
           </div>
@@ -1693,7 +1693,7 @@ onUnmounted(() => {
           <div class="poster-preview-scroll export-sheet-scroll">
             <img
               :src="exportedImageUrl"
-              :alt="`${currentPlan.destination} 旅行手账长图`"
+              :alt="`${currentPlan.destination} itinerary poster`"
               class="exported-poster-img"
             />
           </div>
@@ -1704,7 +1704,7 @@ onUnmounted(() => {
               class="toolbar-btn"
               @click="showExportSheet = false; showPosterPreview = true"
             >
-              换个配色
+              Change Theme
             </button>
             <button
               type="button"
@@ -1712,7 +1712,7 @@ onUnmounted(() => {
               @click="canNativeShareFile ? shareExportedImage() : downloadExportedImage()"
             >
               <Download :size="14" />
-              <span>{{ canNativeShareFile ? '保存 / 分享图片' : '保存图片到本地' }}</span>
+              <span>{{ canNativeShareFile ? 'Save / Share Image' : 'Download Image' }}</span>
             </button>
           </div>
         </div>

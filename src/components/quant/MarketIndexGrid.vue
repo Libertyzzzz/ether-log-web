@@ -32,20 +32,20 @@ const marketFilter = ref<MarketFilter>('ALL')
 const isCollapsed = ref(false)
 
 const filterTabs: Array<{ key: MarketFilter; label: string }> = [
-  { key: 'ALL', label: '全部' },
-  { key: 'CN', label: 'A股' },
-  { key: 'HK', label: '恒生科技' },
-  { key: 'US', label: '美股' },
-  { key: 'VN', label: '越南' },
-  { key: 'GOLD', label: '黄金' },
-  { key: 'CRYPTO', label: '比特币' },
-  { key: 'MACRO', label: '债与情绪' },
+  { key: 'ALL', label: 'All' },
+  { key: 'CN', label: 'A-Shares' },
+  { key: 'HK', label: 'HK Tech' },
+  { key: 'US', label: 'US Equities' },
+  { key: 'VN', label: 'Vietnam' },
+  { key: 'GOLD', label: 'Gold' },
+  { key: 'CRYPTO', label: 'Bitcoin' },
+  { key: 'MACRO', label: 'Rates & Macro' },
 ]
 
 const rangeTabs: Array<{ key: OverviewRange; label: string }> = [
-  { key: '1d', label: '分时' },
-  { key: '1m', label: '近1月' },
-  { key: '1y', label: '近1年' },
+  { key: '1d', label: 'Intraday' },
+  { key: '1m', label: '1M' },
+  { key: '1y', label: '1Y' },
 ]
 
 const SVG_W = 260
@@ -54,14 +54,76 @@ const PAD_TOP = 6
 const PAD_BOTTOM = 6
 
 const marketLabels: Record<MarketCode, string> = {
-  CN: 'A股',
-  HK: '港科',
-  US: '美股',
-  VN: '越南',
-  GLOBAL: '海外',
-  GOLD: '黄金',
-  CRYPTO: '加密',
-  MACRO: '宏观',
+  CN: 'CN',
+  HK: 'HK Tech',
+  US: 'US',
+  VN: 'VN',
+  GLOBAL: 'Global',
+  GOLD: 'Gold',
+  CRYPTO: 'Crypto',
+  MACRO: 'Macro',
+}
+
+const SYMBOL_DISPLAY_NAMES: Record<string, string> = {
+  SH000001: 'SSE Composite',
+  SZ399006: 'ChiNext',
+  SH000300: 'CSI 300',
+  SH000688: 'STAR 50',
+  CSI930955: 'Dividend Low Vol 100',
+  HSTECH: 'Hang Seng Tech',
+  IXIC: 'Nasdaq Composite',
+  NDX: 'Nasdaq 100',
+  SPX: 'S&P 500',
+  VNINDEX: 'VN-Index',
+  US10Y: 'US 10Y Treasury Yield',
+  SHGOLD: 'Shanghai Gold Au99.99',
+  XAUUSD: 'Spot Gold XAU/USD',
+  BTCUSD: 'Bitcoin CME',
+  FNG: 'Fear & Greed Index',
+  VIX: 'VIX Volatility Index',
+  SH000905: 'CSI 500',
+}
+
+const UNIT_DISPLAY_MAP: Record<string, string> = {
+  '元/克': 'CNY/g',
+  '美元/盎司': 'USD/oz',
+  '美元': 'USD',
+}
+
+const SESSION_LABEL_MAP: Record<string, string> = {
+  '近30日': '30D',
+  '中性 50': 'Neutral 50',
+  '最新': 'Latest',
+}
+
+const STATUS_LABEL_MAP: Record<string, string> = {
+  '交易中': 'Live',
+  '盘中': 'Live',
+  '休市': 'Closed',
+  '已收盘': 'Closed',
+  '收盘': 'Closed',
+  '未开盘': 'Pre-Market',
+  '盘前': 'Pre-Market',
+  '盘后': 'After-Hours',
+  '午间休市': 'Midday Break',
+}
+
+function getDisplayName(item: IndexCardSnapshot): string {
+  return SYMBOL_DISPLAY_NAMES[item.symbol] || item.name
+}
+
+function getDisplayUnit(unit?: string | null): string {
+  if (!unit) return ''
+  return UNIT_DISPLAY_MAP[unit] || unit
+}
+
+function getDisplaySessionLabel(label: string): string {
+  return SESSION_LABEL_MAP[label] || label
+}
+
+function getDisplayStatusLabel(label?: string | null): string {
+  if (!label) return ''
+  return STATUS_LABEL_MAP[label] || label
 }
 
 const filteredIndices = computed<IndexCardSnapshot[]>(() => {
@@ -212,18 +274,18 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
 </script>
 
 <template>
-  <section class="market-grid-section" aria-label="全球行情看板">
+  <section class="market-grid-section" aria-label="Global Market Overview">
     <div class="market-grid-header">
       <div class="market-title-row">
         <Globe2 :size="17" class="title-icon" />
-        <h2>全球行情看板</h2>
+        <h2>Global Market Overview</h2>
         <span v-if="overview?.updatedAt" class="updated-badge">
           {{ overview.updatedAt }}
         </span>
       </div>
 
       <div class="market-controls">
-        <div class="filter-pills" role="group" aria-label="市场筛选">
+        <div class="filter-pills" role="group" aria-label="Market filter">
           <button
             v-for="tab in filterTabs"
             :key="tab.key"
@@ -237,7 +299,7 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
           </button>
         </div>
 
-        <div class="range-pills" role="tablist" aria-label="行情视图周期">
+        <div class="range-pills" role="tablist" aria-label="Market range">
           <button
             v-for="(r, idx) in rangeTabs"
             :key="r.key"
@@ -266,26 +328,26 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
             :title="
               autoRefresh
                 ? range === '1d'
-                  ? '已开启前台 60s 自动刷新（后台标签页自动暂停，仅分时视图生效）'
-                  : '已开启 60s 自动刷新（切回「分时」视图后自动生效）'
-                : '开启前台可见时每 60s 自动刷新分时行情'
+                  ? '60s live auto-refresh enabled while tab is visible (Intraday only)'
+                  : '60s auto-refresh armed (resumes automatically when switched to Intraday)'
+                : 'Enable 60s foreground intraday auto-refresh'
             "
             @click="emit('toggleAutoRefresh')"
           >
             <span class="live-dot" :class="{ pulsing: Boolean(autoRefreshActive) }" aria-hidden="true"></span>
-            <span>{{ autoRefresh ? (range === '1d' ? '60s 自动' : '60s 待机') : '自动' }}</span>
+            <span>{{ autoRefresh ? (range === '1d' ? '60s Live' : '60s Armed') : 'Auto' }}</span>
           </button>
 
           <button
             type="button"
             class="icon-pill-btn"
             :disabled="loading"
-            title="刷新公开行情"
-            aria-label="刷新公开行情"
+            title="Refresh market quotes"
+            aria-label="Refresh market quotes"
             @click="emit('refresh')"
           >
             <RefreshCw :size="14" :class="{ spinning: loading }" />
-            <span>刷新</span>
+            <span>Refresh</span>
           </button>
 
           <button
@@ -296,7 +358,7 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
           >
             <ChevronDown v-if="isCollapsed" :size="14" />
             <ChevronUp v-else :size="14" />
-            <span>{{ isCollapsed ? '展开' : '收起' }}</span>
+            <span>{{ isCollapsed ? 'Expand' : 'Collapse' }}</span>
           </button>
         </div>
       </div>
@@ -310,13 +372,13 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
     <div v-else-if="unavailableList.length" class="market-alert" role="status">
       <AlertTriangle :size="16" />
       <span>
-        部分标的暂不可用：
-        <strong>{{ unavailableList.map(i => `${i.name}(${i.symbol})`).join('、') }}</strong>
+        Temporarily unavailable:
+        <strong>{{ unavailableList.map(i => `${getDisplayName(i)} (${i.symbol})`).join(', ') }}</strong>
       </span>
     </div>
 
     <!-- 收起模式：紧凑单行实时行情条 -->
-    <div v-if="isCollapsed" class="ticker-strip" role="list" aria-label="快捷标的切换">
+    <div v-if="isCollapsed" class="ticker-strip" role="list" aria-label="Quick instrument switcher">
       <button
         v-for="item in filteredIndices"
         :key="item.symbol"
@@ -325,12 +387,12 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
         :class="{ active: item.symbol === selectedSymbol, unavailable: !item.available }"
         @click="emit('select', item.symbol)"
       >
-        <span class="tc-name">{{ item.name }}</span>
+        <span class="tc-name">{{ getDisplayName(item) }}</span>
         <strong v-if="item.available" class="tc-price">{{ formatPriceWithUnit(item) }}</strong>
         <span v-if="item.available" class="tc-pct" :class="getToneClass(item.change)">
           {{ formatSigned(item.changePct, '%') }}
         </span>
-        <span v-else class="tc-pct tone-flat">缺失</span>
+        <span v-else class="tc-pct tone-flat">N/A</span>
       </button>
     </div>
 
@@ -362,9 +424,9 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
         >
           <div class="card-head">
             <div class="card-name-wrap">
-              <strong class="card-name">{{ item.name }}</strong>
+              <strong class="card-name">{{ getDisplayName(item) }}</strong>
               <span class="market-tag">{{ marketLabels[item.market] }}</span>
-              <span v-if="item.statusLabel" class="status-tag">{{ item.statusLabel }}</span>
+              <span v-if="item.statusLabel" class="status-tag">{{ getDisplayStatusLabel(item.statusLabel) }}</span>
             </div>
             <div v-if="item.available" class="card-quote" :class="getToneClass(item.change)">
               <span class="quote-price">{{ formatPriceWithUnit(item) }}</span>
@@ -374,7 +436,7 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
               </span>
             </div>
             <div v-else class="card-quote tone-flat">
-              <span class="quote-unavailable">暂无数据</span>
+              <span class="quote-unavailable">No Data</span>
             </div>
           </div>
 
@@ -443,22 +505,22 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
 
           <div v-else class="spark-empty">
             <AlertTriangle :size="18" />
-            <span>{{ item.error || '公开接口暂无可用数据' }}</span>
+            <span>{{ item.error || 'No public market feed available' }}</span>
           </div>
 
           <div v-if="item.available" class="axis-x-labels">
-            <span v-for="(lbl, idx) in item.sessionLabels" :key="idx">{{ lbl }}</span>
+            <span v-for="(lbl, idx) in item.sessionLabels" :key="idx">{{ getDisplaySessionLabel(lbl) }}</span>
           </div>
 
           <div class="card-foot">
             <template v-if="item.available">
-              <span>高 {{ formatNum(item.high) }}</span>
-              <span>低 {{ formatNum(item.low) }}</span>
-              <span v-if="item.unit && item.unit !== '%' && item.unit !== '/100'">{{ item.unit }}</span>
-              <span v-else>振幅 {{ item.amplitude?.toFixed(2) ?? '0.00' }}%</span>
+              <span>H {{ formatNum(item.high) }}</span>
+              <span>L {{ formatNum(item.low) }}</span>
+              <span v-if="item.unit && item.unit !== '%' && item.unit !== '/100'">{{ getDisplayUnit(item.unit) }}</span>
+              <span v-else>Amp {{ item.amplitude?.toFixed(2) ?? '0.00' }}%</span>
             </template>
             <template v-else>
-              <span>{{ item.symbol }} · 数据缺失</span>
+              <span>{{ item.symbol }} · Unavailable</span>
             </template>
 
             <div class="foot-right">
@@ -467,14 +529,14 @@ function onRangeKeydown(event: KeyboardEvent, currentIdx: number) {
                 type="button"
                 class="card-refresh-btn"
                 :disabled="Boolean(refreshingSymbols?.[item.symbol])"
-                :title="`仅刷新 ${item.name} 行情`"
-                :aria-label="`仅刷新 ${item.name} 行情`"
+                :title="`Refresh ${getDisplayName(item)} quote`"
+                :aria-label="`Refresh ${getDisplayName(item)} quote`"
                 @click.stop="emit('refreshCard', item.symbol)"
                 @keydown.enter.stop
                 @keydown.space.stop
               >
                 <RefreshCw :size="11" :class="{ spinning: Boolean(refreshingSymbols?.[item.symbol]) }" />
-                <span>{{ refreshingSymbols?.[item.symbol] ? '更新中' : '刷新' }}</span>
+                <span>{{ refreshingSymbols?.[item.symbol] ? 'Syncing' : 'Refresh' }}</span>
               </button>
             </div>
           </div>

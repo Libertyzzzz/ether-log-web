@@ -127,7 +127,7 @@ export function renderMarkdown(markdown: string) {
   const escaped = escapeHtml(markdown.trim())
 
   if (!escaped) {
-    return '<p class="markdown-empty">开始输入 Markdown 内容后，这里会显示预览。</p>'
+    return '<p class="markdown-empty">Start typing Markdown content to see a live preview.</p>'
   }
 
   const chunks: string[] = []

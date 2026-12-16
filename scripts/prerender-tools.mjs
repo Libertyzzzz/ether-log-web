@@ -83,18 +83,26 @@ function main() {
   const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'))
 
   const hubDesc =
-    '免费纯前端在线工具集合：图文卡片工坊、基金回撤与补仓计算器、Cron 表达式解析器、高颜值艺术二维码生成器。'
+    '10 free local-first browser utilities: Excel/CSV merger, PDF merge & split, image WebP compressor, custom QR studio, quote card maker, JWT decoder, Cron parser & more.'
   const hubHtml = buildPrerenderedHtml(baseHtml, {
     routePath: '/tools',
-    title: 'Tools 在线工具箱 — NEXTIFY',
+    title: 'Online Tools — NEXTIFY Tools',
     description: hubDesc,
-    keywords: ['NEXTIFY Tools', '在线工具箱', '金句卡片生成器', '基金回本计算器', 'Cron解析器', '艺术二维码生成器'],
+    keywords: [
+      'NEXTIFY Tools',
+      'online browser tools',
+      'excel merger',
+      'pdf split merge',
+      'webp image compressor',
+      'jwt decoder',
+      'cron expression parser',
+    ],
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: 'NEXTIFY Tools 在线工具箱',
+      name: 'NEXTIFY Tools — Free Browser Utilities',
       url: `${SITE_URL}/tools`,
-      inLanguage: 'zh-CN',
+      inLanguage: 'en',
       description: hubDesc,
       hasPart: catalog.map((item) => ({
         '@type': 'SoftwareApplication',
@@ -102,12 +110,12 @@ function main() {
         url: `${SITE_URL}/tools/${item.slug}`,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Web',
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       })),
     },
     semanticBody: `
       <main data-seo-prerender="true">
-        <h1>NEXTIFY Tools 在线工具箱</h1>
+        <h1>NEXTIFY Online Tools</h1>
         <p>${escapeHtml(hubDesc)}</p>
         <ul>
           ${catalog
@@ -123,31 +131,31 @@ function main() {
   writeRouteHtml('/tools', hubHtml)
 
   const tripDesc =
-    '免费免登录旅行路线规划工具：先选酒店预测淡旺季房价，围绕酒店顺路排程并一键导出小红书风格手账长图。'
+    'Pick your anchor hotel first, cluster nearby stops without backtracking, and export a clean itinerary poster in seconds.'
   const tripHtml = buildPrerenderedHtml(baseHtml, {
     routePath: '/trip',
-    title: 'NEXTIFY Trip — 选酒店看房价，10 秒生成顺路旅行手账长图',
+    title: 'NEXTIFY Trip — Hotel-First Travel Route Planner & Card Exporter',
     description: tripDesc,
-    keywords: ['旅行攻略', '懒人旅游攻略', '旅游路线规划', '小红书攻略长图生成器', 'NEXTIFY Trip'],
+    keywords: ['travel itinerary planner', 'hotel-first trip planner', 'route clustering', 'NEXTIFY Trip'],
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebApplication',
-      name: 'NEXTIFY Trip 旅行手账',
+      name: 'NEXTIFY Trip',
       url: `${SITE_URL}/trip`,
       applicationCategory: 'TravelApplication',
       operatingSystem: 'Web',
-      inLanguage: 'zh-CN',
+      inLanguage: 'en',
       description: tripDesc,
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     },
     semanticBody: `
       <main data-seo-prerender="true">
-        <h1>NEXTIFY Trip — 顺路旅行手账</h1>
+        <h1>NEXTIFY Trip — Hotel-First Route Planner</h1>
         <p>${escapeHtml(tripDesc)}</p>
         <ul>
-          <li>点选目的地、出行天数、同行人群、人均预算与游玩节奏</li>
-          <li>结合高德实时天气与片区地铁聚类，顺路不折返</li>
-          <li>一键导出 3 种配色的无水印高清旅行长图，支持复制纯文本行程与高德地图直达导航</li>
+          <li>Choose destination, dates, companions, budget tier, and travel pace</li>
+          <li>Anchor routes around your chosen hotel so daily stops stay grouped by district</li>
+          <li>Export high-resolution itinerary posters in 3 visual themes with zero watermarks</li>
         </ul>
       </main>
     `,
@@ -171,8 +179,8 @@ function main() {
             url: `${SITE_URL}${routePath}`,
             applicationCategory: 'UtilitiesApplication',
             operatingSystem: 'Web',
-            inLanguage: 'zh-CN',
-            offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
+            inLanguage: 'en',
+            offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
           },
           {
             '@type': 'FAQPage',
@@ -186,14 +194,14 @@ function main() {
       },
       semanticBody: `
         <main data-seo-prerender="true">
-          <nav><a href="/tools">返回 Tools 工具箱</a></nav>
+          <nav><a href="/tools">Back to NEXTIFY Tools</a></nav>
           <h1>${escapeHtml(tool.name)}</h1>
           <p>${escapeHtml(tool.description)}</p>
           <ul>
             ${tool.features.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}
           </ul>
           <section>
-            <h2>常见问题</h2>
+            <h2>FAQ &amp; Notes</h2>
             ${tool.faqs
               .map((faq) => `<h3>${escapeHtml(faq.q)}</h3><p>${escapeHtml(faq.a)}</p>`)
               .join('')}
@@ -207,40 +215,40 @@ function main() {
   const staticPages = [
     {
       routePath: '/privacy',
-      title: '隐私政策 · Privacy Policy — NEXTIFY',
-      description: 'NEXTIFY 隐私政策与 Merchant of Record 安全结账数据保护说明，客服邮箱 support@nextifyos.com。',
-      keywords: ['Privacy Policy', '隐私政策', 'NEXTIFY'],
+      title: 'Privacy Policy — NEXTIFY',
+      description: 'How NEXTIFY handles browser-local data, AI requests, and secure Merchant of Record checkout privacy.',
+      keywords: ['Privacy Policy', 'NEXTIFY'],
       bodyHtml: `
         <main data-seo-prerender="true">
-          <h1>隐私政策 · Privacy Policy — NEXTIFY</h1>
-          <p>NEXTIFY 重视用户隐私保护。浏览器本地工具数据仅保存在本地；自愿打赏与 NEXTIFY Trip 一次性扩展使用结账由记录商户（Merchant of Record, Creem）安全处理，NEXTIFY 不采集或存储银行卡号及支付凭据。</p>
-          <p>客服与隐私请求邮箱：<a href="mailto:support@nextifyos.com">support@nextifyos.com</a> · 一般咨询：<a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a></p>
+          <h1>Privacy Policy — NEXTIFY</h1>
+          <p>NEXTIFY prioritizes user privacy. Local browser tool data stays strictly inside your browser; voluntary creator tips and NEXTIFY Trip one-time extended usage purchases are processed by our Merchant of Record (Creem). NEXTIFY never accesses or stores payment card numbers or credentials.</p>
+          <p>Support &amp; privacy requests: <a href="mailto:support@nextifyos.com">support@nextifyos.com</a> · General inquiries: <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a></p>
         </main>
       `,
     },
     {
       routePath: '/terms',
-      title: '使用条款 · Terms of Service — NEXTIFY',
-      description: 'NEXTIFY 使用条款、自愿打赏与 NEXTIFY Trip 一次性扩展使用说明及客服联系邮箱 support@nextifyos.com。',
-      keywords: ['Terms of Service', '使用条款', 'NEXTIFY'],
+      title: 'Terms of Service — NEXTIFY',
+      description: 'Terms for using NEXTIFY browser tools, voluntary creator support, and NEXTIFY Trip extended usage.',
+      keywords: ['Terms of Service', 'NEXTIFY'],
       bodyHtml: `
         <main data-seo-prerender="true">
-          <h1>使用条款 · Terms of Service — NEXTIFY</h1>
-          <p>NEXTIFY 核心本地工具、技术博客与 NEXTIFY Trip 基础行程规划均免费开放；本站不提供周期性自动续费订阅，也不提供任何 API 中转转售服务。用户可自愿进行一次性打赏（Tip Jar），或在 Trip 免费额度用完后按提示进行一次性扩展使用解锁，均由记录商户（Merchant of Record, Creem）处理结账，适用 14 天退款政策（<a href="/refund">/refund</a>）。</p>
-          <p>客服邮箱：<a href="mailto:support@nextifyos.com">support@nextifyos.com</a> · 一般咨询：<a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a></p>
+          <h1>Terms of Service — NEXTIFY</h1>
+          <p>All 10 local browser tools, engineering notes, and daily starter runs on NEXTIFY Trip are free to use without sign-up. NEXTIFY does not offer recurring auto-renewing subscriptions and does not resell third-party AI API access. Supporters may leave a voluntary one-time tip or optionally unlock extended NEXTIFY Trip usage via our Merchant of Record (Creem), covered by our 14-day refund policy (<a href="/refund">/refund</a>).</p>
+          <p>Support: <a href="mailto:support@nextifyos.com">support@nextifyos.com</a> · General: <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a></p>
         </main>
       `,
     },
     {
       routePath: '/refund',
-      title: '退款政策 · Refund Policy — NEXTIFY',
-      description: 'NEXTIFY 14 天未使用权益无忧退款政策与客服联系方式（support@nextifyos.com）。',
-      keywords: ['Refund Policy', '退款政策', 'NEXTIFY'],
+      title: 'Refund Policy — NEXTIFY',
+      description: '14-day refund policy for unused NEXTIFY Trip extended usage and creator tips. Contact support@nextifyos.com.',
+      keywords: ['Refund Policy', 'NEXTIFY'],
       bodyHtml: `
         <main data-seo-prerender="true">
-          <h1>退款政策 · Refund Policy — NEXTIFY</h1>
-          <p>完成 NEXTIFY Trip 一次性扩展使用购买或自愿支持者打赏后 14 个自然日内，若对应使用次数尚未消耗，或出现重复扣款与技术原因未到账，均可申请全额退款。</p>
-          <p>退款申请请发送订单号与下单邮箱至 <a href="mailto:support@nextifyos.com">support@nextifyos.com</a>（2 个工作日内响应处理）。</p>
+          <h1>Refund Policy — NEXTIFY</h1>
+          <p>Full refunds are available within 14 calendar days of any one-time NEXTIFY Trip extended usage purchase or creator support tip when the corresponding Trip extended usage remains unconsumed, or anytime for duplicate billing or non-delivery.</p>
+          <p>Send your Order ID and checkout email to <a href="mailto:support@nextifyos.com">support@nextifyos.com</a> (replies within 2 business days).</p>
         </main>
       `,
     },
@@ -258,7 +266,7 @@ function main() {
         name: page.title,
         url: `${SITE_URL}${page.routePath}`,
         description: page.description,
-        inLanguage: 'zh-CN',
+        inLanguage: 'en',
       },
       semanticBody: page.bodyHtml,
     })

@@ -115,7 +115,7 @@ const chatTurns = computed<ChatTurn[]>(() => {
 function triggerLogin() {
   window.dispatchEvent(
     new CustomEvent('auth:need-login', {
-      detail: { message: '请先登录后使用 AI 助手；暂无账号请联系博主开通' },
+      detail: { message: 'Please sign in to use the AI Assistant, or reach out via the Guestbook.' },
     }),
   )
 }
@@ -157,7 +157,7 @@ async function onToggleSessionPanel() {
 function onCreateConversation() {
   startNewConversation()
   showSessionPanel.value = false
-  toast('已开启新对话，发送首条消息后自动保存', 'info')
+  toast('Started a new chat. It saves automatically after your first message.', 'info')
 }
 
 async function onSwitchConversation(conversationId: string) {
@@ -188,22 +188,22 @@ async function finishEdit(item: any) {
   }
   try {
     await renameConversation(item.id, newTitle)
-    toast('会话标题已更新', 'success')
+    toast('Conversation renamed', 'success')
   } catch (e) {
-    toast('更新失败', 'error')
+    toast('Rename failed', 'error')
   } finally {
     cancelEdit()
   }
 }
 
 async function confirmDelete(item: any) {
-  const ok = window.confirm('确定要删除此会话吗？此操作不可撤销。')
+  const ok = window.confirm('Delete this conversation? This action cannot be undone.')
   if (!ok) return
   try {
     await deleteConversation(item.id)
-    toast('会话已删除', 'success')
+    toast('Conversation deleted', 'success')
   } catch (e) {
-    toast('删除失败', 'error')
+    toast('Delete failed', 'error')
   }
 }
 
@@ -220,18 +220,18 @@ async function copyContent(text: string, id: string) {
       document.body.removeChild(ta)
     }
     copiedId.value = id
-    toast('已复制', 'success')
+    toast('Copied', 'success')
     setTimeout(() => {
       copiedId.value = null
     }, 1500)
   } catch {
-    toast('复制失败', 'error')
+    toast('Copy failed', 'error')
   }
 }
 
 function applyCandidate(text: string) {
   void navigator.clipboard?.writeText(text)
-  toast('已复制到剪贴板', 'success')
+  toast('Copied to clipboard', 'success')
 }
 
 function handleKeydown(e: KeyboardEvent) {
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
 
 const summary = computed(() => {
   const chars = (context.value.content || '').length
-  if (chars > 0) return `全文 ${chars} 字`
+  if (chars > 0) return `${chars.toLocaleString()} chars`
   if (context.value.title) return context.value.title
   return contextLabel.value
 })
@@ -276,18 +276,18 @@ const contextIntro = computed(() => {
   const subtitle = context.value.subtitle?.trim()
   if (subtitle) return subtitle
   const map: Record<string, string> = {
-    home: '按当前站点内容推荐阅读和检索方向',
-    'post-list': '围绕文章列表做筛选、推荐和主题查找',
-    'post-detail': '基于当前文章提供摘要、追问和文本检查',
-    publish: '面向编辑流程生成标题、摘要、续写和润色建议',
-    dashboard: '把后台数据转成可理解的趋势、待办和汇报',
-    'quant-lab': '辅助解读图表、异常波动和数据结论',
-    'media-hub': '帮助素材补描述、归类、命名和清理',
-    'sensitive-word': '辅助判断命中原因、替代表达和规则质量',
-    trip: '帮你微调顺路动线、推荐吃喝商圈与行前贴士',
-    guestbook: '帮你整理留言回复和沟通语气',
+    home: 'Explore recent engineering notes, tools, and research across the site.',
+    'post-list': 'Filter, discover, and browse notes by topic in the archive.',
+    'post-detail': 'Summarize this article, ask technical questions, or check key points.',
+    publish: 'Generate titles, summaries, outlines, and editorial suggestions.',
+    dashboard: 'Turn console metrics into clear trends, action items, and updates.',
+    'quant-lab': 'Interpret market indices, timing signals, and anomaly shifts.',
+    'media-hub': 'Draft alt descriptions, tags, naming rules, and asset cleanup tips.',
+    'sensitive-word': 'Inspect rule matches, reduce false positives, and refine phrasing.',
+    trip: 'Refine day-by-day routes, neighborhood food spots, and packing tips.',
+    guestbook: 'Draft thoughtful guestbook replies and discussion notes.',
   }
-  return map[context.value.key] || '根据当前页面上下文回答你的问题'
+  return map[context.value.key] || 'Ask questions grounded in the current page context.'
 })
 </script>
 
@@ -305,18 +305,18 @@ const contextIntro = computed(() => {
         <div class="ai-header-left">
           <span class="ai-badge">
             <Sparkles :size="12" />
-            <span>AI 助手</span>
+            <span>AI Assistant</span>
           </span>
           <span class="ai-subtitle">{{ contextLabel }}</span>
         </div>
         <div class="ai-header-right">
-          <button class="ai-icon-btn" @click="onToggleSessionPanel" title="会话历史">
+          <button class="ai-icon-btn" @click="onToggleSessionPanel" title="Chat History">
             <History :size="14" />
           </button>
-          <button class="ai-icon-btn ai-header-action" @click="clearChat" title="开启新对话">
+          <button class="ai-icon-btn ai-header-action" @click="clearChat" title="New Conversation">
             <RefreshCw :size="14" />
           </button>
-          <button class="ai-icon-btn" @click="close" title="关闭（Esc）">
+          <button class="ai-icon-btn" @click="close" title="Close (Esc)">
             <X :size="14" />
           </button>
         </div>
@@ -328,11 +328,11 @@ const contextIntro = computed(() => {
           <div class="ai-session-head">
             <div class="ai-session-title-wrap">
               <History :size="14" />
-              <span>会话历史</span>
+              <span>History</span>
             </div>
             <button class="ai-session-new" @click="onCreateConversation">
               <MessageSquarePlus :size="14" />
-              新建
+              New
             </button>
           </div>
           <div class="ai-session-list">
@@ -343,19 +343,19 @@ const contextIntro = computed(() => {
                     <input class="ai-session-edit-input" v-model="editingTitle" @blur="finishEdit(item)" @keyup.enter="finishEdit(item)" @keyup.esc="cancelEdit" />
                   </template>
                   <template v-else>
-                    <div class="ai-session-title" @dblclick.stop="startEdit(item)">{{ item.title || '新会话' }}</div>
+                    <div class="ai-session-title" @dblclick.stop="startEdit(item)">{{ item.title || 'New Chat' }}</div>
                   </template>
                 </div>
                 <div class="ai-session-right">
                     <div class="ai-session-meta">{{ formatTime(item.updatedAt) }}</div>
-                    <button class="ai-session-delete" @click.stop="confirmDelete(item)" title="删除">
+                    <button class="ai-session-delete" @click.stop="confirmDelete(item)" title="Delete">
                       <Trash2 :size="14" />
                     </button>
                 </div>
               </div>
             </template>
             <div v-else class="ai-session-empty">
-              目前还没有历史会话。
+              No saved conversations yet.
             </div>
           </div>
         </section>
@@ -364,7 +364,7 @@ const contextIntro = computed(() => {
         <section v-if="!hasConversationTurns" class="ai-task-panel">
           <div class="ai-task-head">
             <div>
-              <p class="ai-task-eyebrow">当前页任务</p>
+              <p class="ai-task-eyebrow">Current Context</p>
               <h2>{{ contextLabel }}</h2>
             </div>
             <span class="ai-context-pill">{{ summary }}</span>
@@ -391,7 +391,7 @@ const contextIntro = computed(() => {
 
         <!-- 风格切换 -->
         <div class="ai-style-row">
-          <span class="ai-style-label">回复风格</span>
+          <span class="ai-style-label">Tone</span>
           <div class="ai-style-chips">
             <button
               v-for="s in styles"
@@ -434,7 +434,7 @@ const contextIntro = computed(() => {
                         @click="applyCandidate(c)"
                       >
                         <Check :size="12" />
-                        复制
+                        Copy
                       </button>
                     </div>
                   </div>
@@ -444,11 +444,11 @@ const contextIntro = computed(() => {
                     <button class="ai-bubble-btn" @click="copyContent(msg.content, msg.id)">
                       <template v-if="copiedId === msg.id">
                         <Check :size="12" />
-                        已复制
+                        Copied
                       </template>
                       <template v-else>
                         <span style="font-size:12px;">📋</span>
-                        复制
+                        Copy
                       </template>
                     </button>
                   </div>
@@ -497,7 +497,7 @@ const contextIntro = computed(() => {
                           @click="applyCandidate(c)"
                         >
                           <Check :size="12" />
-                          复制
+                          Copy
                         </button>
                       </div>
                     </div>
@@ -507,11 +507,11 @@ const contextIntro = computed(() => {
                       <button class="ai-bubble-btn" @click="copyContent(msg.content, msg.id)">
                         <template v-if="copiedId === msg.id">
                           <Check :size="12" />
-                          已复制
+                          Copied
                         </template>
                         <template v-else>
                           <span style="font-size:12px;">📋</span>
-                          复制
+                          Copy
                         </template>
                       </button>
                     </div>
@@ -529,7 +529,7 @@ const contextIntro = computed(() => {
                     <span></span>
                     <span></span>
                     <span></span>
-                    <em>正在思考…</em>
+                    <em>Thinking…</em>
                   </div>
                 </div>
               </div>
@@ -544,10 +544,10 @@ const contextIntro = computed(() => {
           <span class="ai-session-dot" :class="{ active: Boolean(activeConversationId) }"></span>
           <span class="ai-session-status-text">
             <template v-if="activeConversationId">
-              当前会话：<strong>{{ activeConversation?.title || '历史会话' }}</strong>
+              Active: <strong>{{ activeConversation?.title || 'Saved Chat' }}</strong>
             </template>
             <template v-else>
-              新对话草稿 · 首条消息发送后自动保存
+              New draft · Saves automatically on first message
             </template>
           </span>
         </div>
@@ -557,7 +557,7 @@ const contextIntro = computed(() => {
           class="ai-session-status-btn"
           @click="onCreateConversation"
         >
-          新对话
+          New Chat
         </button>
         <button
           v-else-if="conversations.length > 0"
@@ -565,7 +565,7 @@ const contextIntro = computed(() => {
           class="ai-session-status-btn"
           @click="onToggleSessionPanel"
         >
-          历史 ({{ conversations.length }})
+          History ({{ conversations.length }})
         </button>
       </div>
 
@@ -575,7 +575,7 @@ const contextIntro = computed(() => {
           <textarea
             v-model="userInput"
             class="ai-input"
-            placeholder="问 AI 任何问题…（Enter 发送 / Shift+Enter 换行）"
+            placeholder="Ask AI anything… (Enter to send / Shift+Enter for new line)"
             rows="2"
             :disabled="isLoading"
             @keydown="handleKeydown"
@@ -595,14 +595,14 @@ const contextIntro = computed(() => {
               <Lock :size="14" />
             </span>
             <div class="ai-auth-bar-copy">
-              <span class="ai-auth-bar-title">登录后体验 AI 助手</span>
+              <span class="ai-auth-bar-title">Sign in to use AI Assistant</span>
               <button type="button" class="ai-auth-bar-link" @click="goToContactBlogger">
-                暂无账号？<span>联系博主开通</span>
+                No account? <span>Contact via Guestbook</span>
               </button>
             </div>
           </div>
           <button type="button" class="ai-auth-bar-cta" @click="triggerLogin">
-            登录
+            Sign In
           </button>
         </div>
       </footer>

@@ -31,6 +31,8 @@ export interface TripHotelVO {
   source?: string | null
   amapUrl?: string | null
   ctripUrl?: string | null
+  googleMapsUrl?: string | null
+  bookingUrl?: string | null
 }
 
 export interface TripHotelSearchVO {

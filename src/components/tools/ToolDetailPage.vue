@@ -62,19 +62,19 @@ function switchTool(slug: ToolSlug) {
       <!-- Sleek 52px Studio Command Bar -->
       <div class="td-command-bar">
         <div class="td-bar-left">
-          <a href="/tools" class="td-back-btn" title="返回 Tools 工具箱" @click.prevent="emit('navigate', 'tools')">
+          <a href="/tools" class="td-back-btn" title="Back to Tools" @click.prevent="emit('navigate', 'tools')">
             <ArrowLeft :size="15" />
           </a>
           <template v-if="currentTool">
             <h1 class="td-tool-title">{{ currentTool.shortName }}</h1>
-            <span class="td-local-dot" title="100% 浏览器本地运行">
+            <span class="td-local-dot" title="Runs 100% locally in your browser">
               <i></i>
-              <span>本地运行</span>
+              <span>Local-only</span>
             </span>
           </template>
         </div>
 
-        <nav class="td-switcher" aria-label="同类工具切换">
+        <nav class="td-switcher" aria-label="Related tools">
           <a
             v-for="item in siblingTools"
             :key="item.slug"
@@ -87,7 +87,7 @@ function switchTool(slug: ToolSlug) {
             href="/tools"
             class="td-switch-pill all-link"
             @click.prevent="emit('navigate', 'tools')"
-          >全部 ({{ TOOLS_CATALOG.length }})</a>
+          >All ({{ TOOLS_CATALOG.length }})</a>
         </nav>
       </div>
 
@@ -100,7 +100,7 @@ function switchTool(slug: ToolSlug) {
         <!-- Quiet Collapsed-by-Default FAQ Drawer -->
         <details class="td-faq-drawer">
           <summary>
-            <span>常见问题与说明</span>
+            <span>FAQ &amp; Notes</span>
             <ChevronDown :size="15" class="td-faq-chevron" />
           </summary>
           <div class="td-faq-items">
@@ -115,8 +115,8 @@ function switchTool(slug: ToolSlug) {
       <!-- Unknown Slug Fallback -->
       <section v-else class="td-not-found">
         <span>404</span>
-        <h2>未找到该工具</h2>
-        <a href="/tools" @click.prevent="emit('navigate', 'tools')">返回工具箱</a>
+        <h2>Tool Not Found</h2>
+        <a href="/tools" @click.prevent="emit('navigate', 'tools')">Back to Tools</a>
       </section>
     </div>
   </main>

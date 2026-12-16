@@ -41,21 +41,21 @@ const subStrategyTabs: Array<{
   label: string
   icon: any
 }> = [
-  { type: 'custom-allocation', label: '自定义股债金现', icon: Scale },
-  { type: 'momentum-rotation', label: '全球大类动量轮动', icon: TrendingUp },
-  { type: 'all-weather', label: '股金债全天候均衡', icon: Compass },
+  { type: 'custom-allocation', label: 'Custom Multi-Asset', icon: Scale },
+  { type: 'momentum-rotation', label: 'Global Momentum', icon: TrendingUp },
+  { type: 'all-weather', label: 'All-Weather Risk Parity', icon: Compass },
 ]
 
 const portfolioChartTabs: Array<{ key: PortfolioChartMode; label: string }> = [
-  { key: 'equity', label: '净值 vs 基准' },
-  { key: 'weights', label: '仓位权重' },
-  { key: 'drawdown', label: '回撤曲线' },
+  { key: 'equity', label: 'NAV vs Benchmark' },
+  { key: 'weights', label: 'Allocation Weights' },
+  { key: 'drawdown', label: 'Drawdown' },
 ]
 
 const datePresets: Array<{ label: string; years: number }> = [
-  { label: '近1年', years: 1 },
-  { label: '近2年', years: 2 },
-  { label: '近3年', years: 3 },
+  { label: '1Y', years: 1 },
+  { label: '2Y', years: 2 },
+  { label: '3Y', years: 3 },
 ]
 
 function formatLocalDate(date: Date): string {
@@ -146,19 +146,19 @@ const barWidths = computed(() => {
 const subStrategyMeta = computed(() => {
   if (form.strategyType === 'custom-allocation') {
     return {
-      title: '自定义股债金现配置',
-      desc: '按您设定的股票 / 债券 / 黄金 / 现金比例构建跨市场实盘组合，支持实时 US10Y 债券久期模拟。',
+      title: 'Custom Multi-Asset Mix',
+      desc: 'Simulate live cross-market portfolios by Equity / Bond / Gold / Cash weights, including US10Y Treasury duration dynamics.',
     }
   }
   if (form.strategyType === 'momentum-rotation') {
     return {
-      title: '全球大类动量轮动',
-      desc: '定期按风险调整动量排序并精选 MA 趋势线上方的 Top-N 强势资产，全市场转弱时自动空仓避险。',
+      title: 'Global Momentum Rotation',
+      desc: 'Periodically rank assets by risk-adjusted momentum above trend MAs, shifting to cash when broad trend filters turn bearish.',
     }
   }
   return {
-    title: '股金债全天候均衡',
-    desc: '按滚动波动率倒数动态平衡股票与黄金仓位，并保留美债/现金防御底仓穿越牛熊周期。',
+    title: 'All-Weather Risk Parity',
+    desc: 'Dynamically balance equities and gold by inverse rolling volatility while keeping a defensive bond and cash ballast.',
   }
 })
 
@@ -198,7 +198,7 @@ function toggleSymbol(symbol: string) {
   if (idx >= 0) {
     const minReq = form.strategyType === 'custom-allocation' ? 1 : 2
     if (form.symbols.length <= minReq) {
-      toast(`至少保留 ${minReq} 个标的`, 'info')
+      toast(`Select at least ${minReq} asset(s)`, 'info')
       return
     }
     form.symbols.splice(idx, 1)
@@ -268,7 +268,7 @@ async function handleRun() {
   }
   if (form.strategyType === 'custom-allocation') {
     if (customSum.value <= 0) {
-      toast('股/债/黄金/现金比例之和须大于 0', 'error')
+      toast('Total allocation weights must exceed 0%', 'error')
       return
     }
     if (Math.abs(customSum.value - 100) > 0.5) {
@@ -281,9 +281,9 @@ async function handleRun() {
   errorMsg.value = null
   try {
     result.value = await runQuantPortfolioBacktest({ ...form, symbols: [...form.symbols] })
-    toast('组合策略回测完成！', 'success')
+    toast('Portfolio backtest complete', 'success')
   } catch (err: any) {
-    const msg = err?.message || '组合回测执行失败'
+    const msg = err?.message || 'Portfolio backtest failed'
     errorMsg.value = msg
     toast(msg, 'error')
   } finally {
@@ -317,7 +317,7 @@ function getChartOption(): echarts.EChartsOption | null {
       },
       series: [
         {
-          name: '组合净值',
+          name: 'Portfolio NAV',
           type: 'line',
           smooth: true,
           showSymbol: false,
@@ -332,7 +332,7 @@ function getChartOption(): echarts.EChartsOption | null {
           },
         },
         {
-          name: `${result.value.summary.benchmarkName} 基准`,
+          name: `${result.value.summary.benchmarkName} Benchmark`,
           type: 'line',
           smooth: true,
           showSymbol: false,
@@ -401,7 +401,7 @@ function getChartOption(): echarts.EChartsOption | null {
     },
     series: [
       {
-        name: '组合回撤',
+        name: 'Portfolio Drawdown',
         type: 'line',
         smooth: true,
         showSymbol: false,
@@ -432,10 +432,10 @@ function renderChart() {
 
 function handleExportTrades() {
   if (!result.value || !result.value.trades.length) {
-    toast('暂无调仓流水可导出', 'info')
+    toast('No rebalance trades to export', 'info')
     return
   }
-  const headers = ['日期', '方向', '代码', '名称', '价格', '金额', '目标权重%', '备注']
+  const headers = ['Date', 'Side', 'Symbol', 'Name', 'Price', 'Amount', 'Target Weight %', 'Note']
   const rows = result.value.trades.map(t => [
     t.date,
     t.side,
@@ -454,7 +454,7 @@ function handleExportTrades() {
   a.download = `portfolio_trades_${form.strategyType}.csv`
   a.click()
   URL.revokeObjectURL(url)
-  toast('调仓流水导出成功', 'success')
+  toast('Rebalance trades exported', 'success')
 }
 
 function handleResize() {
@@ -496,7 +496,7 @@ onUnmounted(() => {
 <template>
   <div class="portfolio-wrap">
     <!-- 子策略单行可滚动选项卡 -->
-    <div class="sub-tabs" role="tablist" aria-label="组合策略模式">
+    <div class="sub-tabs" role="tablist" aria-label="Portfolio strategy mode">
       <button
         v-for="(tab, idx) in subStrategyTabs"
         :key="tab.type"
@@ -518,9 +518,9 @@ onUnmounted(() => {
       <!-- 左侧：参数配置（桌面端温和吸顶） -->
       <aside class="pf-panel config-panel">
         <div v-if="isLocked" class="locked-callout">
-          <strong>登录后运行跨市场组合回测</strong>
-          <span>支持自定义股/债/黄金/现金比例回测与全球多资产轮动验证。</span>
-          <button type="button" @click="$emit('openLogin')">登录账户</button>
+          <strong>Sign in to run cross-market portfolio backtests</strong>
+          <span>Test custom Equity/Bond/Gold/Cash mixes and global momentum rotation.</span>
+          <button type="button" @click="$emit('openLogin')">Sign In</button>
         </div>
 
         <div class="panel-title">
@@ -532,8 +532,8 @@ onUnmounted(() => {
         <!-- 自定义股/债/黄金/现金配置区 -->
         <div v-if="form.strategyType === 'custom-allocation'" class="custom-alloc-box">
           <div class="ca-head">
-            <span>目标配置 (股 / 债 / 金 / 现)</span>
-            <em :class="{ warn: Math.abs(customSum - 100) > 0.5 }">合计 {{ customSum }}%</em>
+            <span>Target Mix (Equity / Bond / Gold / Cash)</span>
+            <em :class="{ warn: Math.abs(customSum - 100) > 0.5 }">Total {{ customSum }}%</em>
           </div>
           <div class="ratio-bar">
             <div style="background: #0f172a" :style="{ width: `${barWidths.stock}%` }"></div>
@@ -543,28 +543,28 @@ onUnmounted(() => {
           </div>
           <div class="ca-grid">
             <label>
-              <span><i class="dot" style="background: #0f172a"></i>股票 %</span>
+              <span><i class="dot" style="background: #0f172a"></i>Equity %</span>
               <input v-model.number="form.stockRatio" type="number" min="0" max="100" />
             </label>
             <label>
-              <span><i class="dot" style="background: #2563eb"></i>债券 %</span>
+              <span><i class="dot" style="background: #2563eb"></i>Bond %</span>
               <input v-model.number="form.bondRatio" type="number" min="0" max="100" />
             </label>
             <label>
-              <span><i class="dot" style="background: #d97706"></i>黄金 %</span>
+              <span><i class="dot" style="background: #d97706"></i>Gold %</span>
               <input v-model.number="form.goldRatio" type="number" min="0" max="100" />
             </label>
             <label>
-              <span><i class="dot" style="background: #94a3b8"></i>现金 %</span>
+              <span><i class="dot" style="background: #94a3b8"></i>Cash %</span>
               <input v-model.number="form.cashRatio" type="number" min="0" max="100" />
             </label>
           </div>
           <div class="ca-presets">
-            <button type="button" @click="applyPreset(45, 25, 15, 15)">均衡 45/25/15/15</button>
-            <button type="button" @click="applyPreset(60, 20, 10, 10)">进取 60/20/10/10</button>
-            <button type="button" @click="applyPreset(25, 40, 15, 20)">防御 25/40/15/20</button>
+            <button type="button" @click="applyPreset(45, 25, 15, 15)">Balanced 45/25/15/15</button>
+            <button type="button" @click="applyPreset(60, 20, 10, 10)">Growth 60/20/10/10</button>
+            <button type="button" @click="applyPreset(25, 40, 15, 20)">Defensive 25/40/15/20</button>
             <button v-if="Math.abs(customSum - 100) > 0.5" type="button" class="norm" @click="normalizeCustomRatios">
-              归一 100%
+              Normalize 100%
             </button>
           </div>
         </div>
@@ -572,7 +572,7 @@ onUnmounted(() => {
         <!-- 资产池多选 -->
         <div class="pool-picker">
           <span class="field-caption">
-            {{ form.strategyType === 'custom-allocation' ? '映射股票与黄金标的' : '组合候选资产池' }}
+            {{ form.strategyType === 'custom-allocation' ? 'Mapped Equity & Gold Sleeves' : 'Candidate Asset Universe' }}
           </span>
           <div class="pool-chips">
             <button
@@ -591,11 +591,11 @@ onUnmounted(() => {
 
         <div class="pf-config-grid">
           <label>
-            <span>初始资金</span>
+            <span>Initial Capital</span>
             <input v-model.number="form.initialCapital" type="number" min="1000" :disabled="isLocked" />
           </label>
           <label>
-            <span>调仓周期(交易日)</span>
+            <span>Rebalance (Trading Days)</span>
             <input
               v-model.number="form.rebalanceDays"
               type="number"
@@ -607,47 +607,47 @@ onUnmounted(() => {
 
           <template v-if="form.strategyType === 'momentum-rotation'">
             <label>
-              <span>动量回看(交易日)</span>
+              <span>Momentum Lookback (Days)</span>
               <input v-model.number="form.lookbackDays" type="number" min="10" max="180" :disabled="isLocked" />
             </label>
             <label>
-              <span>持仓数量 Top-N</span>
+              <span>Holdings Top-N</span>
               <input v-model.number="form.topN" type="number" min="1" max="6" :disabled="isLocked" />
             </label>
             <label>
-              <span>趋势过滤均线 MA</span>
+              <span>Trend Filter MA</span>
               <input v-model.number="form.trendFilterMa" type="number" min="0" max="200" :disabled="isLocked" />
             </label>
           </template>
 
           <template v-else-if="form.strategyType === 'all-weather'">
             <label>
-              <span>波动率窗口(交易日)</span>
+              <span>Volatility Window (Days)</span>
               <input v-model.number="form.lookbackDays" type="number" min="10" max="180" :disabled="isLocked" />
             </label>
             <label>
-              <span>防御债/现金 %</span>
+              <span>Defensive Bond/Cash %</span>
               <input v-model.number="form.defensiveRatio" type="number" min="0" max="70" :disabled="isLocked" />
             </label>
           </template>
 
           <template v-else>
             <label>
-              <span>债券兜底年化 %</span>
+              <span>Bond Floor Annual Yield %</span>
               <input v-model.number="form.bondYieldPct" type="number" min="0" max="12" step="0.5" :disabled="isLocked" />
             </label>
             <label>
-              <span>现金年化收益 %</span>
+              <span>Cash Annual Yield %</span>
               <input v-model.number="form.cashYieldPct" type="number" min="0" max="10" step="0.5" :disabled="isLocked" />
             </label>
           </template>
 
           <label>
-            <span>单边费率 %</span>
+            <span>One-Way Fee %</span>
             <input v-model.number="form.feeRate" type="number" min="0" max="2" step="0.01" :disabled="isLocked" />
           </label>
           <label>
-            <span>对比基准</span>
+            <span>Benchmark</span>
             <select v-model="form.benchmarkSymbol">
               <option v-for="asset in tradableAssets" :key="asset.symbol" :value="asset.symbol">
                 {{ asset.name }}
@@ -658,7 +658,7 @@ onUnmounted(() => {
 
         <div class="date-section">
           <div class="date-presets-row">
-            <span>回测区间</span>
+            <span>Backtest Window</span>
             <div class="date-preset-pills">
               <button
                 v-for="p in datePresets"
@@ -672,11 +672,11 @@ onUnmounted(() => {
           </div>
           <div class="pf-config-grid">
             <label>
-              <span>开始日期</span>
+              <span>Start Date</span>
               <input v-model="form.startDate" type="date" />
             </label>
             <label>
-              <span>结束日期</span>
+              <span>End Date</span>
               <input v-model="form.endDate" type="date" />
             </label>
           </div>
@@ -684,7 +684,7 @@ onUnmounted(() => {
 
         <button class="run-btn" type="button" :disabled="isRunning" @click="handleRun">
           <Play :size="15" />
-          {{ isLocked ? '登录运行' : isRunning ? '组合计算中...' : '运行组合回测' }}
+          {{ isLocked ? 'Sign In to Run' : isRunning ? 'Running Backtest...' : 'Run Portfolio Backtest' }}
         </button>
       </aside>
 
@@ -693,7 +693,7 @@ onUnmounted(() => {
         <section class="pf-panel">
           <div class="panel-title">
             <BarChart3 :size="17" />
-            <h2>组合回测摘要</h2>
+            <h2>Portfolio Backtest Summary</h2>
             <small v-if="result">
               {{ result.summary.actualStartDate }} ~ {{ result.summary.actualEndDate }} · {{ result.summary.lastRunAt }}
             </small>
@@ -707,35 +707,35 @@ onUnmounted(() => {
           <template v-if="result">
             <div class="summary-grid">
               <div>
-                <span>组合总收益</span>
+                <span>Total Return</span>
                 <strong :class="result.summary.totalReturn >= 0 ? 'positive' : 'negative'">{{ formatPct(result.summary.totalReturn) }}</strong>
               </div>
               <div>
-                <span>基准收益 ({{ result.summary.benchmarkName }})</span>
+                <span>Benchmark ({{ result.summary.benchmarkName }})</span>
                 <strong :class="result.summary.benchmarkReturn >= 0 ? 'positive' : 'negative'">{{ formatPct(result.summary.benchmarkReturn) }}</strong>
               </div>
               <div>
-                <span>超额收益</span>
+                <span>Excess Return</span>
                 <strong :class="result.summary.excessReturn >= 0 ? 'positive' : 'negative'">{{ formatPct(result.summary.excessReturn) }}</strong>
               </div>
               <div>
-                <span>年化收益</span>
+                <span>CAGR</span>
                 <strong>{{ formatPct(result.summary.annualReturn) }}</strong>
               </div>
               <div>
-                <span>最大回撤</span>
+                <span>Max Drawdown</span>
                 <strong class="negative">{{ result.summary.maxDrawdown.toFixed(1) }}%</strong>
               </div>
               <div>
-                <span>夏普比率</span>
+                <span>Sharpe Ratio</span>
                 <strong>{{ result.summary.sharpe }}</strong>
               </div>
               <div>
-                <span>卡玛比率</span>
+                <span>Calmar Ratio</span>
                 <strong>{{ result.summary.calmar }}</strong>
               </div>
               <div>
-                <span>调仓次数</span>
+                <span>Rebalances</span>
                 <strong>{{ result.summary.totalRebalances }}</strong>
               </div>
             </div>
@@ -743,17 +743,17 @@ onUnmounted(() => {
               <span>{{ result.summary.strategyNote }}</span>
               <span class="audit-meta-group">
                 <span v-if="result.summary.auditLabel" class="audit-pill" :class="`audit-${result.summary.auditStatus || 'moderate'}`">
-                  策略体检 · {{ result.summary.auditLabel }}
+                  Strategy Audit · {{ result.summary.auditLabel }}
                 </span>
                 <template v-if="result.summary.probabilisticSharpePct != null">
-                  PSR {{ result.summary.probabilisticSharpePct.toFixed(0) }}% · t={{ (result.summary.sharpeTStat ?? 0).toFixed(2) }} · 日CVaR {{ (result.summary.cvar95Pct ?? 0).toFixed(1) }}% ·
+                  PSR {{ result.summary.probabilisticSharpePct.toFixed(0) }}% · t={{ (result.summary.sharpeTStat ?? 0).toFixed(2) }} · Daily CVaR {{ (result.summary.cvar95Pct ?? 0).toFixed(1) }}% ·
                 </template>
-                年化波动 {{ result.summary.annualVolatility }}% · 累计费用 ¥{{ result.summary.totalFees.toFixed(0) }} · 平均现金 {{ result.summary.avgCashRatio }}%
+                Ann. Vol {{ result.summary.annualVolatility }}% · Fees ¥{{ result.summary.totalFees.toFixed(0) }} · Avg Cash {{ result.summary.avgCashRatio }}%
               </span>
             </div>
           </template>
           <div v-else class="pf-placeholder">
-            配置左侧标的或股债金现比例后点击「运行组合回测」，使用真实多市场行情检验组合收益与回撤控制。
+            Configure assets and allocation weights on the left, then click "Run Portfolio Backtest" to validate performance on historical data.
           </div>
         </section>
 
@@ -761,9 +761,9 @@ onUnmounted(() => {
           <div class="chart-toolbar">
             <div class="panel-title">
               <TrendingUp :size="17" />
-              <h2>{{ chartMode === 'equity' ? '组合净值 vs 基准' : chartMode === 'weights' ? '历史持仓权重演化' : '组合回撤曲线' }}</h2>
+              <h2>{{ chartMode === 'equity' ? 'Portfolio NAV vs Benchmark' : chartMode === 'weights' ? 'Historical Weight Evolution' : 'Portfolio Drawdown' }}</h2>
             </div>
-            <div class="chart-tabs" role="tablist" aria-label="组合图表视图">
+            <div class="chart-tabs" role="tablist" aria-label="Portfolio chart view">
               <button
                 v-for="ct in portfolioChartTabs"
                 :key="ct.key"
@@ -780,7 +780,7 @@ onUnmounted(() => {
 
           <div class="chart-stage">
             <div ref="chartRef" class="pf-chart"></div>
-            <div v-if="!result" class="chart-overlay">尚未运行组合回测 — 点击左侧「运行组合回测」查看曲线</div>
+            <div v-if="!result" class="chart-overlay">No backtest yet — click "Run Portfolio Backtest" to plot performance</div>
           </div>
         </section>
       </main>
@@ -790,8 +790,8 @@ onUnmounted(() => {
     <section v-if="result" class="pf-panel holdings-section">
       <div class="panel-title">
         <Layers :size="17" />
-        <h2>当前最新目标配置</h2>
-        <small>基于最新收盘日计算</small>
+        <h2>Latest Target Allocation</h2>
+        <small>Computed as of latest market close</small>
       </div>
       <div class="holdings-grid">
         <div v-for="h in result.currentHoldings" :key="h.symbol" class="holding-card">
@@ -813,9 +813,9 @@ onUnmounted(() => {
           </div>
           <div class="hc-meta">
             <strong>{{ h.weight.toFixed(1) }}%</strong>
-            <span v-if="h.momentumPct != null">动量 {{ formatPct(h.momentumPct) }}</span>
-            <span v-if="h.volatilityPct != null">波动 {{ h.volatilityPct }}%</span>
-            <span v-if="h.price != null">现价 {{ h.price }}</span>
+            <span v-if="h.momentumPct != null">Mom {{ formatPct(h.momentumPct) }}</span>
+            <span v-if="h.volatilityPct != null">Vol {{ h.volatilityPct }}%</span>
+            <span v-if="h.price != null">Price {{ h.price }}</span>
           </div>
         </div>
       </div>
@@ -825,10 +825,10 @@ onUnmounted(() => {
     <section class="pf-panel">
       <div class="panel-title">
         <Activity :size="17" />
-        <h2>组合调仓流水</h2>
+        <h2>Rebalance Ledger</h2>
         <button class="export-btn" type="button" @click="isLocked ? $emit('openLogin') : handleExportTrades()">
           <Download :size="14" />
-          {{ isLocked ? '登录导出' : '导出结果' }}
+          {{ isLocked ? 'Sign In to Export' : 'Export CSV' }}
         </button>
       </div>
 
@@ -836,38 +836,38 @@ onUnmounted(() => {
         v-if="result && result.trades.length"
         tabindex="0"
         role="region"
-        aria-label="组合调仓流水"
+        aria-label="Portfolio rebalance ledger"
         class="table-wrapper"
       >
         <table class="responsive-table">
           <thead>
             <tr>
-              <th>日期</th>
-              <th>方向</th>
-              <th>标的</th>
-              <th>价格</th>
-              <th>金额</th>
-              <th>目标权重</th>
-              <th>说明</th>
+              <th>Date</th>
+              <th>Side</th>
+              <th>Asset</th>
+              <th>Price</th>
+              <th>Amount</th>
+              <th>Target Weight</th>
+              <th>Note</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="t in result.trades" :key="t.id">
-              <th scope="row" data-label="日期">{{ t.date }}</th>
-              <td data-label="方向">
+              <th scope="row" data-label="Date">{{ t.date }}</th>
+              <td data-label="Side">
                 <span :class="t.side === 'BUY' ? 'side-buy' : 'side-sell'">{{ t.side }}</span>
               </td>
-              <td data-label="标的">{{ t.name }}</td>
-              <td data-label="价格">{{ t.price }}</td>
-              <td data-label="金额">¥{{ t.amount.toLocaleString('zh-CN', { maximumFractionDigits: 0 }) }}</td>
-              <td data-label="目标权重">{{ t.targetWeight }}%</td>
-              <td data-label="说明">{{ t.note }}</td>
+              <td data-label="Asset">{{ t.name }}</td>
+              <td data-label="Price">{{ t.price }}</td>
+              <td data-label="Amount">¥{{ t.amount.toLocaleString('en-US', { maximumFractionDigits: 0 }) }}</td>
+              <td data-label="Target Weight">{{ t.targetWeight }}%</td>
+              <td data-label="Note">{{ t.note }}</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div v-else class="pf-placeholder">
-        暂无组合调仓流水，运行组合回测后将在此展示每次再平衡明细。
+        No rebalance trades yet. Run a portfolio backtest to inspect each rebalancing event.
       </div>
     </section>
   </div>

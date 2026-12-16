@@ -34,7 +34,7 @@ async function handleFiles(fileList: FileList | File[]) {
   let added = 0
   for (const file of arr) {
     if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
-      toast(`跳过不支持的文件：${file.name}`, 'info')
+      toast(`Skipped unsupported file: ${file.name}`, 'info')
       continue
     }
     try {
@@ -54,11 +54,11 @@ async function handleFiles(fileList: FileList | File[]) {
       })
       added += 1
     } catch {
-      toast(`解析失败：${file.name}`, 'error')
+      toast(`Failed to parse: ${file.name}`, 'error')
     }
   }
   if (added > 0) {
-    toast(`已载入 ${added} 个表格文件`, 'success')
+    toast(`Loaded ${added} spreadsheet${added > 1 ? 's' : ''}`, 'success')
   }
 }
 
@@ -81,35 +81,35 @@ function loadDemoTables() {
   files.value = [
     {
       id: nextFileId++,
-      name: '华东区_10月订单.xlsx',
+      name: 'East_Q4_Orders.xlsx',
       sheetNames: ['Sheet1'],
       selectedSheet: 'Sheet1',
       sheetsData: {
         Sheet1: [
-          ['订单号', '渠道', '金额', '状态'],
-          ['NX-1001', '官网直客', '2980', '已成交'],
-          ['NX-1002', '小红书', '1590', '已成交'],
-          ['NX-1003', '自然搜索', '4200', '待付款'],
+          ['Order ID', 'Channel', 'Amount', 'Status'],
+          ['NX-1001', 'Direct Web', '2980', 'Paid'],
+          ['NX-1002', 'Organic Search', '1590', 'Paid'],
+          ['NX-1003', 'Referral', '4200', 'Pending'],
         ],
       },
     },
     {
       id: nextFileId++,
-      name: '华南区_10月订单.xlsx',
+      name: 'West_Q4_Orders.xlsx',
       sheetNames: ['Sheet1'],
       selectedSheet: 'Sheet1',
       sheetsData: {
         Sheet1: [
-          ['订单号', '金额', '渠道', '备注'],
-          ['NX-1002', '1590', '小红书', '重复记录测试'],
-          ['NX-1004', '6800', 'Google SEO', '新客户'],
+          ['Order ID', 'Amount', 'Channel', 'Notes'],
+          ['NX-1002', '1590', 'Organic Search', 'Duplicate row test'],
+          ['NX-1004', '6800', 'Google SEO', 'New customer'],
           ['', '', '', ''],
-          ['NX-1005', '3100', '技术博客', 'API 接入'],
+          ['NX-1005', '3100', 'Newsletter', 'Team plan'],
         ],
       },
     },
   ]
-  toast('已加载 2 份示例表格（含错序表头、重复行与空行）', 'info')
+  toast('Loaded 2 sample sheets (with reordered headers, duplicates & blank rows)', 'info')
 }
 
 function moveFile(index: number, delta: number) {
@@ -145,15 +145,15 @@ const mergedResult = computed(() => {
       const sheetRows = f.sheetsData[f.selectedSheet] || []
       const fileHeaders = sheetRows[0] || []
       fileHeaders.forEach((h, idx) => {
-        const key = h || `列${idx + 1}`
+        const key = h || `Col ${idx + 1}`
         if (!headerSet.includes(key)) headerSet.push(key)
       })
     }
-    headers = options.addSourceCol ? [...headerSet, '来源文件'] : headerSet
+    headers = options.addSourceCol ? [...headerSet, 'Source File'] : headerSet
 
     for (const f of files.value) {
       const sheetRows = f.sheetsData[f.selectedSheet] || []
-      const fileHeaders = (sheetRows[0] || []).map((h, idx) => h || `列${idx + 1}`)
+      const fileHeaders = (sheetRows[0] || []).map((h, idx) => h || `Col ${idx + 1}`)
       for (let r = 1; r < sheetRows.length; r++) {
         const rawRow = sheetRows[r] || []
         const isEmpty = rawRow.every((c) => !c)
@@ -178,8 +178,8 @@ const mergedResult = computed(() => {
       }
     }
     const firstHeaders = files.value[0]?.sheetsData[files.value[0].selectedSheet]?.[0] || []
-    const baseHeaders = Array.from({ length: maxCols }, (_, i) => firstHeaders[i] || `列${i + 1}`)
-    headers = options.addSourceCol ? [...baseHeaders, '来源文件'] : baseHeaders
+    const baseHeaders = Array.from({ length: maxCols }, (_, i) => firstHeaders[i] || `Col ${i + 1}`)
+    headers = options.addSourceCol ? [...baseHeaders, 'Source File'] : baseHeaders
 
     for (let fIdx = 0; fIdx < files.value.length; fIdx++) {
       const f = files.value[fIdx]
@@ -228,7 +228,7 @@ function exportXlsx() {
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, ws, 'Merged')
   XLSX.writeFile(wb, `nextify-merged-${Date.now()}.xlsx`)
-  toast(`已导出 ${mergedResult.value.rows.length} 行 Excel`, 'success')
+  toast(`Exported ${mergedResult.value.rows.length} rows to Excel`, 'success')
 }
 
 function exportCsv() {
@@ -245,7 +245,7 @@ function exportCsv() {
   a.click()
   document.body.removeChild(a)
   URL.revokeObjectURL(url)
-  toast('已导出 UTF-8 CSV', 'success')
+  toast('Exported UTF-8 CSV', 'success')
 }
 </script>
 
@@ -270,12 +270,12 @@ function exportCsv() {
       />
       <Upload :size="24" class="em-upload-icon" />
       <div class="em-drop-text">
-        <strong>拖入多个 .xlsx / .xls / .csv 表格，或点击选择</strong>
-        <span>纯本地解析合并 · 表格数据绝不上传服务器</span>
+        <strong>Drop multiple .xlsx / .xls / .csv spreadsheets, or click to select</strong>
+        <span>Parsed and merged locally in your browser · Files never leave your device</span>
       </div>
       <button type="button" class="em-demo-btn" @click.stop="loadDemoTables">
         <Sparkles :size="14" />
-        <span>加载示例表格</span>
+        <span>Load Sample Sheets</span>
       </button>
     </div>
 
@@ -283,21 +283,21 @@ function exportCsv() {
       <!-- Cleaning Options & Export Bar -->
       <div class="em-toolbar">
         <div class="em-toggles">
-          <button type="button" class="em-toggle" :class="{ active: options.alignByHeader }" @click="options.alignByHeader = !options.alignByHeader">表头对齐</button>
-          <button type="button" class="em-toggle" :class="{ active: options.deduplicate }" @click="options.deduplicate = !options.deduplicate">去除重复行</button>
-          <button type="button" class="em-toggle" :class="{ active: options.dropEmptyRows }" @click="options.dropEmptyRows = !options.dropEmptyRows">去空行</button>
-          <button type="button" class="em-toggle" :class="{ active: options.addSourceCol }" @click="options.addSourceCol = !options.addSourceCol">保留来源列</button>
+          <button type="button" class="em-toggle" :class="{ active: options.alignByHeader }" @click="options.alignByHeader = !options.alignByHeader">Align Headers</button>
+          <button type="button" class="em-toggle" :class="{ active: options.deduplicate }" @click="options.deduplicate = !options.deduplicate">Deduplicate</button>
+          <button type="button" class="em-toggle" :class="{ active: options.dropEmptyRows }" @click="options.dropEmptyRows = !options.dropEmptyRows">Drop Blanks</button>
+          <button type="button" class="em-toggle" :class="{ active: options.addSourceCol }" @click="options.addSourceCol = !options.addSourceCol">Add Source Col</button>
         </div>
 
         <div class="em-actions">
-          <button type="button" class="em-btn-ghost" @click="files = []">清空</button>
+          <button type="button" class="em-btn-ghost" @click="files = []">Clear</button>
           <button type="button" class="em-btn-sec" @click="exportCsv">
             <Download :size="14" />
-            <span>导出 CSV</span>
+            <span>Export CSV</span>
           </button>
           <button type="button" class="em-btn-pri" @click="exportXlsx">
             <Download :size="14" />
-            <span>导出 Excel (.xlsx)</span>
+            <span>Export Excel (.xlsx)</span>
           </button>
         </div>
       </div>
@@ -306,7 +306,7 @@ function exportCsv() {
       <div class="em-split">
         <aside class="em-queue-card">
           <div class="em-card-head">
-            <span>待合并队列 ({{ files.length }})</span>
+            <span>Merge Queue ({{ files.length }})</span>
           </div>
           <div class="em-file-list">
             <div v-for="(file, idx) in files" :key="file.id" class="em-file-item">
@@ -314,20 +314,20 @@ function exportCsv() {
               <div class="em-file-meta">
                 <strong :title="file.name">{{ file.name }}</strong>
                 <div class="em-file-sub">
-                  <span>{{ getFileRowCount(file) }} 行</span>
+                  <span>{{ getFileRowCount(file) }} rows</span>
                   <select v-if="file.sheetNames.length > 1" v-model="file.selectedSheet">
                     <option v-for="s in file.sheetNames" :key="s" :value="s">{{ s }}</option>
                   </select>
                 </div>
               </div>
               <div class="em-file-ops">
-                <button type="button" :disabled="idx === 0" title="上移" @click="moveFile(idx, -1)">
+                <button type="button" :disabled="idx === 0" title="Move up" @click="moveFile(idx, -1)">
                   <ArrowUp :size="13" />
                 </button>
-                <button type="button" :disabled="idx === files.length - 1" title="下移" @click="moveFile(idx, 1)">
+                <button type="button" :disabled="idx === files.length - 1" title="Move down" @click="moveFile(idx, 1)">
                   <ArrowDown :size="13" />
                 </button>
-                <button type="button" class="danger" title="移除" @click="removeFile(file.id)">
+                <button type="button" class="danger" title="Remove" @click="removeFile(file.id)">
                   <Trash2 :size="13" />
                 </button>
               </div>
@@ -337,9 +337,9 @@ function exportCsv() {
 
         <section class="em-preview-card">
           <div class="em-stats-strip">
-            <span>合并结果：<b>{{ mergedResult.rows.length }}</b> 行 × <b>{{ mergedResult.headers.length }}</b> 列</span>
-            <span v-if="mergedResult.removedDuplicates" class="em-clean-badge">已去重 {{ mergedResult.removedDuplicates }} 行</span>
-            <span v-if="mergedResult.removedEmpty" class="em-clean-badge">已清 {{ mergedResult.removedEmpty }} 空行</span>
+            <span>Merged: <b>{{ mergedResult.rows.length }}</b> rows × <b>{{ mergedResult.headers.length }}</b> cols</span>
+            <span v-if="mergedResult.removedDuplicates" class="em-clean-badge">{{ mergedResult.removedDuplicates }} duplicates removed</span>
+            <span v-if="mergedResult.removedEmpty" class="em-clean-badge">{{ mergedResult.removedEmpty }} blank rows dropped</span>
           </div>
 
           <div class="em-table-scroll">

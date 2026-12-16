@@ -26,33 +26,33 @@ defineEmits<{
       <button class="modal-close" type="button" @click="$emit('close')">×</button>
       <div class="login-panel compact">
         <div class="login-intro">
-          <span class="section-label">登录</span>
-          <h2>进入数据面板</h2>
-          <p>登录后即可访问文章管理、草稿与个人后台功能。</p>
+          <span class="section-label">Sign In</span>
+          <h2>Access Workspace</h2>
+          <p>Sign in to manage engineering notes, drafts, and workspace settings.</p>
         </div>
 
         <form class="login-form" @submit.prevent="$emit('login')">
           <label class="login-field">
-            <span>邮箱</span>
+            <span>Email</span>
             <input class="form-input" type="email" placeholder="example@nextifyos.com" :value="email" @input="$emit('update:email', ($event.target as HTMLInputElement).value)" />
           </label>
 
           <label class="login-field">
-            <span>密码</span>
-            <input class="form-input" type="password" placeholder="请输入密码" :value="password" @input="$emit('update:password', ($event.target as HTMLInputElement).value)" />
+            <span>Password</span>
+            <input class="form-input" type="password" placeholder="Enter your password" :value="password" @input="$emit('update:password', ($event.target as HTMLInputElement).value)" />
           </label>
 
           <button class="contact-button login-submit" type="submit" :disabled="isLoggingIn">
-            {{ isLoggingIn ? '登录中...' : '登录' }}
+            {{ isLoggingIn ? 'Signing in...' : 'Sign In' }}
           </button>
 
           <p v-if="loginError" class="form-error">{{ loginError }}</p>
           <p v-if="isLoggedIn" class="form-success">
-            已登录为 <strong>{{ getLoginUserName(loginUser) }}</strong>。
-            <button class="logout-link" @click.prevent="$emit('logout')">退出登录</button>
+            Signed in as <strong>{{ getLoginUserName(loginUser) }}</strong>.
+            <button class="logout-link" @click.prevent="$emit('logout')">Sign Out</button>
           </p>
           <p v-if="!isLoggedIn" class="login-account-tip">
-            暂无账号？可前往留言板联系博主开通体验账号。
+            Need an account? Reach out via the Guestbook or email hello@nextifyos.com.
           </p>
         </form>
       </div>

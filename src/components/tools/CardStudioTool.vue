@@ -41,63 +41,63 @@ interface DialogueMessage {
 const BG_PRESETS: BgPreset[] = [
   {
     id: 'obsidian',
-    name: '黑曜夜幕',
+    name: 'Obsidian Night',
     css: 'radial-gradient(circle at 18% 15%, rgba(59, 130, 246, 0.34), transparent 52%), radial-gradient(circle at 85% 82%, rgba(99, 102, 241, 0.28), transparent 50%), linear-gradient(135deg, #0b1120 0%, #111827 55%, #090d16 100%)',
     swatch: 'linear-gradient(135deg, #0b1120, #1d4ed8)',
   },
   {
     id: 'cobalt',
-    name: '钴蓝网格',
+    name: 'Cobalt Mesh',
     css: 'radial-gradient(circle at 20% 20%, rgba(96, 165, 250, 0.55), transparent 50%), linear-gradient(135deg, #1d4ed8 0%, #2563eb 48%, #4f46e5 100%)',
     swatch: 'linear-gradient(135deg, #1d4ed8, #4f46e5)',
   },
   {
     id: 'paper',
-    name: '暖意书纸',
+    name: 'Warm Paper',
     css: 'radial-gradient(circle at 82% 18%, rgba(251, 191, 36, 0.16), transparent 50%), linear-gradient(145deg, #faf7f2 0%, #f1ebe1 100%)',
     swatch: 'linear-gradient(135deg, #faf7f2, #e7dfd1)',
   },
   {
     id: 'emerald',
-    name: '森雾青绿',
+    name: 'Forest Emerald',
     css: 'radial-gradient(circle at 15% 80%, rgba(16, 185, 129, 0.3), transparent 55%), linear-gradient(135deg, #064e3b 0%, #0f766e 52%, #0f172a 100%)',
     swatch: 'linear-gradient(135deg, #065f46, #0f172a)',
   },
   {
     id: 'sunset',
-    name: '暮霞丝绸',
+    name: 'Sunset Silk',
     css: 'radial-gradient(circle at 18% 22%, rgba(251, 146, 60, 0.45), transparent 52%), linear-gradient(135deg, #fb7185 0%, #f97316 55%, #f59e0b 100%)',
     swatch: 'linear-gradient(135deg, #fb7185, #f59e0b)',
   },
   {
     id: 'titanium',
-    name: '钛银极简',
+    name: 'Titanium Minimal',
     css: 'radial-gradient(circle at 80% 15%, rgba(59, 130, 246, 0.12), transparent 52%), linear-gradient(145deg, #f8fafc 0%, #e2e8f0 100%)',
     swatch: 'linear-gradient(135deg, #f8fafc, #cbd5e1)',
   },
   {
     id: 'indigo',
-    name: '深邃星云',
+    name: 'Deep Nebula',
     css: 'radial-gradient(circle at 25% 25%, rgba(168, 85, 247, 0.35), transparent 50%), radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.25), transparent 50%), linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)',
     swatch: 'linear-gradient(135deg, #312e81, #0f172a)',
   },
   {
     id: 'white',
-    name: '纯白画布',
+    name: 'Pure Canvas',
     css: '#f1f5f9',
     swatch: '#f1f5f9',
   },
 ]
 
 const TEMPLATE_OPTIONS: Array<{ id: CardTemplate; label: string }> = [
-  { id: 'quote', label: '金句' },
-  { id: 'social', label: '观点' },
-  { id: 'cover', label: '封面' },
-  { id: 'dialogue', label: '对话' },
+  { id: 'quote', label: 'Quote' },
+  { id: 'social', label: 'Social' },
+  { id: 'cover', label: 'Cover' },
+  { id: 'dialogue', label: 'Chat' },
 ]
 
 const ASPECT_OPTIONS: Array<{ id: AspectMode; label: string }> = [
-  { id: 'auto', label: '自动' },
+  { id: 'auto', label: 'Auto' },
   { id: '3:4', label: '3:4' },
   { id: '1:1', label: '1:1' },
   { id: '16:9', label: '16:9' },
@@ -118,27 +118,27 @@ const state = reactive({
   fontScale: 100,
   showWatermark: true,
 
-  kicker: 'ENGINEERING NOTE',
-  title: '把复杂留给内核，把简单还给界面。',
-  body: '打开即用、实时反馈、可预期的输出，才是数字工具最长久的质感。',
-  author: 'Cassian',
+  kicker: 'PRODUCT DESIGN',
+  title: 'Keep complexity in the engine. Keep the interface effortless.',
+  body: 'Instant startup, live visual feedback, and predictable output are what make tools worth bookmarking.',
+  author: 'NEXTIFY Studio',
   source: 'nextifyos.com',
-  dateText: '2026.12.12',
+  dateText: 'Dec 12, 2026',
 
-  socialName: 'Cassian',
-  socialHandle: '@cassian_build',
+  socialName: 'NEXTIFY',
+  socialHandle: '@nextifyos',
   socialVerified: true,
   socialAvatarData: '',
-  socialTime: '21:30 · Dec 12, 2026',
+  socialTime: '9:30 PM · Dec 12, 2026',
   socialLikes: '1,284',
   socialReposts: '236',
   socialReplies: '48',
 
-  dialogueHeader: 'NEXTIFY AI Studio',
+  dialogueHeader: 'NEXTIFY Assistant',
   messages: [
-    { id: 1, role: 'right', sender: 'Cassian', text: '这周新增的回撤测算逻辑有哪些重点？' },
-    { id: 2, role: 'left', sender: 'Assistant', text: '1) 距前高回撤阈值评估买点赔率；2) 用 1/4 凯利限制单标仓位上限。' },
-    { id: 3, role: 'right', sender: 'Cassian', text: '很清晰，直接做进 Tools 让访客也能试算。' },
+    { id: 1, role: 'right', sender: 'Maker', text: 'What makes a browser tool feel genuinely fast?' },
+    { id: 2, role: 'left', sender: 'Assistant', text: '1) Zero round-trips—process everything locally via Canvas & WebCrypto; 2) Live preview on every keystroke.' },
+    { id: 3, role: 'right', sender: 'Maker', text: 'Clean and private by architecture.' },
   ] as DialogueMessage[],
 })
 
@@ -165,14 +165,14 @@ const cardStyle = computed(() => ({
   fontSize: `${state.fontScale}%`,
 }))
 
-const avatarInitial = computed(() => (state.socialName.trim()[0] || 'C').toUpperCase())
+const avatarInitial = computed(() => (state.socialName.trim()[0] || 'N').toUpperCase())
 
 function handleAvatarUpload(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
   if (file.size > 3 * 1024 * 1024) {
-    toast('头像请控制在 3MB 以内', 'error')
+    toast('Avatar must be under 3 MB', 'error')
     return
   }
   const reader = new FileReader()
@@ -191,8 +191,8 @@ function addDialogueMessage() {
   state.messages.push({
     id: nextMsgId++,
     role: nextRole,
-    sender: nextRole === 'right' ? 'Cassian' : 'Assistant',
-    text: '输入演示对话内容...',
+    sender: nextRole === 'right' ? 'Maker' : 'Assistant',
+    text: 'Enter message text...',
   })
 }
 
@@ -211,14 +211,14 @@ function applyTemplatePreset(tpl: CardTemplate) {
     state.aspect = '3:4'
     state.bgId = 'cobalt'
     state.cardSurface = 'dark'
-    state.kicker = 'QUANT GUIDE'
-    state.title = '为什么基金跌 30%，需要涨 42.9% 才能回本？'
-    state.body = '拆解非对称回撤数学与四分之一凯利仓位控制。'
+    state.kicker = 'FINANCE MATH'
+    state.title = 'Why a 30% Drop Requires a +42.9% Gain to Break Even'
+    state.body = 'Exploring asymmetric drawdown math and Quarter-Kelly position sizing.'
   } else if (tpl === 'social') {
     state.aspect = 'auto'
     state.bgId = 'titanium'
     state.cardSurface = 'light'
-    state.body = '把高频工具放到前端本地运行，用户的图片与数据无需离开浏览器。Privacy by architecture.'
+    state.body = 'Running everyday utilities client-side means sensitive files and images never leave your browser. Privacy by architecture.'
   } else if (tpl === 'dialogue') {
     state.aspect = 'auto'
     state.bgId = 'indigo'
@@ -227,9 +227,9 @@ function applyTemplatePreset(tpl: CardTemplate) {
     state.aspect = 'auto'
     state.bgId = 'obsidian'
     state.cardSurface = 'light'
-    state.kicker = 'ENGINEERING NOTE'
-    state.title = '把复杂留给内核，把简单还给界面。'
-    state.body = '打开即用、实时反馈、可预期的输出，才是数字工具最长久的质感。'
+    state.kicker = 'PRODUCT DESIGN'
+    state.title = 'Keep complexity in the engine. Keep the interface effortless.'
+    state.body = 'Instant startup, live visual feedback, and predictable output are what make tools worth bookmarking.'
   }
 }
 
@@ -238,12 +238,12 @@ function resetDemo() {
   state.radius = 22
   state.fontScale = 100
   state.showWatermark = true
-  state.author = 'Cassian'
+  state.author = 'NEXTIFY Studio'
   state.source = 'nextifyos.com'
-  state.dateText = '2026.12.12'
+  state.dateText = 'Dec 12, 2026'
   state.socialAvatarData = ''
   applyTemplatePreset(state.template)
-  toast('已恢复默认示例', 'info')
+  toast('Reset to default sample', 'info')
 }
 
 async function renderStageCanvas(): Promise<HTMLCanvasElement> {
@@ -268,9 +268,9 @@ async function exportPng() {
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
-    toast('已导出 2× 高清 PNG', 'success')
+    toast('Exported 2× Retina PNG', 'success')
   } catch {
-    toast('导出失败，请重试', 'error')
+    toast('Export failed. Please try again.', 'error')
   } finally {
     isExporting.value = false
   }
@@ -281,7 +281,7 @@ async function copyImageToClipboard() {
   isCopying.value = true
   try {
     if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-      toast('当前浏览器不支持复制图片，请点击导出 PNG', 'info')
+      toast('Clipboard image copy is not supported in this browser. Please export PNG instead.', 'info')
       return
     }
     const canvas = await renderStageCanvas()
@@ -289,12 +289,12 @@ async function copyImageToClipboard() {
     if (!blob) throw new Error('Canvas toBlob failed')
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
     copiedSuccess.value = true
-    toast('已复制到剪贴板', 'success')
+    toast('Copied to clipboard', 'success')
     setTimeout(() => {
       copiedSuccess.value = false
     }, 1800)
   } catch {
-    toast('剪贴板受限，请直接导出 PNG', 'info')
+    toast('Clipboard access blocked. Please export PNG instead.', 'info')
   } finally {
     isCopying.value = false
   }
@@ -337,7 +337,7 @@ async function copyImageToClipboard() {
               <template v-else-if="state.template === 'social'">
                 <div class="cs-social-head">
                   <div class="cs-social-user">
-                    <img v-if="state.socialAvatarData" :src="state.socialAvatarData" alt="头像" class="cs-avatar-img" />
+                    <img v-if="state.socialAvatarData" :src="state.socialAvatarData" alt="Avatar" class="cs-avatar-img" />
                     <div v-else class="cs-avatar-monogram">{{ avatarInitial }}</div>
                     <div class="cs-social-identity">
                       <div class="cs-social-name-row">
@@ -414,13 +414,13 @@ async function copyImageToClipboard() {
           <button type="button" class="cs-dock-btn" :disabled="isCopying" @click="copyImageToClipboard">
             <Check v-if="copiedSuccess" :size="15" />
             <Copy v-else :size="15" />
-            <span>{{ copiedSuccess ? '已复制' : '复制' }}</span>
+            <span>{{ copiedSuccess ? 'Copied' : 'Copy' }}</span>
           </button>
           <button type="button" class="cs-dock-btn primary" :disabled="isExporting" @click="exportPng">
             <Download :size="15" />
-            <span>{{ isExporting ? '导出中...' : '导出 PNG' }}</span>
+            <span>{{ isExporting ? 'Exporting...' : 'Export PNG' }}</span>
           </button>
-          <button type="button" class="cs-dock-icon" title="重置示例" @click="resetDemo">
+          <button type="button" class="cs-dock-icon" title="Reset sample" @click="resetDemo">
             <RotateCcw :size="15" />
           </button>
         </div>
@@ -430,7 +430,7 @@ async function copyImageToClipboard() {
     <!-- Right: Compact 340px Inspector -->
     <aside class="cs-inspector">
       <!-- 4-item Segmented Tab Strip -->
-      <div class="cs-tpl-tabs" role="tablist" aria-label="卡片模板">
+      <div class="cs-tpl-tabs" role="tablist" aria-label="Card templates">
         <button
           v-for="tpl in TEMPLATE_OPTIONS"
           :key="tpl.id"
@@ -445,62 +445,62 @@ async function copyImageToClipboard() {
       <div class="cs-block">
         <template v-if="state.template === 'quote' || state.template === 'cover'">
           <div class="cs-row-2">
-            <input v-model="state.kicker" type="text" placeholder="顶部标签" maxlength="40" />
-            <input v-model="state.dateText" type="text" placeholder="日期" maxlength="24" />
+            <input v-model="state.kicker" type="text" placeholder="Kicker badge" maxlength="40" />
+            <input v-model="state.dateText" type="text" placeholder="Date" maxlength="24" />
           </div>
-          <textarea v-model="state.title" rows="3" placeholder="输入主标题或金句..." />
-          <textarea v-model="state.body" rows="2" placeholder="副标题或正文补充..." />
+          <textarea v-model="state.title" rows="3" placeholder="Headline or quote..." />
+          <textarea v-model="state.body" rows="2" placeholder="Subtitle or supporting note..." />
           <div class="cs-row-2">
-            <input v-model="state.author" type="text" placeholder="署名" maxlength="30" />
-            <input v-model="state.source" type="text" placeholder="来源" maxlength="40" />
+            <input v-model="state.author" type="text" placeholder="Author" maxlength="30" />
+            <input v-model="state.source" type="text" placeholder="Source" maxlength="40" />
           </div>
         </template>
 
         <template v-else-if="state.template === 'social'">
           <div class="cs-row-2">
-            <input v-model="state.socialName" type="text" placeholder="昵称" maxlength="30" />
+            <input v-model="state.socialName" type="text" placeholder="Display name" maxlength="30" />
             <input v-model="state.socialHandle" type="text" placeholder="@handle" maxlength="30" />
           </div>
           <div class="cs-inline-tools">
             <label class="cs-pill-action">
               <ImagePlus :size="14" />
-              <span>{{ state.socialAvatarData ? '换头像' : '上传头像' }}</span>
+              <span>{{ state.socialAvatarData ? 'Change Avatar' : 'Upload Avatar' }}</span>
               <input type="file" accept="image/png,image/jpeg,image/webp" hidden @change="handleAvatarUpload" />
             </label>
-            <button v-if="state.socialAvatarData" type="button" class="cs-pill-action" @click="state.socialAvatarData = ''">清除</button>
+            <button v-if="state.socialAvatarData" type="button" class="cs-pill-action" @click="state.socialAvatarData = ''">Clear</button>
             <label class="cs-check-pill">
               <input v-model="state.socialVerified" type="checkbox" />
-              <span>蓝标</span>
+              <span>Verified</span>
             </label>
           </div>
-          <textarea v-model="state.body" rows="4" placeholder="观点内容..." />
+          <textarea v-model="state.body" rows="4" placeholder="Post text..." />
           <div class="cs-row-3">
-            <input v-model="state.socialReplies" type="text" placeholder="评论" />
-            <input v-model="state.socialReposts" type="text" placeholder="转发" />
-            <input v-model="state.socialLikes" type="text" placeholder="赞" />
+            <input v-model="state.socialReplies" type="text" placeholder="Replies" />
+            <input v-model="state.socialReposts" type="text" placeholder="Reposts" />
+            <input v-model="state.socialLikes" type="text" placeholder="Likes" />
           </div>
-          <input v-model="state.socialTime" type="text" placeholder="时间标签" />
+          <input v-model="state.socialTime" type="text" placeholder="Timestamp label" />
         </template>
 
         <template v-else>
-          <input v-model="state.dialogueHeader" type="text" placeholder="窗口标题" />
+          <input v-model="state.dialogueHeader" type="text" placeholder="Window title" />
           <div class="cs-dlg-items">
             <div v-for="msg in state.messages" :key="msg.id" class="cs-dlg-item">
               <div class="cs-dlg-item-head">
-                <input v-model="msg.sender" type="text" placeholder="发送方" />
-                <button type="button" class="cs-mini-icon" title="切换方向" @click="toggleMessageSide(msg)">
+                <input v-model="msg.sender" type="text" placeholder="Sender" />
+                <button type="button" class="cs-mini-icon" title="Flip side" @click="toggleMessageSide(msg)">
                   <ArrowDownUp :size="13" />
                 </button>
-                <button type="button" class="cs-mini-icon danger" title="删除" @click="removeDialogueMessage(msg.id)">
+                <button type="button" class="cs-mini-icon danger" title="Remove" @click="removeDialogueMessage(msg.id)">
                   <Trash2 :size="13" />
                 </button>
               </div>
-              <textarea v-model="msg.text" rows="2" placeholder="对话内容..." />
+              <textarea v-model="msg.text" rows="2" placeholder="Message text..." />
             </div>
           </div>
           <button type="button" class="cs-add-btn" @click="addDialogueMessage">
             <Plus :size="14" />
-            <span>添加对话</span>
+            <span>Add Message</span>
           </button>
         </template>
       </div>
@@ -535,12 +535,12 @@ async function copyImageToClipboard() {
             >{{ opt.label }}</button>
           </div>
 
-          <div class="cs-surface-toggle" role="group" aria-label="卡片明暗模式">
+          <div class="cs-surface-toggle" role="group" aria-label="Card surface theme">
             <button
               type="button"
               class="cs-icon-seg"
               :class="{ active: state.cardSurface === 'light' }"
-              title="亮色卡片"
+              title="Light surface"
               @click="state.cardSurface = 'light'"
             >
               <Sun :size="14" />
@@ -549,7 +549,7 @@ async function copyImageToClipboard() {
               type="button"
               class="cs-icon-seg"
               :class="{ active: state.cardSurface === 'dark' }"
-              title="暗色卡片"
+              title="Dark surface"
               @click="state.cardSurface = 'dark'"
             >
               <Moon :size="14" />
@@ -560,24 +560,24 @@ async function copyImageToClipboard() {
         <!-- Compact Sliders -->
         <div class="cs-sliders">
           <label class="cs-slider-row">
-            <span>留白</span>
+            <span>Padding</span>
             <input v-model.number="state.padding" type="range" min="16" max="72" step="2" />
             <em>{{ state.padding }}</em>
           </label>
           <label class="cs-slider-row">
-            <span>圆角</span>
+            <span>Radius</span>
             <input v-model.number="state.radius" type="range" min="8" max="36" step="2" />
             <em>{{ state.radius }}</em>
           </label>
           <label class="cs-slider-row">
-            <span>字号</span>
+            <span>Scale</span>
             <input v-model.number="state.fontScale" type="range" min="85" max="115" step="5" />
             <em>{{ state.fontScale }}%</em>
           </label>
         </div>
 
         <label class="cs-toggle-row">
-          <span>角标水印</span>
+          <span>Watermark</span>
           <input v-model="state.showWatermark" type="checkbox" />
         </label>
       </div>

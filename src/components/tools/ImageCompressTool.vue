@@ -30,7 +30,7 @@ const settings = reactive({
 })
 
 const MAX_WIDTH_OPTIONS = [
-  { label: '原尺寸', value: 0 },
+  { label: 'Original', value: 0 },
   { label: '1920px', value: 1920 },
   { label: '1280px', value: 1280 },
   { label: '800px', value: 800 },
@@ -109,7 +109,7 @@ async function compressDataUrl(srcDataUrl: string): Promise<{
 async function handleFiles(fileList: FileList | File[]) {
   const arr = Array.from(fileList).filter((f) => f.type.startsWith('image/'))
   if (!arr.length) {
-    toast('请选择 PNG / JPEG / WebP 图片', 'info')
+    toast('Please select PNG, JPEG, or WebP images', 'info')
     return
   }
   for (const file of arr) {
@@ -124,7 +124,7 @@ async function handleFiles(fileList: FileList | File[]) {
         ...res,
       })
     } catch {
-      toast(`处理失败：${file.name}`, 'error')
+      toast(`Failed to process: ${file.name}`, 'error')
     }
   }
 }
@@ -174,7 +174,7 @@ async function loadDemoImage() {
     sourceDataUrl,
     ...res,
   })
-  toast('已生成示例大图并完成压缩', 'info')
+  toast('Generated & compressed sample 1600w image', 'info')
 }
 
 async function recompressAll() {
@@ -236,7 +236,7 @@ watch(() => [settings.format, settings.quality, settings.maxWidth], () => {
       </div>
 
       <label class="ic-quality-slider">
-        <span>画质 {{ settings.quality }}%</span>
+        <span>Quality {{ settings.quality }}%</span>
         <input v-model.number="settings.quality" type="range" min="40" max="96" step="2" :disabled="settings.format === 'image/png'" />
       </label>
 
@@ -263,12 +263,12 @@ watch(() => [settings.format, settings.quality, settings.maxWidth], () => {
       <input ref="fileInputRef" type="file" multiple accept="image/png,image/jpeg,image/webp" hidden @change="onFileChange" />
       <Upload :size="24" class="ic-ico" />
       <div class="ic-drop-text">
-        <strong>拖入批量图片压缩，或点击上传</strong>
-        <span>浏览器本地画布重编码 · 不上传服务器</span>
+        <strong>Drop images to batch compress, or click to select</strong>
+        <span>Re-encoded locally via browser Canvas · Zero server uploads</span>
       </div>
       <button type="button" class="ic-demo-btn" @click.stop="loadDemoImage">
         <Sparkles :size="14" />
-        <span>生成示例大图</span>
+        <span>Try Sample Image</span>
       </button>
     </div>
 
@@ -276,13 +276,13 @@ watch(() => [settings.format, settings.quality, settings.maxWidth], () => {
     <section v-if="items.length" class="ic-results">
       <div class="ic-summary-bar">
         <span>
-          已处理 <b>{{ items.length }}</b> 张 · 共节省 <b class="saved">{{ formatBytes(totalStats.saved) }}</b> ({{ totalStats.pct }}%)
+          Processed <b>{{ items.length }}</b> image{{ items.length > 1 ? 's' : '' }} · Saved <b class="saved">{{ formatBytes(totalStats.saved) }}</b> ({{ totalStats.pct }}%)
         </span>
         <div class="ic-summary-actions">
-          <button type="button" class="ic-btn-ghost" @click="items = []">清空</button>
+          <button type="button" class="ic-btn-ghost" @click="items = []">Clear</button>
           <button type="button" class="ic-btn-pri" @click="downloadAll">
             <Download :size="14" />
-            <span>全部下载</span>
+            <span>Download All</span>
           </button>
         </div>
       </div>

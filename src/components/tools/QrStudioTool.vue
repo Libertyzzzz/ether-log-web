@@ -17,12 +17,12 @@ interface ColorPreset {
 }
 
 const COLOR_PRESETS: ColorPreset[] = [
-  { id: 'obsidian', name: '黑曜', fgStart: '#0b1120', fgEnd: '#0b1120', bg: '#ffffff' },
-  { id: 'cobalt', name: '钴蓝渐变', fgStart: '#0f172a', fgEnd: '#2563eb', bg: '#ffffff' },
-  { id: 'emerald', name: '翡翠绿', fgStart: '#064e3b', fgEnd: '#10b981', bg: '#ffffff' },
-  { id: 'indigo', name: '星云紫', fgStart: '#312e81', fgEnd: '#7c3aed', bg: '#ffffff' },
-  { id: 'warm', name: '琥珀橙', fgStart: '#7c2d12', fgEnd: '#ea580c', bg: '#fffbf7' },
-  { id: 'dark', name: '暗夜霓虹', fgStart: '#f8fafc', fgEnd: '#60a5fa', bg: '#0b1120' },
+  { id: 'obsidian', name: 'Obsidian', fgStart: '#0b1120', fgEnd: '#0b1120', bg: '#ffffff' },
+  { id: 'cobalt', name: 'Cobalt Gradient', fgStart: '#0f172a', fgEnd: '#2563eb', bg: '#ffffff' },
+  { id: 'emerald', name: 'Emerald', fgStart: '#064e3b', fgEnd: '#10b981', bg: '#ffffff' },
+  { id: 'indigo', name: 'Nebula Indigo', fgStart: '#312e81', fgEnd: '#7c3aed', bg: '#ffffff' },
+  { id: 'warm', name: 'Amber Orange', fgStart: '#7c2d12', fgEnd: '#ea580c', bg: '#fffbf7' },
+  { id: 'dark', name: 'Night Neon', fgStart: '#f8fafc', fgEnd: '#60a5fa', bg: '#0b1120' },
 ]
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -35,7 +35,7 @@ const state = reactive({
   wifiSsid: 'NEXTIFY-Studio',
   wifiPassword: '',
   wifiEncryption: 'WPA' as 'WPA' | 'WEP' | 'nopass',
-  vcardName: 'Cassian',
+  vcardName: 'NEXTIFY Studio',
   vcardOrg: 'NEXTIFY Studio',
   vcardPhone: '',
   vcardEmail: 'hello@nextifyos.com',
@@ -71,7 +71,7 @@ const encodedPayload = computed(() => {
   return [
     'BEGIN:VCARD',
     'VERSION:3.0',
-    `FN:${state.vcardName.trim() || 'Cassian'}`,
+    `FN:${state.vcardName.trim() || 'NEXTIFY Studio'}`,
     state.vcardOrg.trim() ? `ORG:${state.vcardOrg.trim()}` : '',
     state.vcardPhone.trim() ? `TEL:${state.vcardPhone.trim()}` : '',
     state.vcardEmail.trim() ? `EMAIL:${state.vcardEmail.trim()}` : '',
@@ -125,7 +125,7 @@ async function renderCanvas() {
   try {
     qr = QRCode.create(encodedPayload.value, { errorCorrectionLevel: effectiveEcc.value })
   } catch {
-    errorMessage.value = '内容过长，请精简文本'
+    errorMessage.value = 'Content is too long for QR capacity. Please shorten it.'
     return
   }
 
@@ -319,7 +319,7 @@ function handleLogoUpload(event: Event) {
   const file = input.files?.[0]
   if (!file) return
   if (file.size > 3 * 1024 * 1024) {
-    toast('Logo 请控制在 3MB 以内', 'error')
+    toast('Logo must be under 3 MB', 'error')
     return
   }
   const reader = new FileReader()
@@ -341,7 +341,7 @@ function downloadPng() {
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
-  toast('已下载 1024px PNG', 'success')
+  toast('Downloaded 1024px PNG', 'success')
 }
 
 function downloadSvg() {
@@ -354,9 +354,9 @@ function downloadSvg() {
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
-    toast('已下载矢量 SVG', 'success')
+    toast('Downloaded vector SVG', 'success')
   } catch {
-    toast('SVG 导出失败', 'error')
+    toast('SVG export failed', 'error')
   }
 }
 
@@ -398,7 +398,7 @@ onMounted(async () => {
     <!-- Left Sticky Dot-Grid Podium + Floating Dock -->
     <div class="qr-stage-col">
       <div class="qr-artboard">
-        <span class="qr-ecc-pill">{{ effectiveEcc }} 级容错</span>
+        <span class="qr-ecc-pill">ECC Level {{ effectiveEcc }}</span>
 
         <div class="qr-canvas-plate">
           <canvas ref="canvasRef" class="qr-canvas" />
@@ -408,13 +408,13 @@ onMounted(async () => {
         <div class="qr-dock">
           <button type="button" class="qr-dock-btn primary" :disabled="Boolean(errorMessage)" @click="downloadPng">
             <Download :size="15" />
-            <span>下载 PNG</span>
+            <span>Download PNG</span>
           </button>
           <button type="button" class="qr-dock-btn" :disabled="Boolean(errorMessage)" @click="downloadSvg">
             <Download :size="15" />
-            <span>下载 SVG</span>
+            <span>Download SVG</span>
           </button>
-          <button type="button" class="qr-dock-icon" title="恢复默认" @click="resetQrDefaults">
+          <button type="button" class="qr-dock-icon" title="Reset defaults" @click="resetQrDefaults">
             <RotateCcw :size="15" />
           </button>
         </div>
@@ -424,41 +424,41 @@ onMounted(async () => {
     <!-- Right Compact 360px Inspector -->
     <aside class="qr-inspector">
       <!-- Type Switcher -->
-      <div class="qr-tabs" role="tablist" aria-label="二维码数据类型">
-        <button type="button" class="qr-tab" :class="{ active: state.payloadMode === 'url' }" @click="state.payloadMode = 'url'">网址</button>
-        <button type="button" class="qr-tab" :class="{ active: state.payloadMode === 'text' }" @click="state.payloadMode = 'text'">文本</button>
+      <div class="qr-tabs" role="tablist" aria-label="QR payload type">
+        <button type="button" class="qr-tab" :class="{ active: state.payloadMode === 'url' }" @click="state.payloadMode = 'url'">URL</button>
+        <button type="button" class="qr-tab" :class="{ active: state.payloadMode === 'text' }" @click="state.payloadMode = 'text'">Text</button>
         <button type="button" class="qr-tab" :class="{ active: state.payloadMode === 'wifi' }" @click="state.payloadMode = 'wifi'">Wi-Fi</button>
-        <button type="button" class="qr-tab" :class="{ active: state.payloadMode === 'vcard' }" @click="state.payloadMode = 'vcard'">名片</button>
+        <button type="button" class="qr-tab" :class="{ active: state.payloadMode === 'vcard' }" @click="state.payloadMode = 'vcard'">vCard</button>
       </div>
 
       <!-- Content Block -->
       <div class="qr-block">
         <input v-if="state.payloadMode === 'url'" v-model="state.urlValue" type="url" placeholder="https://nextifyos.com" />
 
-        <textarea v-else-if="state.payloadMode === 'text'" v-model="state.textValue" rows="3" placeholder="输入文本..." />
+        <textarea v-else-if="state.payloadMode === 'text'" v-model="state.textValue" rows="3" placeholder="Enter text payload..." />
 
         <div v-else-if="state.payloadMode === 'wifi'" class="qr-form-grid">
-          <input v-model="state.wifiSsid" type="text" placeholder="Wi-Fi 名称" />
+          <input v-model="state.wifiSsid" type="text" placeholder="Wi-Fi SSID" />
           <select v-model="state.wifiEncryption">
             <option value="WPA">WPA/WPA2</option>
             <option value="WEP">WEP</option>
-            <option value="nopass">无密码</option>
+            <option value="nopass">Open (No Pass)</option>
           </select>
           <input
             v-if="state.wifiEncryption !== 'nopass'"
             v-model="state.wifiPassword"
             type="text"
             class="qr-span2"
-            placeholder="Wi-Fi 密码"
+            placeholder="Wi-Fi Password"
           />
         </div>
 
         <div v-else class="qr-form-grid">
-          <input v-model="state.vcardName" type="text" placeholder="姓名" />
-          <input v-model="state.vcardOrg" type="text" placeholder="组织 / 工作室" />
-          <input v-model="state.vcardPhone" type="text" placeholder="电话" />
-          <input v-model="state.vcardEmail" type="email" placeholder="邮箱" />
-          <input v-model="state.vcardUrl" type="url" class="qr-span2" placeholder="个人网站" />
+          <input v-model="state.vcardName" type="text" placeholder="Full Name" />
+          <input v-model="state.vcardOrg" type="text" placeholder="Organization / Studio" />
+          <input v-model="state.vcardPhone" type="text" placeholder="Phone" />
+          <input v-model="state.vcardEmail" type="email" placeholder="Email" />
+          <input v-model="state.vcardUrl" type="url" class="qr-span2" placeholder="Website URL" />
         </div>
       </div>
 
@@ -478,25 +478,25 @@ onMounted(async () => {
             @click="selectColorPreset(preset)"
           ></button>
 
-          <div class="qr-custom-swatches" title="自定义配色">
-            <input v-model="state.fgStart" type="color" aria-label="起点色" @input="state.colorPresetId = 'custom'" />
-            <input v-model="state.fgEnd" type="color" aria-label="终点色" @input="state.colorPresetId = 'custom'" />
-            <input v-model="state.bgColor" type="color" aria-label="背景色" @input="state.colorPresetId = 'custom'" />
+          <div class="qr-custom-swatches" title="Custom palette">
+            <input v-model="state.fgStart" type="color" aria-label="Start color" @input="state.colorPresetId = 'custom'" />
+            <input v-model="state.fgEnd" type="color" aria-label="End color" @input="state.colorPresetId = 'custom'" />
+            <input v-model="state.bgColor" type="color" aria-label="Background color" @input="state.colorPresetId = 'custom'" />
           </div>
         </div>
 
         <!-- Shape Pills -->
         <div class="qr-seg">
-          <button type="button" class="qr-seg-btn" :class="{ active: state.dotShape === 'square' }" @click="state.dotShape = 'square'">方块</button>
-          <button type="button" class="qr-seg-btn" :class="{ active: state.dotShape === 'rounded' }" @click="state.dotShape = 'rounded'">柔角</button>
-          <button type="button" class="qr-seg-btn" :class="{ active: state.dotShape === 'dots' }" @click="state.dotShape = 'dots'">波点</button>
+          <button type="button" class="qr-seg-btn" :class="{ active: state.dotShape === 'square' }" @click="state.dotShape = 'square'">Square</button>
+          <button type="button" class="qr-seg-btn" :class="{ active: state.dotShape === 'rounded' }" @click="state.dotShape = 'rounded'">Rounded</button>
+          <button type="button" class="qr-seg-btn" :class="{ active: state.dotShape === 'dots' }" @click="state.dotShape = 'dots'">Dots</button>
         </div>
 
         <!-- Center Mark Pills -->
         <div class="qr-seg">
-          <button type="button" class="qr-seg-btn" :class="{ active: state.badgeMode === 'none' }" @click="state.badgeMode = 'none'">无</button>
-          <button type="button" class="qr-seg-btn" :class="{ active: state.badgeMode === 'nextify' }" @click="state.badgeMode = 'nextify'">棱镜</button>
-          <button type="button" class="qr-seg-btn" :class="{ active: state.badgeMode === 'text' }" @click="state.badgeMode = 'text'">文字</button>
+          <button type="button" class="qr-seg-btn" :class="{ active: state.badgeMode === 'none' }" @click="state.badgeMode = 'none'">None</button>
+          <button type="button" class="qr-seg-btn" :class="{ active: state.badgeMode === 'nextify' }" @click="state.badgeMode = 'nextify'">Prism</button>
+          <button type="button" class="qr-seg-btn" :class="{ active: state.badgeMode === 'text' }" @click="state.badgeMode = 'text'">Text</button>
           <label class="qr-seg-btn" :class="{ active: state.badgeMode === 'image' }">
             <ImagePlus :size="13" />
             <span>Logo</span>
@@ -504,8 +504,8 @@ onMounted(async () => {
           </label>
         </div>
 
-        <input v-if="state.badgeMode === 'text'" v-model="state.badgeText" type="text" maxlength="4" placeholder="中心短字 (1-3字)" />
-        <input v-model="state.caption" type="text" maxlength="32" placeholder="底部短标语（留空隐藏）" />
+        <input v-if="state.badgeMode === 'text'" v-model="state.badgeText" type="text" maxlength="4" placeholder="Center badge text (1–3 chars)" />
+        <input v-model="state.caption" type="text" maxlength="32" placeholder="Bottom caption (leave blank to hide)" />
       </div>
     </aside>
   </div>

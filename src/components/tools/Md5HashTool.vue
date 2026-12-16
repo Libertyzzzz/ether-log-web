@@ -31,10 +31,10 @@ watch(
 )
 
 const textRows = computed(() => [
-  { key: 'm32l', label: 'MD5 · 32位小写', value: md5Lower32.value },
-  { key: 'm32u', label: 'MD5 · 32位大写', value: md5Lower32.value.toUpperCase() },
-  { key: 'm16l', label: 'MD5 · 16位小写', value: md5Lower32.value.slice(8, 24) },
-  { key: 'm16u', label: 'MD5 · 16位大写', value: md5Lower32.value.slice(8, 24).toUpperCase() },
+  { key: 'm32l', label: 'MD5 · 32 lower', value: md5Lower32.value },
+  { key: 'm32u', label: 'MD5 · 32 UPPER', value: md5Lower32.value.toUpperCase() },
+  { key: 'm16l', label: 'MD5 · 16 lower', value: md5Lower32.value.slice(8, 24) },
+  { key: 'm16u', label: 'MD5 · 16 UPPER', value: md5Lower32.value.slice(8, 24).toUpperCase() },
   { key: 'sha256', label: 'SHA-256', value: textSha256.value },
 ])
 
@@ -46,7 +46,7 @@ async function handleFile(file: File) {
     fileMd5.value = md5Bytes(bytes)
     fileSha256.value = await sha256Bytes(bytes)
   } catch {
-    toast('读取文件失败', 'error')
+    toast('Failed to read file', 'error')
   }
 }
 
@@ -75,12 +75,12 @@ async function copyHash(key: string, value: string) {
   try {
     await navigator.clipboard.writeText(value)
     copiedKey.value = key
-    toast('已复制摘要', 'success')
+    toast('Hash copied', 'success')
     setTimeout(() => {
       if (copiedKey.value === key) copiedKey.value = null
     }, 1400)
   } catch {
-    toast('复制失败', 'error')
+    toast('Copy failed', 'error')
   }
 }
 </script>
@@ -88,15 +88,15 @@ async function copyHash(key: string, value: string) {
 <template>
   <div class="mh-wrap">
     <!-- Top Tabs -->
-    <div class="mh-tabs" role="tablist" aria-label="摘要模式">
-      <button type="button" :class="{ active: mode === 'text' }" @click="mode = 'text'">文本摘要</button>
-      <button type="button" :class="{ active: mode === 'file' }" @click="mode = 'file'">文件校验</button>
+    <div class="mh-tabs" role="tablist" aria-label="Hash mode">
+      <button type="button" :class="{ active: mode === 'text' }" @click="mode = 'text'">Text Hash</button>
+      <button type="button" :class="{ active: mode === 'file' }" @click="mode = 'file'">File Checksum</button>
     </div>
 
     <!-- Text Mode -->
     <section v-if="mode === 'text'" class="mh-card">
-      <textarea v-model="textInput" rows="4" placeholder="输入需要计算 MD5 / SHA-256 的文本..." />
-      <input v-model="saltInput" type="text" placeholder="可选 Salt（将拼接到文本末尾）" class="mh-salt-input" />
+      <textarea v-model="textInput" rows="4" placeholder="Enter text to compute MD5 / SHA-256..." />
+      <input v-model="saltInput" type="text" placeholder="Optional salt (appended to input text)" class="mh-salt-input" />
 
       <div class="mh-rows">
         <div v-for="row in textRows" :key="row.key" class="mh-row">
@@ -123,14 +123,14 @@ async function copyHash(key: string, value: string) {
         <input ref="fileInputRef" type="file" hidden @change="onFileChange" />
         <Upload :size="22" class="mh-ico" />
         <div>
-          <strong>{{ fileMeta ? `${fileMeta.name} (${(fileMeta.size / 1024).toFixed(1)} KB)` : '拖入任意本地文件计算 MD5 / SHA-256' }}</strong>
-          <span>文件仅在浏览器内存读取，绝不上传</span>
+          <strong>{{ fileMeta ? `${fileMeta.name} (${(fileMeta.size / 1024).toFixed(1)} KB)` : 'Drop any local file here to compute MD5 / SHA-256' }}</strong>
+          <span>Files stay strictly inside browser memory — zero uploads</span>
         </div>
       </div>
 
       <div v-if="fileMd5" class="mh-rows">
         <div class="mh-row">
-          <span class="mh-lbl">MD5 (32位)</span>
+          <span class="mh-lbl">MD5 (32-char)</span>
           <code class="mh-val">{{ fileMd5 }}</code>
           <button type="button" class="mh-copy" @click="copyHash('fmd5', fileMd5)">
             <Check v-if="copiedKey === 'fmd5'" :size="14" />
@@ -147,14 +147,14 @@ async function copyHash(key: string, value: string) {
         </div>
 
         <div class="mh-compare-bar">
-          <input v-model="expectedHash" type="text" placeholder="粘贴期望 MD5 / SHA-256 哈希自动比对..." />
+          <input v-model="expectedHash" type="text" placeholder="Paste expected MD5 / SHA-256 checksum to verify..." />
           <span v-if="compareStatus === 'match'" class="mh-cmp ok">
             <CheckCircle2 :size="14" />
-            <span>一致</span>
+            <span>Match</span>
           </span>
           <span v-else-if="compareStatus === 'mismatch'" class="mh-cmp err">
             <ShieldAlert :size="14" />
-            <span>不匹配</span>
+            <span>Mismatch</span>
           </span>
         </div>
       </div>

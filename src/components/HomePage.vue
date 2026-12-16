@@ -55,7 +55,7 @@ const {
 
 const articleCount = computed(() => props.totalArticles || props.articles.length)
 const articleCountText = computed(() =>
-  props.isLoadingArticles && articleCount.value === 0 ? '加载中…' : `${articleCount.value} 篇原创文章`
+  props.isLoadingArticles && articleCount.value === 0 ? 'Loading…' : `${articleCount.value} Notes`
 )
 const isAuthenticated = computed(() => Boolean(props.loginUser?.id || props.loginUser?.username))
 const latestTwoArticles = computed(() => (props.articles || []).slice(0, 2))
@@ -73,35 +73,39 @@ interface PromptPreset {
 
 const aiPromptPresets: readonly PromptPreset[] = [
   {
-    id: 'intro',
-    label: '你是谁与技术栈',
-    prompt: '介绍一下 Cassian 和他的核心技术栈与代表项目',
+    id: 'tools',
+    label: 'Local-First Tools',
+    prompt: 'What can I do with NEXTIFY Tools and why are they privacy-first?',
     answer:
-      'Cassian 是一名全栈工程师与独立创作者。Nextify 主栈采用 Vue 3 + TypeScript + Vite 前端与 Spring Boot 3 + MyBatis-Plus + MySQL + Redis 后端，结合 Qwen 向量检索构建了站内 RAG 知识库，并将工程实践落地在博客、量化实验台、Tools 工具箱与 NEXTIFY Trip 旅行手账中。',
-    actionLabel: '浏览博客归档',
+      'NEXTIFY Tools bundles 10 everyday utilities—Excel/CSV Merger, PDF Merge & Split, Image Compressor & WebP Converter, Custom QR Studio, Quote Card Maker, JWT Decoder, Cron Parser, Timestamp Converter, MD5/SHA-256 Hasher, and DCA Calculator. Everything runs 100% client-side in your browser using Canvas, Web Crypto, SheetJS, and pdf-lib so files never touch a server.',
+    actionLabel: 'Open NEXTIFY Tools',
+    actionTarget: 'tools',
+  },
+  {
+    id: 'trip',
+    label: 'Hotel-First Trip Planner',
+    prompt: 'How does NEXTIFY Trip plan routes around a hotel?',
+    answer:
+      'Unlike generic itinerary lists, NEXTIFY Trip lets you choose your anchor hotel first (or estimate off-peak vs. peak room rates), then clusters nearby dining and sights along smooth transit corridors without backtracking, and exports a clean itinerary card with one tap.',
+    actionLabel: 'Try NEXTIFY Trip',
+    actionTarget: 'trip',
+  },
+  {
+    id: 'stack',
+    label: 'Architecture & Stack',
+    prompt: 'What tech stack and performance architecture power NEXTIFY?',
+    answer:
+      'The frontend is built with Vue 3, TypeScript, Vite, and route-level static prerendering for core tools; the backend runs on Spring Boot 3, MyBatis-Plus, MySQL, and Redis, with vector retrieval powering the knowledge assistant and async code-splitting keeping initial load lean.',
+    actionLabel: 'Browse Notes (CN)',
     actionTarget: 'blog',
   },
   {
-    id: 'preview',
-    label: '只读预览与权限架构',
-    prompt: 'Nextify 的面试官只读预览链接和 RBAC 权限体系是怎么设计的？',
-    answer:
-      '访客打开带 ?preview= 的专属链接后，前端立即用 history.replaceState 擦除地址栏凭证并调用 /api/auth/preview-login；后端校验 Redis 中存储的预览开关与随机码，签发 userId = -999L 的只读 JWT，再配合 Filter/AOP 拦截非 GET 请求，实现全模块可见但写操作严格 403 隔离。',
-  },
-  {
-    id: 'perf',
-    label: '首屏与慢接口优化',
-    prompt: '你对 Nextify 的首屏渲染和慢接口做了哪些性能优化？',
-    answer:
-      '主要从前后端两层协同切入：后端在列表/搜索/推荐查询中排除 content 与 content_html 大字段、用单次 GROUP BY 聚合替换 getTrending 的 N+1 查询，并拆分独立的 /api/admin/articles 接口；前端用 Promise.all 并行初始化请求，并将重型页面（Quant Lab、Tools）改为按需异步分包。',
-  },
-  {
     id: 'labs',
-    label: 'Quant Lab 与工具箱',
-    prompt: 'Quant Lab 量化实验台和 Tools 工具箱分别有什么特色？',
+    label: 'Quant Lab & Notes',
+    prompt: 'What are Quant Lab and Engineering Notes on NEXTIFY?',
     answer:
-      'Quant Lab 聚焦多市场指数行情、策略回测与场外基金择时；Tools 工具箱集合了 Excel/CSV 合并、PDF 合并拆分、图片压缩转 WebP、金句卡片等 10 款 100% 浏览器本地运行的实用工具，零后端消耗且保护文件隐私。',
-    actionLabel: '体验 Quant Lab',
+      'Quant Lab is a personal quantitative research sandbox with multi-market index charts, drawdown analysis, and strategy backtesting. Engineering Notes archives deep-dives on backend architecture, RAG retrieval, and frontend performance.',
+    actionLabel: 'Open Quant Lab',
     actionTarget: 'quant-lab',
   },
 ]
@@ -125,7 +129,7 @@ const searchError = ref('')
 let searchReqSeq = 0
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 
-const fallbackSearchKeywords = ['Vue', 'RAG', '量化', '性能', '架构']
+const fallbackSearchKeywords = ['Vue', 'RAG', 'Performance', 'Architecture', 'Spring']
 
 const searchQuickKeywords = computed(() => {
   const catNames = (props.categories || [])
@@ -217,7 +221,7 @@ async function runArticleSearch(rawKeyword: string) {
       searchError.value = ''
     } else {
       searchResults.value = []
-      searchError.value = err?.message || '站内搜索暂不可用，请稍后再试'
+      searchError.value = err?.message || 'Site search is temporarily unavailable. Please try again shortly.'
     }
     hasSearched.value = true
   } finally {
@@ -311,11 +315,11 @@ async function askStage(question: string, preset?: PromptPreset) {
     }
     stageSource.value = 'preset'
     stageAnswer.value =
-      'AI 自由提问功能需要登录后使用；如暂无账号，可前往留言板联系博主开通体验账号。'
-    stageAction.value = { label: '联系博主开通', run: () => emit('navigate', 'guestbook') }
+      'Sign in to use free-form AI chat, or reach out via the Guestbook to request access.'
+    stageAction.value = { label: 'Contact via Guestbook', run: () => emit('navigate', 'guestbook') }
     window.dispatchEvent(
       new CustomEvent('auth:need-login', {
-        detail: { message: 'AI 自由提问需要登录后使用；暂无账号请联系博主开通' },
+        detail: { message: 'Sign in to ask custom questions, or reach out via the Guestbook.' },
       }),
     )
     return
@@ -339,7 +343,7 @@ async function askStage(question: string, preset?: PromptPreset) {
       stageAnswer.value = preset.answer
       stageSource.value = 'preset'
     } else {
-      stageAnswer.value = 'AI 暂时没有返回内容，请稍后再试或打开完整助手窗口查看。'
+      stageAnswer.value = 'No response returned. Please try again or open the full AI assistant drawer.'
       stageSource.value = 'error'
     }
   } finally {
@@ -368,7 +372,7 @@ function clearStageResponse() {
 }
 
 function continueInDrawer() {
-  openAIAssistant({ key: 'home', title: 'Nextify 数字分身' })
+  openAIAssistant({ key: 'home', title: 'NEXTIFY AI Assistant' })
 }
 
 function handleCardKeydown(event: KeyboardEvent, action: () => void) {
@@ -476,14 +480,14 @@ onUnmounted(() => {
           Think<span class="pf-dot-sep">·</span><span class="pf-underline">Build</span><span class="pf-dot-sep">·</span>Evolve
         </h1>
         <p class="pf-hero-desc pf-reveal">
-          A living workspace for ideas, experiments, code, and everything I'm curious about.
+          Privacy-first browser utilities, hotel-anchored travel planning, and independent software crafted with care.
         </p>
         <div class="pf-hero-actions pf-reveal">
-          <button class="pf-btn pf-btn-outline" type="button" @click="$emit('navigate', 'blog')">
-            Explore Writing
+          <button class="pf-btn pf-btn-outline" type="button" @click="$emit('navigate', 'tools')">
+            Explore Tools
           </button>
           <button class="pf-btn pf-btn-outline" type="button" @click="$emit('openAssessment')">
-            View Experiments
+            Plan a Trip
           </button>
         </div>
       </div>
@@ -495,7 +499,7 @@ onUnmounted(() => {
         <div class="pf-section-intro pf-reveal">
           <h2>Ask me</h2>
           <p class="pf-section-desc">
-            向站内知识库提问、搜索原创文章，或直接探索运行中的核心模块。
+            Ask about NEXTIFY products, search engineering notes, or launch any tool below.
           </p>
         </div>
 
@@ -503,7 +507,7 @@ onUnmounted(() => {
         <div class="pf-ai-stage pf-reveal">
           <div class="pf-ai-topbar">
             <div class="pf-topbar-left">
-              <div class="pf-mode-switch" role="tablist" aria-label="引擎模式切换">
+              <div class="pf-mode-switch" role="tablist" aria-label="Mode switch">
                 <button
                   type="button"
                   role="tab"
@@ -512,7 +516,7 @@ onUnmounted(() => {
                   @click="switchStageMode('rag')"
                 >
                   <Sparkles :size="13" />
-                  <span>RAG 引擎</span>
+                  <span>AI Assistant</span>
                 </button>
                 <button
                   type="button"
@@ -522,7 +526,7 @@ onUnmounted(() => {
                   @click="switchStageMode('search')"
                 >
                   <Search :size="13" />
-                  <span>搜站内文章</span>
+                  <span>Search Notes</span>
                 </button>
               </div>
             </div>
@@ -537,9 +541,9 @@ onUnmounted(() => {
                 class="pf-status-pill"
                 :class="{ 'pf-status-muted': !isAuthenticated }"
               >
-                {{ isAuthenticated ? '实时 RAG 已就绪' : '互动预览模式' }}
+                {{ isAuthenticated ? 'Live RAG Ready' : 'Interactive Preview' }}
               </span>
-              <span v-else class="pf-status-pill">全文检索已就绪</span>
+              <span v-else class="pf-status-pill">Full-text Search Ready</span>
             </div>
           </div>
 
@@ -552,19 +556,19 @@ onUnmounted(() => {
               class="pf-ai-input"
               :placeholder="
                 isMobileViewport
-                  ? (stageMode === 'rag' ? '向知识库提问，或搜文章…' : '输入关键词搜站内文章…')
+                  ? (stageMode === 'rag' ? 'Ask AI or search notes…' : 'Search notes by keyword…')
                   : (stageMode === 'rag'
-                    ? '问点什么：技术栈、只读预览架构、性能优化，或推荐一篇文章…'
-                    : '输入关键词搜索站内文章标题、标签或摘要…')
+                    ? 'Ask about NEXTIFY Tools, privacy architecture, travel planning, or tech stack…'
+                    : 'Search engineering notes by title, tag, or summary…')
               "
               :disabled="stageMode === 'rag' && (isStageThinking || isAiGlobalLoading)"
-              :aria-label="stageMode === 'rag' ? '向 Nextify AI 数字分身提问' : '搜索站内文章'"
+              :aria-label="stageMode === 'rag' ? 'Ask NEXTIFY AI Assistant' : 'Search engineering notes'"
             />
             <button
               v-if="aiQuery"
               type="button"
               class="pf-ai-input-clear"
-              aria-label="清空输入"
+              aria-label="Clear input"
               @click="stageMode === 'search' ? clearSearchResults() : (aiQuery = '')"
             >
               <X :size="14" />
@@ -576,15 +580,15 @@ onUnmounted(() => {
                 !aiQuery.trim() ||
                 (stageMode === 'rag' && (isStageThinking || isAiGlobalLoading))
               "
-              :aria-label="stageMode === 'rag' ? '发送问题' : '搜索文章'"
+              :aria-label="stageMode === 'rag' ? 'Submit question' : 'Search'"
             >
               <ArrowUp v-if="stageMode === 'rag'" :size="16" />
               <Search v-else :size="16" />
             </button>
           </form>
 
-          <!-- RAG 模式引导话题 -->
-          <div v-if="stageMode === 'rag'" class="pf-ai-chips" role="group" aria-label="热门引导问题">
+          <!-- RAG Mode Prompt Chips -->
+          <div v-if="stageMode === 'rag'" class="pf-ai-chips" role="group" aria-label="Suggested prompts">
             <button
               v-for="preset in aiPromptPresets"
               :key="preset.id"
@@ -598,8 +602,8 @@ onUnmounted(() => {
             </button>
           </div>
 
-          <!-- 站内搜索模式快捷词 -->
-          <div v-else class="pf-ai-chips" role="group" aria-label="热门搜索关键词">
+          <!-- Search Quick Keywords -->
+          <div v-else class="pf-ai-chips" role="group" aria-label="Popular keywords">
             <button
               v-for="kw in searchQuickKeywords"
               :key="kw"
@@ -612,7 +616,7 @@ onUnmounted(() => {
             </button>
           </div>
 
-          <!-- RAG 回答面板 -->
+          <!-- RAG Answer Panel -->
           <div v-if="stageMode === 'rag' && stageQuestion" class="pf-ai-response" aria-live="polite">
             <div class="pf-ai-response-head">
               <div class="pf-ai-response-q">
@@ -622,7 +626,7 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="pf-ai-clear"
-                aria-label="收起回答"
+                aria-label="Close answer"
                 @click="clearStageResponse"
               >
                 <X :size="14" />
@@ -633,7 +637,7 @@ onUnmounted(() => {
               <span class="pf-thinking-dots" aria-hidden="true">
                 <i></i><i></i><i></i>
               </span>
-              <span>正在检索站内知识库并生成回答…</span>
+              <span>Searching knowledge base and generating answer…</span>
             </div>
 
             <div v-else class="pf-ai-response-body">
@@ -646,10 +650,10 @@ onUnmounted(() => {
               >
                 {{
                   stageSource === 'live'
-                    ? 'RAG · 实时回答'
+                    ? 'RAG · Live Answer'
                     : stageSource === 'error'
-                      ? '请求提示'
-                      : '预设快答 · 登录后解锁实时 RAG 自由对话'
+                      ? 'Notice'
+                      : 'Quick Answer · Sign in for live RAG chat'
                 }}
               </span>
               <div class="pf-ai-answer-text">{{ stageAnswer }}</div>
@@ -665,18 +669,18 @@ onUnmounted(() => {
                 </button>
                 <button type="button" class="pf-ai-action-secondary" @click="handoffToSearch">
                   <Search :size="13" />
-                  <span>搜相关文章</span>
+                  <span>Search Notes</span>
                 </button>
                 <button type="button" class="pf-ai-action-primary" @click="continueInDrawer">
                   <Bot :size="14" />
-                  <span>在 AI 助手中继续深聊</span>
+                  <span>Continue in AI Drawer</span>
                   <ArrowUpRight :size="14" />
                 </button>
               </div>
             </div>
           </div>
 
-          <!-- 站内文章搜索结果面板 -->
+          <!-- Site Search Results Panel -->
           <div
             v-if="stageMode === 'search' && (isSearching || hasSearched)"
             class="pf-ai-response pf-search-results"
@@ -685,22 +689,22 @@ onUnmounted(() => {
             <div class="pf-ai-response-head">
               <div class="pf-ai-response-q">
                 <Search :size="15" />
-                <span v-if="isSearching">正在搜索「{{ lastSearchQuery }}」…</span>
+                <span v-if="isSearching">Searching for "{{ lastSearchQuery }}"…</span>
                 <span v-else-if="searchError">{{ searchError }}</span>
                 <span v-else-if="searchResults.length">
-                  找到 {{ searchResults.length }} 篇与「{{ lastSearchQuery }}」相关的文章
+                  Found {{ searchResults.length }} notes matching "{{ lastSearchQuery }}"
                 </span>
-                <span v-else>未找到「{{ lastSearchQuery }}」相关文章</span>
+                <span v-else>No notes found for "{{ lastSearchQuery }}"</span>
               </div>
               <div class="pf-search-head-actions">
                 <button type="button" class="pf-search-handoff" @click="handoffToRag">
                   <Sparkles :size="12" />
-                  <span>改用 RAG 提问</span>
+                  <span>Ask AI Instead</span>
                 </button>
                 <button
                   type="button"
                   class="pf-ai-clear"
-                  aria-label="清空搜索结果"
+                  aria-label="Clear search results"
                   @click="clearSearchResults"
                 >
                   <X :size="14" />
@@ -712,7 +716,7 @@ onUnmounted(() => {
               <span class="pf-thinking-dots" aria-hidden="true">
                 <i></i><i></i><i></i>
               </span>
-              <span>正在匹配站内文章标题与摘要…</span>
+              <span>Matching note titles and summaries…</span>
             </div>
 
             <div v-else-if="searchResults.length" class="pf-search-list">
@@ -744,7 +748,7 @@ onUnmounted(() => {
             </div>
 
             <div v-else class="pf-search-empty">
-              <span>{{ searchError || '换个关键词试试，或点击右上角「改用 RAG 提问」从知识库中综合解答。' }}</span>
+              <span>{{ searchError || 'Try another keyword, or click "Ask AI Instead" to query the knowledge base.' }}</span>
             </div>
 
             <div v-if="searchResults.length && !isSearching" class="pf-ai-response-actions">
@@ -753,7 +757,7 @@ onUnmounted(() => {
                 class="pf-ai-action-secondary"
                 @click="emit('openSearch', lastSearchQuery)"
               >
-                <span>在全局搜索中查看更多</span>
+                <span>View All Results</span>
                 <ArrowUpRight :size="14" />
               </button>
             </div>
@@ -763,85 +767,134 @@ onUnmounted(() => {
             <span class="pf-ai-hint">
               {{
                 stageMode === 'rag'
-                  ? 'Enter 发送 · 支持站内知识库上下文检索'
-                  : '实时检索站内文章 · 点击结果直接阅读'
+                  ? 'Press Enter to ask · Powered by knowledge-base context'
+                  : 'Live search across notes · Click any item to read'
               }}
             </span>
             <div class="pf-ai-footer-links">
               <button type="button" class="pf-text-link" @click="openAIAssistant()">
                 <Bot :size="14" />
-                打开完整 AI 助手
+                Open Full AI Assistant
               </button>
               <button type="button" class="pf-text-link" @click="emit('openSearch', aiQuery.trim())">
                 <Search :size="13" />
-                全局搜索
+                Global Search
               </button>
               <button type="button" class="pf-text-link" @click="emit('navigate', 'blog')">
-                浏览全部文章
+                Browse Notes (CN)
                 <ArrowUpRight :size="14" />
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Below Ask Me: 2x2 Bento Grid -->
+        <!-- Below Ask Me: 2x2 Bento Grid (Product-First Order) -->
         <div class="pf-bento-grid">
-          <!-- Card 1 (Wide): NEXTIFY Blog (Live Latest 2 Articles) -->
+          <!-- Card 1 (Wide): NEXTIFY Tools -->
           <article
             class="pf-bento-card pf-bento-wide pf-reveal"
             role="button"
             tabindex="0"
-            @click="emit('navigate', 'blog')"
-            @keydown="handleCardKeydown($event, () => emit('navigate', 'blog'))"
+            @click="emit('navigate', 'tools')"
+            @keydown="handleCardKeydown($event, () => emit('navigate', 'tools'))"
           >
-            <div class="pf-bento-stage pf-stage-blog">
+            <div class="pf-bento-stage pf-stage-tools">
               <div class="pf-stage-bar">
                 <span class="pf-stage-pill">
-                  <BookOpen :size="12" />
-                  {{ articleCountText }}
+                  <Wrench :size="12" />
+                  10 Local-First Tools
                 </span>
-                <span class="pf-stage-pill-muted">最新技术笔记</span>
+                <span class="pf-stage-pill-muted">Zero Uploads · Instant</span>
               </div>
-
-              <div v-if="latestTwoArticles.length" class="pf-blog-live-list">
-                <button
-                  v-for="art in latestTwoArticles"
-                  :key="art.id"
-                  type="button"
-                  class="pf-blog-live-item"
-                  @click.stop="emit('openArticle', art)"
-                >
-                  <FileText :size="14" class="pf-blog-live-ico" />
-                  <span class="pf-blog-live-title">{{ art.title }}</span>
-                  <span v-if="art.categoryName" class="pf-blog-live-cat">{{ art.categoryName }}</span>
-                </button>
-              </div>
-              <div v-else class="pf-blog-live-list">
-                <div class="pf-blog-live-skeleton"></div>
-                <div class="pf-blog-live-skeleton short"></div>
+              <div class="pf-tools-preview-row">
+                <div class="pf-tools-mini-tile">
+                  <span class="pf-tools-badge green">.xlsx / .csv</span>
+                  <strong>Merge Sheets</strong>
+                </div>
+                <div class="pf-tools-mini-tile">
+                  <span class="pf-tools-badge red">PDF</span>
+                  <strong>Merge &amp; Split</strong>
+                </div>
+                <div class="pf-tools-mini-tile">
+                  <span class="pf-tools-badge blue">-82% WebP</span>
+                  <strong>Image Compress</strong>
+                </div>
               </div>
             </div>
             <div class="pf-bento-body">
               <div class="pf-bento-meta">
-                <span class="pf-project-cat">WRITING &amp; AI</span>
-                <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>Live</span>
+                <span class="pf-project-cat">TOOLS · LOCAL</span>
+                <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>10 Free Tools</span>
               </div>
               <div class="pf-bento-title-row">
                 <h3 class="pf-project-title">
-                  <a class="pf-card-title-link" href="/blog" @click.prevent>NEXTIFY Blog</a>
+                  <a class="pf-card-title-link" href="/tools" @click.prevent>NEXTIFY Tools</a>
                 </h3>
                 <ArrowUpRight :size="18" class="pf-card-arrow" />
               </div>
-              <p class="pf-project-desc">技术写作、架构复盘与可对话检索的个人知识库。</p>
+              <p class="pf-project-desc">Merge Excel &amp; CSV, split PDFs, compress images to WebP, decode JWTs &amp; more — 100% private in your browser.</p>
               <div class="pf-tech-tags">
-                <span class="pf-tech-tag">Vue 3</span>
-                <span class="pf-tech-tag">Spring Boot</span>
-                <span class="pf-tech-tag">RAG</span>
+                <span class="pf-tech-tag">Local-First</span>
+                <span class="pf-tech-tag">WebCrypto</span>
+                <span class="pf-tech-tag">No Sign-up</span>
               </div>
             </div>
           </article>
 
-          <!-- Card 2 (Narrow, Dark): Quant Lab -->
+          <!-- Card 2 (Narrow, Warm): NEXTIFY Trip -->
+          <article
+            class="pf-bento-card pf-bento-narrow pf-reveal"
+            role="button"
+            tabindex="0"
+            @click="emit('navigate', 'trip')"
+            @keydown="handleCardKeydown($event, () => emit('navigate', 'trip'))"
+          >
+            <div class="pf-bento-stage pf-stage-aether">
+              <div class="pf-aether-card">
+                <div class="pf-aether-head">
+                  <span class="pf-aether-pill">
+                    <MapPin :size="11" />
+                    Kyoto · 3-Day Route
+                  </span>
+                  <span class="pf-aether-badge">Sunny 18°C</span>
+                </div>
+                <div class="pf-trip-mini-stops">
+                  <div class="pf-trip-mini-row">
+                    <span class="pf-trip-day-tag">D1</span>
+                    <span>Kiyomizu-dera → Gion Walk</span>
+                  </div>
+                  <div class="pf-trip-mini-row">
+                    <span class="pf-trip-day-tag">D2</span>
+                    <span>Arashiyama → Kinkaku-ji</span>
+                  </div>
+                  <div class="pf-trip-mini-row">
+                    <span class="pf-trip-day-tag">D3</span>
+                    <span>Fushimi Inari → Nishiki Market</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pf-bento-body">
+              <div class="pf-bento-meta">
+                <span class="pf-project-cat">TRAVEL</span>
+                <span class="pf-status-pill pf-status-muted">Interactive</span>
+              </div>
+              <div class="pf-bento-title-row">
+                <h3 class="pf-project-title">
+                  <a class="pf-card-title-link" href="/trip" @click.prevent>NEXTIFY Trip</a>
+                </h3>
+                <ArrowUpRight :size="18" class="pf-card-arrow" />
+              </div>
+              <p class="pf-project-desc">Pick your anchor hotel first, cluster nearby stops without backtracking, and export a shareable itinerary card.</p>
+              <div class="pf-tech-tags">
+                <span class="pf-tech-tag">Hotel-First</span>
+                <span class="pf-tech-tag">Smart Routes</span>
+                <span class="pf-tech-tag">Poster Export</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3 (Narrow, Dark): Quant Lab -->
           <article
             class="pf-bento-card pf-bento-narrow pf-bento-dark pf-reveal"
             role="button"
@@ -851,9 +904,9 @@ onUnmounted(() => {
           >
             <div class="pf-bento-stage pf-stage-quant">
               <div class="pf-quant-badges">
-                <span class="pf-quant-chip">回测引擎</span>
-                <span class="pf-quant-chip">风险指标</span>
-                <span class="pf-quant-chip">策略对比</span>
+                <span class="pf-quant-chip">Backtest</span>
+                <span class="pf-quant-chip">Risk Metrics</span>
+                <span class="pf-quant-chip">Signals</span>
               </div>
               <svg class="pf-quant-svg" viewBox="0 0 280 96" fill="none" aria-hidden="true">
                 <defs>
@@ -879,7 +932,7 @@ onUnmounted(() => {
             </div>
             <div class="pf-bento-body">
               <div class="pf-bento-meta">
-                <span class="pf-project-cat">RESEARCH</span>
+                <span class="pf-project-cat">RESEARCH · CN</span>
                 <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>Live</span>
               </div>
               <div class="pf-bento-title-row">
@@ -888,7 +941,7 @@ onUnmounted(() => {
                 </h3>
                 <ArrowUpRight :size="18" class="pf-card-arrow" />
               </div>
-              <p class="pf-project-desc">指数行情、场外基金择时与量化策略回测实验台。</p>
+              <p class="pf-project-desc">Multi-market index monitor, drawdown analytics, and quantitative strategy backtesting sandbox.</p>
               <div class="pf-tech-tags">
                 <span class="pf-tech-tag">ECharts</span>
                 <span class="pf-tech-tag">Strategy</span>
@@ -897,106 +950,57 @@ onUnmounted(() => {
             </div>
           </article>
 
-          <!-- Card 3 (Narrow, Warm): NEXTIFY Trip -->
-          <article
-            class="pf-bento-card pf-bento-narrow pf-reveal"
-            role="button"
-            tabindex="0"
-            @click="emit('navigate', 'trip')"
-            @keydown="handleCardKeydown($event, () => emit('navigate', 'trip'))"
-          >
-            <div class="pf-bento-stage pf-stage-aether">
-              <div class="pf-aether-card">
-                <div class="pf-aether-head">
-                  <span class="pf-aether-pill">
-                    <MapPin :size="11" />
-                    成都 · 3 天顺路攻略
-                  </span>
-                  <span class="pf-aether-badge">晴 18°C</span>
-                </div>
-                <div class="pf-trip-mini-stops">
-                  <div class="pf-trip-mini-row">
-                    <span class="pf-trip-day-tag">D1</span>
-                    <span>宽窄巷子 → 人民公园喝茶</span>
-                  </div>
-                  <div class="pf-trip-mini-row">
-                    <span class="pf-trip-day-tag">D2</span>
-                    <span>熊猫基地 → 大慈寺太古里</span>
-                  </div>
-                  <div class="pf-trip-mini-row">
-                    <span class="pf-trip-day-tag">D3</span>
-                    <span>杜甫草堂 → 武侯祠红墙</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="pf-bento-body">
-              <div class="pf-bento-meta">
-                <span class="pf-project-cat">TRAVEL</span>
-                <span class="pf-status-pill pf-status-muted">Interactive</span>
-              </div>
-              <div class="pf-bento-title-row">
-                <h3 class="pf-project-title">
-                  <a class="pf-card-title-link" href="/trip" @click.prevent>NEXTIFY Trip</a>
-                </h3>
-                <ArrowUpRight :size="18" class="pf-card-arrow" />
-              </div>
-              <p class="pf-project-desc">先定落脚酒店看房价，围绕酒店顺路排行程，一键导出手账长图。</p>
-              <div class="pf-tech-tags">
-                <span class="pf-tech-tag">酒店锚点</span>
-                <span class="pf-tech-tag">高德天气</span>
-                <span class="pf-tech-tag">长图导出</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Card 4 (Wide): NEXTIFY Tools -->
+          <!-- Card 4 (Wide): Engineering Notes -->
           <article
             class="pf-bento-card pf-bento-wide pf-reveal"
             role="button"
             tabindex="0"
-            @click="emit('navigate', 'tools')"
-            @keydown="handleCardKeydown($event, () => emit('navigate', 'tools'))"
+            @click="emit('navigate', 'blog')"
+            @keydown="handleCardKeydown($event, () => emit('navigate', 'blog'))"
           >
-            <div class="pf-bento-stage pf-stage-tools">
+            <div class="pf-bento-stage pf-stage-blog">
               <div class="pf-stage-bar">
                 <span class="pf-stage-pill">
-                  <Wrench :size="12" />
-                  10 款纯前端本地工具
+                  <BookOpen :size="12" />
+                  {{ articleCountText }}
                 </span>
-                <span class="pf-stage-pill-muted">零上传 · 即开即用</span>
+                <span class="pf-stage-pill-muted">Latest Notes (CN)</span>
               </div>
-              <div class="pf-tools-preview-row">
-                <div class="pf-tools-mini-tile">
-                  <span class="pf-tools-badge green">.xlsx / .csv</span>
-                  <strong>表格合并</strong>
-                </div>
-                <div class="pf-tools-mini-tile">
-                  <span class="pf-tools-badge red">PDF</span>
-                  <strong>PDF 拆分</strong>
-                </div>
-                <div class="pf-tools-mini-tile">
-                  <span class="pf-tools-badge blue">-82% WebP</span>
-                  <strong>图片压缩</strong>
-                </div>
+
+              <div v-if="latestTwoArticles.length" class="pf-blog-live-list">
+                <button
+                  v-for="art in latestTwoArticles"
+                  :key="art.id"
+                  type="button"
+                  class="pf-blog-live-item"
+                  @click.stop="emit('openArticle', art)"
+                >
+                  <FileText :size="14" class="pf-blog-live-ico" />
+                  <span class="pf-blog-live-title">{{ art.title }}</span>
+                  <span v-if="art.categoryName" class="pf-blog-live-cat">{{ art.categoryName }}</span>
+                </button>
+              </div>
+              <div v-else class="pf-blog-live-list">
+                <div class="pf-blog-live-skeleton"></div>
+                <div class="pf-blog-live-skeleton short"></div>
               </div>
             </div>
             <div class="pf-bento-body">
               <div class="pf-bento-meta">
-                <span class="pf-project-cat">TOOLS · LOCAL</span>
-                <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>10 Tools</span>
+                <span class="pf-project-cat">WRITING · CN</span>
+                <span class="pf-status-pill"><i class="pf-live-dot" aria-hidden="true"></i>Live</span>
               </div>
               <div class="pf-bento-title-row">
                 <h3 class="pf-project-title">
-                  <a class="pf-card-title-link" href="/tools" @click.prevent>NEXTIFY Tools</a>
+                  <a class="pf-card-title-link" href="/blog" @click.prevent>Engineering Notes</a>
                 </h3>
                 <ArrowUpRight :size="18" class="pf-card-arrow" />
               </div>
-              <p class="pf-project-desc">Excel 合并、PDF 拆分、图片压缩与开发效率工具，浏览器本地零上传运行。</p>
+              <p class="pf-project-desc">Technical writing, architecture deep-dives, and a RAG-searchable personal knowledge base (mostly in Chinese).</p>
               <div class="pf-tech-tags">
-                <span class="pf-tech-tag">Local-First</span>
-                <span class="pf-tech-tag">WebCrypto</span>
-                <span class="pf-tech-tag">Zero Backend</span>
+                <span class="pf-tech-tag">Vue 3</span>
+                <span class="pf-tech-tag">Spring Boot</span>
+                <span class="pf-tech-tag">RAG</span>
               </div>
             </div>
           </article>

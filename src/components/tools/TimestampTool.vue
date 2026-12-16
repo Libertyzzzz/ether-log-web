@@ -53,14 +53,15 @@ const parsedTs = computed(() => {
 
   const diffSec = Math.round((ms - nowMs.value) / 1000)
   const abs = Math.abs(diffSec)
+  const fmtRel = (val: number, unit: string) => (diffSec >= 0 ? `in ${val}${unit}` : `${val}${unit} ago`)
   let rel = ''
-  if (abs < 60) rel = `${abs} 秒${diffSec >= 0 ? '后' : '前'}`
-  else if (abs < 3600) rel = `${Math.round(abs / 60)} 分钟${diffSec >= 0 ? '后' : '前'}`
-  else if (abs < 86400) rel = `${Math.round(abs / 3600)} 小时${diffSec >= 0 ? '后' : '前'}`
-  else rel = `${Math.round(abs / 86400)} 天${diffSec >= 0 ? '后' : '前'}`
+  if (abs < 60) rel = fmtRel(abs, 's')
+  else if (abs < 3600) rel = fmtRel(Math.round(abs / 60), 'm')
+  else if (abs < 86400) rel = fmtRel(Math.round(abs / 3600), 'h')
+  else rel = fmtRel(Math.round(abs / 86400), 'd')
 
   return {
-    unitLabel: isMs ? '毫秒 (13位)' : '秒 (10位)',
+    unitLabel: isMs ? 'Milliseconds (13 digits)' : 'Seconds (10 digits)',
     local: formatDateLocal(d),
     utc: formatDateUtc(d),
     iso: d.toISOString(),
@@ -103,12 +104,12 @@ async function copyVal(key: string, text: string) {
   try {
     await navigator.clipboard.writeText(text)
     copiedKey.value = key
-    toast('已复制', 'success')
+    toast('Copied', 'success')
     setTimeout(() => {
       if (copiedKey.value === key) copiedKey.value = null
     }, 1400)
   } catch {
-    toast('复制失败', 'error')
+    toast('Copy failed', 'error')
   }
 }
 
@@ -131,18 +132,18 @@ onUnmounted(() => {
         <span class="ts-clock-sub">{{ liveLocalFormatted }}</span>
         <div class="ts-clock-controls">
           <div class="ts-seg">
-            <button type="button" :class="{ active: clockUnit === 's' }" @click="clockUnit = 's'">秒</button>
-            <button type="button" :class="{ active: clockUnit === 'ms' }" @click="clockUnit = 'ms'">毫秒</button>
+            <button type="button" :class="{ active: clockUnit === 's' }" @click="clockUnit = 's'">Sec</button>
+            <button type="button" :class="{ active: clockUnit === 'ms' }" @click="clockUnit = 'ms'">ms</button>
           </div>
           <button type="button" class="ts-icon-btn" @click="togglePause">
             <Play v-if="isPaused" :size="14" />
             <Pause v-else :size="14" />
-            <span>{{ isPaused ? '继续' : '暂停' }}</span>
+            <span>{{ isPaused ? 'Resume' : 'Pause' }}</span>
           </button>
           <button type="button" class="ts-copy-pri" @click="copyVal('live', liveDisplay)">
             <Check v-if="copiedKey === 'live'" :size="14" />
             <Copy v-else :size="14" />
-            <span>复制</span>
+            <span>Copy</span>
           </button>
         </div>
       </div>
@@ -155,26 +156,26 @@ onUnmounted(() => {
       <!-- Timestamp -> Date -->
       <section class="ts-panel">
         <div class="ts-panel-head">
-          <h3>时间戳 → 日期</h3>
+          <h3>Timestamp → Date</h3>
           <div class="ts-seg">
-            <button type="button" :class="{ active: tsUnit === 'auto' }" @click="tsUnit = 'auto'">自动</button>
-            <button type="button" :class="{ active: tsUnit === 's' }" @click="tsUnit = 's'">秒</button>
-            <button type="button" :class="{ active: tsUnit === 'ms' }" @click="tsUnit = 'ms'">毫秒</button>
+            <button type="button" :class="{ active: tsUnit === 'auto' }" @click="tsUnit = 'auto'">Auto</button>
+            <button type="button" :class="{ active: tsUnit === 's' }" @click="tsUnit = 's'">Sec</button>
+            <button type="button" :class="{ active: tsUnit === 'ms' }" @click="tsUnit = 'ms'">ms</button>
           </div>
         </div>
 
         <div class="ts-input-row">
           <input v-model="tsInput" type="text" placeholder="1797080000" />
-          <button type="button" class="ts-fill-btn" @click="tsInput = String(Math.floor(nowMs / 1000))">当前</button>
+          <button type="button" class="ts-fill-btn" @click="tsInput = String(Math.floor(nowMs / 1000))">Now</button>
         </div>
 
         <div v-if="parsedTs" class="ts-kv-list">
           <div class="ts-kv-row">
-            <span>识别精度</span>
+            <span>Detected</span>
             <strong>{{ parsedTs.unitLabel }} · {{ parsedTs.rel }}</strong>
           </div>
           <button type="button" class="ts-kv-row clickable" @click="copyVal('local', parsedTs.local)">
-            <span>本地时间</span>
+            <span>Local Time</span>
             <strong>{{ parsedTs.local }}</strong>
           </button>
           <button type="button" class="ts-kv-row clickable" @click="copyVal('utc', parsedTs.utc)">
@@ -186,15 +187,15 @@ onUnmounted(() => {
             <strong>{{ parsedTs.iso }}</strong>
           </button>
         </div>
-        <div v-else class="ts-err">请输入有效整数时间戳</div>
+        <div v-else class="ts-err">Please enter a valid integer timestamp</div>
       </section>
 
       <!-- Date -> Timestamp -->
       <section class="ts-panel">
         <div class="ts-panel-head">
-          <h3>日期 → 时间戳</h3>
+          <h3>Date → Timestamp</h3>
           <div class="ts-seg">
-            <button type="button" :class="{ active: dateTz === 'local' }" @click="dateTz = 'local'">本地</button>
+            <button type="button" :class="{ active: dateTz === 'local' }" @click="dateTz = 'local'">Local</button>
             <button type="button" :class="{ active: dateTz === 'utc' }" @click="dateTz = 'utc'">UTC</button>
           </div>
         </div>
@@ -202,18 +203,18 @@ onUnmounted(() => {
         <input v-model="dateInput" type="datetime-local" step="1" class="ts-datetime-input" />
 
         <div class="ts-quick-chips">
-          <button type="button" @click="setQuickDate('now')">此刻</button>
-          <button type="button" @click="setQuickDate('today')">今日零点</button>
-          <button type="button" @click="setQuickDate('month')">本月 1 号</button>
+          <button type="button" @click="setQuickDate('now')">Now</button>
+          <button type="button" @click="setQuickDate('today')">Today 00:00</button>
+          <button type="button" @click="setQuickDate('month')">1st of Month</button>
         </div>
 
         <div v-if="convertedFromDate" class="ts-kv-list">
           <button type="button" class="ts-kv-row clickable" @click="copyVal('out-s', convertedFromDate.sec)">
-            <span>秒 (10位)</span>
+            <span>Seconds (10-digit)</span>
             <strong>{{ convertedFromDate.sec }}</strong>
           </button>
           <button type="button" class="ts-kv-row clickable" @click="copyVal('out-ms', convertedFromDate.ms)">
-            <span>毫秒 (13位)</span>
+            <span>Milliseconds (13-digit)</span>
             <strong>{{ convertedFromDate.ms }}</strong>
           </button>
         </div>

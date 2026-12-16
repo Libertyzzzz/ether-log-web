@@ -5,7 +5,7 @@ import { getToolBySlug, TOOLS_CATALOG } from '../components/tools/toolsCatalog'
 const SITE_URL = 'https://nextifyos.com'
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.png`
 const DEFAULT_DESC =
-  'Cassian 的个人作品集。技术写作、旅行手账、量化研究与免费在线工具，共同组成一个持续生长的数字工作台。'
+  'Free local-first browser utilities (Excel/CSV merge, PDF studio, image compression, developer tools) and hotel-anchored travel planning by NEXTIFY.'
 
 interface RouteSeoMeta {
   title: string
@@ -16,53 +16,53 @@ interface RouteSeoMeta {
 
 const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
   home: {
-    title: 'NEXTIFY — Cassian 的个人主页、技术博客与 AI 实验台',
+    title: 'NEXTIFY — Privacy-First Browser Tools & Smart Travel Planner',
     description: DEFAULT_DESC,
     path: '/',
   },
   blog: {
-    title: '技术博客 — NEXTIFY',
-    description: '阅读 Cassian 关于后端架构、Vue 前端工程化、AI Agent、RAG 检索与系统实践的技术博客。',
+    title: 'Engineering Notes (CN) — NEXTIFY',
+    description: 'Engineering notes and architecture deep-dives on Vue 3, Spring Boot, AI Agents, RAG retrieval, and web performance.',
     path: '/blog',
   },
   'quant-lab': {
-    title: 'Quant Lab 量化实验室 — NEXTIFY',
-    description: '多市场指数行情看板、量化策略回测引擎与市场情绪研究实验台。',
+    title: 'Quant Lab — NEXTIFY',
+    description: 'Multi-market index monitor, strategy backtesting sandbox, and quantitative drawdown analytics.',
     path: '/quant-lab',
   },
   trip: {
-    title: 'NEXTIFY Trip — 选酒店看房价，10 秒生成顺路旅行手账长图',
-    description: '免费免登录旅行路线规划工具：先选酒店预测淡旺季房价，围绕酒店顺路排程并一键导出小红书风格手账长图。',
+    title: 'NEXTIFY Trip — Hotel-First Travel Route Planner & Card Exporter',
+    description: 'Pick your anchor hotel first, cluster nearby stops without backtracking, and export a clean itinerary poster in seconds.',
     path: '/trip',
   },
   tools: {
-    title: 'Tools 在线工具箱 — NEXTIFY',
-    description: '免费纯前端在线工具集合：图文卡片工坊、基金回撤与补仓计算器、Cron 表达式解析器、高颜值艺术二维码生成器。',
+    title: 'Online Tools — NEXTIFY Tools',
+    description: '10 free local-first browser utilities: Excel/CSV merger, PDF merge & split, image WebP compressor, custom QR studio, quote card maker, JWT decoder, Cron parser & more.',
     path: '/tools',
   },
   guestbook: {
-    title: '留言板 — NEXTIFY',
-    description: '在 NEXTIFY 留言板与 Cassian 交流技术想法、产品实验或开通体验账号。',
+    title: 'Guestbook — NEXTIFY',
+    description: 'Leave a note, share product feedback, or get in touch on NEXTIFY.',
     path: '/blog/guestbook',
   },
   downloads: {
-    title: '资源下载 — NEXTIFY',
-    description: '获取 Cassian 整理与构建的工具、项目产物及实用资源。',
+    title: 'Downloads — NEXTIFY',
+    description: 'Utilities, builds, and downloadable resources shared by NEXTIFY.',
     path: '/downloads',
   },
   privacy: {
-    title: '隐私政策 · Privacy Policy — NEXTIFY',
-    description: 'NEXTIFY 如何收集、使用与保护你的信息，以及 Merchant of Record 安全结账隐私说明。',
+    title: 'Privacy Policy — NEXTIFY',
+    description: 'How NEXTIFY handles browser-local data, AI requests, and secure Merchant of Record checkout privacy.',
     path: '/privacy',
   },
   terms: {
-    title: '使用条款 · Terms of Service — NEXTIFY',
-    description: '使用 NEXTIFY 网站、在线工具、自愿打赏与 NEXTIFY Trip 扩展使用时的条款与声明。',
+    title: 'Terms of Service — NEXTIFY',
+    description: 'Terms for using NEXTIFY browser tools, voluntary creator support, and NEXTIFY Trip extended usage.',
     path: '/terms',
   },
   refund: {
-    title: '退款政策 · Refund Policy — NEXTIFY',
-    description: 'NEXTIFY 14 天未使用权益无忧退款政策与客服联系方式（support@nextifyos.com）。',
+    title: 'Refund Policy — NEXTIFY',
+    description: '14-day refund policy for unused NEXTIFY Trip extended usage and creator tips. Contact support@nextifyos.com.',
     path: '/refund',
   },
 }
@@ -80,13 +80,13 @@ export function useRouteSeo(
         '@id': `${SITE_URL}/#website`,
         name: 'NEXTIFY',
         url: `${SITE_URL}/`,
-        inLanguage: 'zh-CN',
+        inLanguage: 'en',
         description: DEFAULT_DESC,
       },
       {
-        '@type': 'Person',
-        '@id': `${SITE_URL}/#person`,
-        name: 'Cassian',
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: 'NEXTIFY',
         url: `${SITE_URL}/`,
       },
     ],
@@ -95,9 +95,9 @@ export function useRouteSeo(
   const toolsCollectionJsonLd = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: 'NEXTIFY Tools 在线工具箱',
+    name: 'NEXTIFY Tools — Free Browser Utilities',
     url: `${SITE_URL}/tools`,
-    inLanguage: 'zh-CN',
+    inLanguage: 'en',
     description: PUBLIC_ROUTE_META.tools.description,
     hasPart: TOOLS_CATALOG.map((item) => ({
       '@type': 'SoftwareApplication',
@@ -105,20 +105,20 @@ export function useRouteSeo(
       url: `${SITE_URL}/tools/${item.slug}`,
       applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Web',
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     })),
   }).replace(/</g, '\\u003C')
 
   const tripAppJsonLd = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    name: 'NEXTIFY Trip 旅行手账',
+    name: 'NEXTIFY Trip',
     url: `${SITE_URL}/trip`,
     applicationCategory: 'TravelApplication',
     operatingSystem: 'Web',
-    inLanguage: 'zh-CN',
+    inLanguage: 'en',
     description: PUBLIC_ROUTE_META.trip.description,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   }).replace(/</g, '\\u003C')
 
   const headInput = computed(() => {
@@ -132,9 +132,9 @@ export function useRouteSeo(
       const tool = getToolBySlug(toolSlug?.value || '')
       if (!tool) {
         return {
-          title: '未找到该工具 — NEXTIFY Tools',
+          title: 'Tool Not Found — NEXTIFY Tools',
           meta: [
-            { name: 'description', content: '你访问的工具页面不存在，请返回 NEXTIFY Tools 选择可用工具。' },
+            { name: 'description', content: 'The requested tool could not be found. Browse all available utilities in NEXTIFY Tools.' },
             { name: 'robots', content: 'noindex, nofollow' },
           ],
         }
@@ -150,8 +150,8 @@ export function useRouteSeo(
             url: canonicalUrl,
             applicationCategory: 'UtilitiesApplication',
             operatingSystem: 'Web',
-            inLanguage: 'zh-CN',
-            offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
+            inLanguage: 'en',
+            offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
           },
           {
             '@type': 'FAQPage',
@@ -185,11 +185,21 @@ export function useRouteSeo(
       }
     }
 
+    if (page === 'kitchen') {
+      return {
+        title: '私房小馆 · 点菜小站',
+        meta: [
+          { name: 'description', content: 'Private kitchen menu and ordering H5 app.' },
+          { name: 'robots', content: 'noindex, nofollow' },
+        ],
+      }
+    }
+
     if (page === 'not-found') {
       return {
-        title: '404 页面未找到 — NEXTIFY',
+        title: '404 Page Not Found — NEXTIFY',
         meta: [
-          { name: 'description', content: '你访问的页面不存在或已被移除。' },
+          { name: 'description', content: 'The page you are looking for does not exist or has been moved.' },
           { name: 'robots', content: 'noindex, nofollow' },
         ],
       }
@@ -198,7 +208,7 @@ export function useRouteSeo(
     const meta = PUBLIC_ROUTE_META[page]
     if (!meta) {
       return {
-        title: 'NEXTIFY 控制台',
+        title: 'NEXTIFY Console',
         meta: [
           { name: 'description', content: DEFAULT_DESC },
           { name: 'robots', content: 'noindex, nofollow' },

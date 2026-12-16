@@ -66,12 +66,17 @@ const today = new Date()
 const twoYearsAgo = new Date(today.getTime() - 730 * 24 * 3600 * 1000)
 
 const defaultStrategies: QuantStrategy[] = [
-  { id: 1, name: '均线交叉', type: 'ma-cross', description: '使用短周期均线 (MA10) 上穿/下穿长周期均线 (MA30) 捕捉指数趋势切换。' },
-  { id: 2, name: '动量突破', type: 'momentum', description: '当指数突破前 20 期高点时顺势跟踪，跌破前 20 期低点时止损离场。' },
-  { id: 3, name: 'RSI 反转', type: 'rsi', description: '基于 RSI(14) 上穿 32 右侧企稳确认买入，下穿 68 止盈离场。' },
-  { id: 4, name: '自定义模型', type: 'custom', description: '结合 MA12 趋势过滤与 RSI 动量阈值的多因子自适应组合策略。' },
-  { id: 5, name: '情绪逆向定投', type: 'sentiment-dca', description: '结合 CNN 贪婪指数(F&G)与 VIX 恐慌指数动态定投：极度恐惧 2× 加码，极度贪婪分批止盈。' },
+  { id: 1, name: 'MA Crossover', type: 'ma-cross', description: 'Tracks index trend shifts when the short MA(10) crosses above or below the long MA(30).' },
+  { id: 2, name: 'Momentum Breakout', type: 'momentum', description: 'Follows breakouts above the 20-period high and exits below the 20-period low.' },
+  { id: 3, name: 'RSI Reversal', type: 'rsi', description: 'Enters when RSI(14) confirms stabilization above 32 and takes profit below 68.' },
+  { id: 4, name: 'Custom Multi-Factor', type: 'custom', description: 'Adaptive multi-factor model combining MA12 trend filtering with RSI momentum thresholds.' },
+  { id: 5, name: 'Sentiment Contrarian DCA', type: 'sentiment-dca', description: 'Dynamic DCA driven by CNN Fear & Greed (F&G) and VIX: 2x allocation in extreme fear, staged profit-taking in extreme greed.' },
 ]
+
+const defaultStrategyByType = new Map(defaultStrategies.map(s => [s.type, s]))
+const defaultIndexNameBySymbol = new Map(DEFAULT_INDEX_CATALOG.map(i => [i.symbol, i.name]))
+const defaultIndexLabelsBySymbol = new Map(DEFAULT_INDEX_CATALOG.map(i => [i.symbol, i.sessionLabels]))
+const defaultIndexUnitBySymbol = new Map(DEFAULT_INDEX_CATALOG.map(i => [i.symbol, i.unit]))
 
 const strategies = ref<QuantStrategy[]>(defaultStrategies)
 const catalog = ref<IndexCatalogItem[]>(DEFAULT_INDEX_CATALOG)
@@ -136,24 +141,24 @@ const chartRef = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
 
 const workspaceTabs: Array<{ key: 'single' | 'portfolio' | 'timing' | 'swcs' | 'xhs'; label: string; icon: any }> = [
-  { key: 'single', label: '行情与单标回测', icon: CandlestickChart },
-  { key: 'portfolio', label: '全球组合策略', icon: Layers },
-  { key: 'timing', label: '场外基金择时', icon: Target },
-  { key: 'swcs', label: 'SWCS 安睡系统', icon: ShieldCheck },
-  { key: 'xhs', label: '小红书指数', icon: Flame },
+  { key: 'single', label: 'Markets & Single Backtest', icon: CandlestickChart },
+  { key: 'portfolio', label: 'Global Portfolio', icon: Layers },
+  { key: 'timing', label: 'Fund Timing', icon: Target },
+  { key: 'swcs', label: 'SWCS System', icon: ShieldCheck },
+  { key: 'xhs', label: 'Retail Sentiment', icon: Flame },
 ]
 
 const datePresets: Array<{ label: string; months: number }> = [
-  { label: '近6月', months: 6 },
-  { label: '近1年', months: 12 },
-  { label: '近2年', months: 24 },
-  { label: '近3年', months: 36 },
+  { label: '6M', months: 6 },
+  { label: '1Y', months: 12 },
+  { label: '2Y', months: 24 },
+  { label: '3Y', months: 36 },
 ]
 
 const chartModeTabs: Array<{ key: ChartMode; label: string }> = [
-  { key: 'kline', label: '指数 K 线' },
-  { key: 'equity', label: '策略 vs 基准' },
-  { key: 'drawdown', label: '回撤曲线' },
+  { key: 'kline', label: 'Index K-Line' },
+  { key: 'equity', label: 'Strategy vs Buy & Hold' },
+  { key: 'drawdown', label: 'Drawdown' },
 ]
 
 const isLocked = computed(() => !props.isLoggedIn)
@@ -169,14 +174,14 @@ const activeIndexMeta = computed(() => catalog.value.find(item => item.symbol ==
 const activeOverviewCard = computed(() => marketOverview.value?.indices.find(item => item.symbol === form.symbol) || null)
 
 const groupedCatalog = computed(() => ([
-  { label: '中国 A 股指数', items: catalog.value.filter(i => i.market === 'CN') },
-  { label: '香港市场指数', items: catalog.value.filter(i => i.market === 'HK') },
-  { label: '美国市场指数', items: catalog.value.filter(i => i.market === 'US') },
-  { label: '越南市场指数', items: catalog.value.filter(i => i.market === 'VN') },
-  { label: '海外其他指数', items: catalog.value.filter(i => i.market === 'GLOBAL') },
-  { label: '黄金现货', items: catalog.value.filter(i => i.market === 'GOLD') },
-  { label: '加密资产 (CME)', items: catalog.value.filter(i => i.market === 'CRYPTO') },
-  { label: '美债与市场情绪', items: catalog.value.filter(i => i.market === 'MACRO') },
+  { label: 'China A-Share Indices', items: catalog.value.filter(i => i.market === 'CN') },
+  { label: 'Hong Kong Indices', items: catalog.value.filter(i => i.market === 'HK') },
+  { label: 'US Market Indices', items: catalog.value.filter(i => i.market === 'US') },
+  { label: 'Vietnam Market Indices', items: catalog.value.filter(i => i.market === 'VN') },
+  { label: 'Global Other Indices', items: catalog.value.filter(i => i.market === 'GLOBAL') },
+  { label: 'Spot Gold', items: catalog.value.filter(i => i.market === 'GOLD') },
+  { label: 'Crypto (CME)', items: catalog.value.filter(i => i.market === 'CRYPTO') },
+  { label: 'Rates & Market Sentiment', items: catalog.value.filter(i => i.market === 'MACRO') },
 ].filter(g => g.items.length > 0)))
 
 const overviewCards = computed(() => {
@@ -184,28 +189,28 @@ const overviewCards = computed(() => {
     const excess = summary.value.excessReturn ?? 0
     return [
       {
-        label: '策略总收益',
+        label: 'Total Return',
         value: `${summary.value.totalReturn >= 0 ? '+' : ''}${summary.value.totalReturn.toFixed(1)}`,
         suffix: '%',
         tone: summary.value.totalReturn >= 0 ? 'green' : 'red',
         icon: TrendingUp,
       },
       {
-        label: '相对基准超额',
+        label: 'Excess Return',
         value: `${excess >= 0 ? '+' : ''}${excess.toFixed(1)}`,
         suffix: '%',
         tone: excess >= 0 ? 'green' : 'red',
         icon: BarChart3,
       },
       {
-        label: '最大回撤',
+        label: 'Max Drawdown',
         value: summary.value.maxDrawdown.toFixed(1),
         suffix: '%',
         tone: 'red',
         icon: TrendingDown,
       },
       {
-        label: '胜率',
+        label: 'Win Rate',
         value: summary.value.winRate.toFixed(1),
         suffix: '%',
         tone: 'slate',
@@ -221,30 +226,30 @@ const overviewCards = computed(() => {
 
   return [
     {
-      label: '公开资产看板',
+      label: 'Live Market Feed',
       value: marketOverview.value ? `${okCount}/${totalCount}` : `${catalog.value.length}`,
-      suffix: marketOverview.value ? '可用' : '项',
+      suffix: marketOverview.value ? ' Live' : ' Assets',
       tone: 'blue',
       icon: Globe2,
     },
     {
-      label: `${activeIndexMeta.value?.name || form.symbol} 最新`,
+      label: `${activeIndexMeta.value?.name || form.symbol} Latest`,
       value: card?.available && card.price != null ? card.price.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—',
-      suffix: card?.available && card.unit ? card.unit : '',
+      suffix: card?.available ? (defaultIndexUnitBySymbol.get(card.symbol) || card.unit || '') : '',
       tone: 'slate',
       icon: CandlestickChart,
     },
     {
-      label: '当前涨跌幅',
+      label: 'Daily Change',
       value: pct != null ? `${pct > 0 ? '+' : ''}${pct.toFixed(2)}` : '—',
       suffix: pct != null ? '%' : '',
       tone: pct != null ? (pct >= 0 ? 'red' : 'green') : 'slate',
       icon: TrendingUp,
     },
     {
-      label: '策略模型',
+      label: 'Strategy Models',
       value: strategies.value.length.toString(),
-      suffix: '套',
+      suffix: ' Models',
       tone: 'blue',
       icon: Database,
     },
@@ -252,7 +257,7 @@ const overviewCards = computed(() => {
 })
 
 function formatMoney(value: number) {
-  return value.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+  return value.toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
 function formatPnl(value: number) {
@@ -272,7 +277,7 @@ function getKLineChartOption(): echarts.EChartsOption | null {
   const d = klineData.value
   const hasVolume = d.volumes.some(v => v > 0)
   const isLineOnly = d.kline.every(bar => bar[0] === bar[1] && bar[2] === bar[3])
-  const mainLabel = isLineOnly ? '数值' : 'K线'
+  const mainLabel = isLineOnly ? 'Value' : 'K-Line'
   const closes = d.kline.map(bar => bar[1])
   const zoomStart = Math.max(0, 100 - Math.min(100, (120 / Math.max(d.dates.length, 1)) * 100))
 
@@ -435,7 +440,7 @@ function getKLineChartOption(): echarts.EChartsOption | null {
         lineStyle: { width: 1.5, color: '#2563eb' },
       },
       {
-        name: '成交量',
+        name: 'Volume',
         type: 'bar',
         xAxisIndex: 1,
         yAxisIndex: 1,
@@ -453,7 +458,7 @@ function getEquityChartOption(): echarts.EChartsOption | null {
 
   const series: echarts.SeriesOption[] = [
     {
-      name: '策略净值',
+      name: 'Strategy NAV',
       type: 'line',
       smooth: true,
       showSymbol: false,
@@ -471,7 +476,7 @@ function getEquityChartOption(): echarts.EChartsOption | null {
 
   if (hasBench) {
     series.push({
-      name: `${activeIndexMeta.value?.name || form.symbol} 买入持有`,
+      name: `${activeIndexMeta.value?.name || form.symbol} Buy & Hold`,
       type: 'line',
       smooth: true,
       showSymbol: false,
@@ -526,7 +531,7 @@ function getDrawdownChartOption(): echarts.EChartsOption | null {
     },
     series: [
       {
-        name: '策略回撤',
+        name: 'Strategy Drawdown',
         type: 'line',
         smooth: true,
         showSymbol: false,
@@ -613,7 +618,7 @@ async function loadMarketsOverview(
     }
   } catch (err: any) {
     if (!silent) {
-      overviewError.value = err?.message || '无法连接量化行情服务，请检查服务是否启动'
+      overviewError.value = err?.message || 'Unable to connect to Quant market feed service'
     }
   } finally {
     if (!silent) {
@@ -641,10 +646,11 @@ async function handleRefreshSingleCard(symbol: string) {
       }
     }
     if (!card.available) {
-      toast(`${card.name} 暂未获取到最新公开行情`, 'info')
+      const displayName = defaultIndexNameBySymbol.get(card.symbol) || card.name
+      toast(`${displayName} has no fresh public quote yet`, 'info')
     }
   } catch (err: any) {
-    toast(err?.message || '单标的行情刷新失败', 'error')
+    toast(err?.message || 'Failed to refresh instrument quote', 'error')
   } finally {
     refreshingCards[symbol] = false
   }
@@ -656,17 +662,17 @@ function handleToggleAutoRefresh() {
   try {
     window.localStorage.setItem(AUTO_REFRESH_STORAGE_KEY, next ? '1' : '0')
   } catch {
-    // 忽略隐私模式存储异常
+    // ignore storage errors
   }
   if (!next) {
-    toast('已关闭 60s 自动刷新', 'info')
+    toast('Disabled 60s auto-refresh', 'info')
     return
   }
   if (overviewRange.value !== '1d') {
-    toast('已开启 60s 自动刷新（切回「分时」视图后生效）', 'info')
+    toast('60s auto-refresh armed (active on Intraday view)', 'info')
     return
   }
-  toast('已开启前台 60s 自动刷新（仅分时且标签页可见时生效）', 'success')
+  toast('60s live auto-refresh enabled (Intraday & visible tab only)', 'success')
   if (autoRefreshActive.value && Date.now() - lastOverviewFetchedAt >= AUTO_REFRESH_INTERVAL_MS) {
     void loadMarketsOverview('1d', false, true)
   }
@@ -689,7 +695,7 @@ async function loadIndexKLine() {
       name: activeIndexMeta.value?.name || form.symbol,
       market: activeIndexMeta.value?.market || '',
       available: false,
-      error: err?.message || '公开行情接口暂时无法获取该指数 K 线',
+      error: err?.message || 'Unable to fetch K-line series for this index',
       dates: [],
       kline: [],
       volumes: [],
@@ -731,9 +737,9 @@ async function handleRunBacktest() {
     drawdownCurve.value = result.drawdownCurve
     tradeRecords.value = result.trades
     chartMode.value = 'equity'
-    toast('策略回测执行完成！', 'success')
+    toast('Backtest completed', 'success')
   } catch (err: any) {
-    const errMsg = err?.message || '回测执行失败，请检查该指数数据或量化服务状态'
+    const errMsg = err?.message || 'Backtest failed. Check index data or service status.'
     backtestError.value = errMsg
     toast(errMsg, 'error')
   } finally {
@@ -750,18 +756,18 @@ async function handleSaveStrategy() {
   }
   try {
     await saveQuantStrategy({ ...form, name: activeStrategy.value.name })
-    toast('策略配置已保存', 'success')
+    toast('Strategy configuration saved', 'success')
   } catch (err: any) {
-    toast(err.message || '保存策略失败', 'error')
+    toast(err.message || 'Failed to save strategy', 'error')
   }
 }
 
 function handleExportTrades() {
   if (!tradeRecords.value.length) {
-    toast('暂无交易记录可导出', 'info')
+    toast('No trade records to export', 'info')
     return
   }
-  const headers = ['时间', '方向', '标的', '价格', '数量', '收益', '备注']
+  const headers = ['Time', 'Side', 'Symbol', 'Price', 'Quantity', 'PnL', 'Note']
   const rows = tradeRecords.value.map(t => [
     t.time,
     t.side,
@@ -779,7 +785,7 @@ function handleExportTrades() {
   a.download = `trades_${form.symbol}_${form.strategyType}.csv`
   a.click()
   URL.revokeObjectURL(url)
-  toast('交易记录导出成功', 'success')
+  toast('Trade log exported', 'success')
 }
 
 function handleResize() {
@@ -858,14 +864,26 @@ onMounted(async () => {
       fetchQuantSymbols().catch(() => null),
     ])
     if (strategyList && strategyList.length) {
-      strategies.value = strategyList
+      strategies.value = strategyList.map(item => {
+        const local = defaultStrategyByType.get(item.type)
+        return local
+          ? { ...item, name: local.name, description: local.description }
+          : item
+      })
     }
     if (symbolsMeta) {
-      if (symbolsMeta.catalog?.length) catalog.value = symbolsMeta.catalog
+      if (symbolsMeta.catalog?.length) {
+        catalog.value = symbolsMeta.catalog.map(item => ({
+          ...item,
+          name: defaultIndexNameBySymbol.get(item.symbol) || item.name,
+          unit: defaultIndexUnitBySymbol.get(item.symbol) || item.unit,
+          sessionLabels: defaultIndexLabelsBySymbol.get(item.symbol) || item.sessionLabels,
+        }))
+      }
       if (symbolsMeta.timeframes?.length) availableTimeframes.value = symbolsMeta.timeframes
     }
   } catch {
-    // 保留内置目录
+    // Keep built-in catalog
   }
 
   await Promise.all([
@@ -923,28 +941,28 @@ onUnmounted(() => {
               {{ isLocked ? 'Preview' : 'Live' }}
             </div>
           </div>
-          <h1>量化实验室</h1>
-          <p class="quant-subtitle">全球指数 · 黄金美债 · 策略回测</p>
+          <h1>Quant Lab</h1>
+          <p class="quant-subtitle">Global Indices · Gold &amp; Rates · Strategy Backtesting</p>
         </div>
 
         <div class="quant-hero-aside">
           <div class="quant-aside-item">
             <span class="aside-label">MODEL</span>
-            <strong>{{ activeMode === 'swcs' ? 'SWCS 安睡系统' : activeMode === 'portfolio' ? '全球组合配置' : activeMode === 'timing' ? '场外基金择时' : activeMode === 'xhs' ? '小红书破圈指数' : activeStrategy.name }}</strong>
+            <strong>{{ activeMode === 'swcs' ? 'SWCS System' : activeMode === 'portfolio' ? 'Global Portfolio' : activeMode === 'timing' ? 'Fund Timing' : activeMode === 'xhs' ? 'Retail Sentiment' : activeStrategy.name }}</strong>
           </div>
           <div class="quant-aside-divider"></div>
           <div class="quant-aside-item">
             <span class="aside-label">{{ activeMode === 'single' ? 'TARGET' : 'UNIVERSE' }}</span>
             <strong>
-              {{ activeMode === 'swcs' ? '股 / 债 / 金 / 现' : activeMode === 'portfolio' ? '跨市场轮动 · 全天候' : activeMode === 'timing' ? '8大持仓赔率雷达' : activeMode === 'xhs' ? '擦鞋童逆向情绪雷达' : (activeIndexMeta?.name || form.symbol) }}<em v-if="activeMode === 'single'" class="aside-tf">{{ form.timeframe }}</em>
+              {{ activeMode === 'swcs' ? 'Eq / Bd / Au / Cs' : activeMode === 'portfolio' ? 'Multi-Asset · Risk Parity' : activeMode === 'timing' ? '8-Holding Odds Radar' : activeMode === 'xhs' ? 'Contrarian Crowd Radar' : (activeIndexMeta?.name || form.symbol) }}<em v-if="activeMode === 'single'" class="aside-tf">{{ form.timeframe }}</em>
             </strong>
           </div>
         </div>
       </header>
 
       <!-- 一级工作区切换 -->
-      <nav class="workspace-nav" aria-label="量化功能工作区">
-        <div class="workspace-tabs" role="tablist" aria-label="量化模块切换">
+      <nav class="workspace-nav" aria-label="Quant Lab modules">
+        <div class="workspace-tabs" role="tablist" aria-label="Switch quant module">
           <button
             v-for="(tab, idx) in workspaceTabs"
             :key="tab.key"
@@ -1020,7 +1038,7 @@ onUnmounted(() => {
 
         <!-- 二级单标策略选项卡 -->
         <div class="strategy-selector">
-          <div class="strategy-tabs" role="tablist" aria-label="单标策略切换">
+          <div class="strategy-tabs" role="tablist" aria-label="Single-asset strategy selector">
             <button
               v-for="(strategy, idx) in strategies"
               :key="strategy.type"
@@ -1041,21 +1059,21 @@ onUnmounted(() => {
         <div class="quant-workbench">
           <aside class="quant-panel config-panel">
             <div v-if="isLocked" class="locked-callout">
-              <strong>登录后解锁策略回测</strong>
-              <span>核心指数看板与 K 线可免登录实时浏览；登录后可运行回测、保存策略并导出成交流水。</span>
-              <button type="button" @click="$emit('openLogin')">登录账户</button>
+              <strong>Sign in to unlock strategy backtesting</strong>
+              <span>Browse live index quotes and K-lines freely; sign in to run backtests, save configs, and export trade logs.</span>
+              <button type="button" @click="$emit('openLogin')">Sign In</button>
             </div>
 
             <div class="panel-title">
               <Settings2 :size="17" />
-              <h2>策略配置</h2>
+              <h2>Strategy Config</h2>
             </div>
 
             <p class="strategy-desc">{{ activeStrategy.description }}</p>
 
             <div class="config-grid">
               <label>
-                <span>指数标的</span>
+                <span>Benchmark / Index</span>
                 <select v-model="form.symbol">
                   <optgroup v-for="group in groupedCatalog" :key="group.label" :label="group.label">
                     <option v-for="item in group.items" :key="item.symbol" :value="item.symbol">
@@ -1065,62 +1083,62 @@ onUnmounted(() => {
                 </select>
               </label>
               <label>
-                <span>K 线周期</span>
+                <span>Timeframe</span>
                 <select v-model="form.timeframe">
                   <option v-for="tf in availableTimeframes" :key="tf" :value="tf">
-                    {{ tf === '1D' ? '日线 (1D)' : tf === '1W' ? '周线 (1W)' : '月线 (1M)' }}
+                    {{ tf === '1D' ? 'Daily (1D)' : tf === '1W' ? 'Weekly (1W)' : 'Monthly (1M)' }}
                   </option>
                 </select>
               </label>
               <label>
-                <span>初始资金</span>
+                <span>Initial Capital</span>
                 <input v-model.number="form.initialCapital" type="number" min="1000" :disabled="isLocked" />
               </label>
               <label>
-                <span>仓位比例 %</span>
+                <span>Position Size %</span>
                 <input v-model.number="form.positionRatio" type="number" min="1" max="100" :disabled="isLocked" />
               </label>
 
               <template v-if="form.strategyType !== 'sentiment-dca'">
                 <label>
-                  <span>止盈 %(0不封顶)</span>
+                  <span>Take Profit % (0 = Uncapped)</span>
                   <input v-model.number="form.takeProfit" type="number" min="0" :disabled="isLocked" />
                 </label>
                 <label>
-                  <span>固定止损 %</span>
+                  <span>Stop Loss %</span>
                   <input v-model.number="form.stopLoss" type="number" min="0" :disabled="isLocked" />
                 </label>
                 <label>
-                  <span>移动止损 %</span>
+                  <span>Trailing Stop %</span>
                   <input v-model.number="form.trailingStop" type="number" min="0" max="90" :disabled="isLocked" />
                 </label>
               </template>
               <template v-else>
                 <label>
-                  <span>定投间隔(交易日)</span>
+                  <span>DCA Interval (Days)</span>
                   <input v-model.number="form.dcaIntervalDays" type="number" min="1" max="90" :disabled="isLocked" />
                 </label>
                 <div class="dca-rule-hint">
-                  FNG&lt;25 或 VIX&gt;25 → 2×加码 · FNG&gt;75 → 止盈25%
+                  F&amp;G&lt;25 or VIX&gt;25 → 2× Buy · F&amp;G&gt;75 → Trim 25%
                 </div>
               </template>
 
               <label>
-                <span>单边费率 %</span>
+                <span>One-Way Fee %</span>
                 <input v-model.number="form.feeRate" type="number" min="0" max="2" step="0.01" :disabled="isLocked" />
               </label>
               <label>
-                <span>成交方式</span>
+                <span>Fill Price</span>
                 <select v-model="form.executionMode" :disabled="isLocked">
-                  <option value="next_open">T+1 开盘</option>
-                  <option value="close">当日收盘</option>
+                  <option value="next_open">T+1 Open</option>
+                  <option value="close">Same-Day Close</option>
                 </select>
               </label>
             </div>
 
             <div class="date-section">
               <div class="date-presets-row">
-                <span>回测区间</span>
+                <span>Backtest Window</span>
                 <div class="date-preset-pills">
                   <button
                     v-for="p in datePresets"
@@ -1134,11 +1152,11 @@ onUnmounted(() => {
               </div>
               <div class="config-grid">
                 <label>
-                  <span>开始日期</span>
+                  <span>Start Date</span>
                   <input v-model="form.startDate" type="date" />
                 </label>
                 <label>
-                  <span>结束日期</span>
+                  <span>End Date</span>
                   <input v-model="form.endDate" type="date" />
                 </label>
               </div>
@@ -1147,11 +1165,11 @@ onUnmounted(() => {
             <div class="config-actions">
               <button class="run-btn" type="button" :disabled="isRunning" @click="handleRunBacktest">
                 <Play :size="15" />
-                {{ isLocked ? '登录运行' : isRunning ? '回测中...' : '运行回测' }}
+                {{ isLocked ? 'Sign In to Run' : isRunning ? 'Running...' : 'Run Backtest' }}
               </button>
               <button class="soft-btn" type="button" @click="handleSaveStrategy">
                 <Save :size="15" />
-                保存策略
+                Save Strategy
               </button>
             </div>
           </aside>
@@ -1160,7 +1178,7 @@ onUnmounted(() => {
             <section class="quant-panel result-panel">
               <div class="panel-title">
                 <BarChart3 :size="17" />
-                <h2>回测摘要</h2>
+                <h2>Backtest Summary</h2>
                 <small v-if="summary">
                   {{ summary.dataSource ? `${summary.dataSource} · ` : '' }}{{ summary.actualStartDate }} ~ {{ summary.actualEndDate }} · {{ summary.lastRunAt }}
                 </small>
@@ -1174,35 +1192,35 @@ onUnmounted(() => {
 
               <div v-if="summary" class="summary-grid">
                 <div>
-                  <span>总收益率</span>
+                  <span>Total Return</span>
                   <strong :class="summary.totalReturn >= 0 ? 'positive' : 'negative'">{{ formatPct(summary.totalReturn) }}</strong>
                 </div>
                 <div>
-                  <span>基准买持收益</span>
+                  <span>Buy &amp; Hold</span>
                   <strong :class="(summary.benchmarkReturn ?? 0) >= 0 ? 'positive' : 'negative'">{{ formatPct(summary.benchmarkReturn) }}</strong>
                 </div>
                 <div>
-                  <span>超额收益</span>
+                  <span>Excess Return</span>
                   <strong :class="(summary.excessReturn ?? 0) >= 0 ? 'positive' : 'negative'">{{ formatPct(summary.excessReturn) }}</strong>
                 </div>
                 <div>
-                  <span>年化收益</span>
+                  <span>CAGR</span>
                   <strong>{{ formatPct(summary.annualReturn) }}</strong>
                 </div>
                 <div>
-                  <span>最大回撤</span>
+                  <span>Max Drawdown</span>
                   <strong class="negative">{{ summary.maxDrawdown.toFixed(1) }}%</strong>
                 </div>
                 <div>
-                  <span>夏普比率</span>
+                  <span>Sharpe Ratio</span>
                   <strong>{{ summary.sharpe }}</strong>
                 </div>
                 <div>
-                  <span>胜率</span>
+                  <span>Win Rate</span>
                   <strong>{{ summary.winRate.toFixed(1) }}%</strong>
                 </div>
                 <div>
-                  <span>交易次数</span>
+                  <span>Trades</span>
                   <strong>{{ summary.trades }}</strong>
                 </div>
               </div>
@@ -1211,17 +1229,17 @@ onUnmounted(() => {
                 <span v-if="summary.strategyNote">{{ summary.strategyNote }}</span>
                 <span class="audit-meta-group">
                   <span v-if="summary.auditLabel" class="audit-pill" :class="`audit-${summary.auditStatus || 'moderate'}`">
-                    策略体检 · {{ summary.auditLabel }}
+                    Strategy Audit · {{ summary.auditLabel }}
                   </span>
                   <template v-if="summary.probabilisticSharpePct != null">
-                    PSR {{ summary.probabilisticSharpePct.toFixed(0) }}% · t={{ (summary.sharpeTStat ?? 0).toFixed(2) }} · 95%日CVaR {{ (summary.cvar95Pct ?? 0).toFixed(1) }}% ·
+                    PSR {{ summary.probabilisticSharpePct.toFixed(0) }}% · t={{ (summary.sharpeTStat ?? 0).toFixed(2) }} · 95% Daily CVaR {{ (summary.cvar95Pct ?? 0).toFixed(1) }}% ·
                   </template>
-                  卡玛比率 {{ summary.calmar ?? '—' }} · 累计费用 ¥{{ (summary.totalFees ?? 0).toFixed(0) }}
+                  Calmar {{ summary.calmar ?? '—' }} · Fees ¥{{ (summary.totalFees ?? 0).toFixed(0) }}
                 </span>
               </div>
 
               <div v-else class="summary-placeholder">
-                选择左侧标的、日期与策略参数后点击「运行回测」，系统将使用真实公开指数数据计算收益对比与交易明细。
+                Choose an instrument, date range, and parameters on the left, then click "Run Backtest" to evaluate returns and trade records on real historical data.
               </div>
             </section>
 
@@ -1229,10 +1247,10 @@ onUnmounted(() => {
               <div class="chart-toolbar">
                 <div class="panel-title">
                   <TrendingUp :size="17" />
-                  <h2>{{ chartMode === 'kline' ? `${activeIndexMeta?.name || form.symbol} 历史 K 线` : chartMode === 'equity' ? '策略净值 vs 买入持有' : '策略回撤曲线' }}</h2>
+                  <h2>{{ chartMode === 'kline' ? `${activeIndexMeta?.name || form.symbol} Historical K-Line` : chartMode === 'equity' ? 'Strategy NAV vs Buy & Hold' : 'Strategy Drawdown Curve' }}</h2>
                   <span v-if="chartMode === 'kline' && klineData?.source" class="source-pill">{{ klineData.source }}</span>
                 </div>
-                <div class="chart-tabs" role="tablist" aria-label="图表视图切换">
+                <div class="chart-tabs" role="tablist" aria-label="Chart view tabs">
                   <button
                     v-for="ct in chartModeTabs"
                     :key="ct.key"
@@ -1251,15 +1269,15 @@ onUnmounted(() => {
                 <div ref="chartRef" class="quant-chart"></div>
 
                 <div v-if="chartMode === 'kline' && klineLoading" class="chart-overlay">
-                  正在拉取真实公开 K 线...
+                  Loading public K-line data...
                 </div>
                 <div v-else-if="chartMode === 'kline' && klineData && !klineData.available" class="chart-overlay warn">
                   <AlertTriangle :size="20" />
-                  <strong>{{ klineData.name }} ({{ klineData.symbol }}) 暂无可用 K 线数据</strong>
+                  <strong>{{ activeIndexMeta?.name || klineData.name }} ({{ klineData.symbol }}) K-line data unavailable</strong>
                   <span>{{ klineData.error }}</span>
                 </div>
                 <div v-else-if="chartMode !== 'kline' && !hasActiveChartData" class="chart-overlay">
-                  <span>尚未运行回测 — 点击左侧「运行回测」查看{{ chartMode === 'equity' ? '净值对比' : '回撤' }}曲线</span>
+                  <span>No backtest yet — click "Run Backtest" to plot the {{ chartMode === 'equity' ? 'NAV comparison' : 'drawdown' }} curve</span>
                 </div>
               </div>
             </section>
@@ -1269,48 +1287,48 @@ onUnmounted(() => {
         <section class="quant-panel trades-panel">
           <div class="panel-title">
             <Activity :size="17" />
-            <h2>交易记录</h2>
+            <h2>Trade Ledger</h2>
             <button class="export-btn" type="button" @click="isLocked ? $emit('openLogin') : handleExportTrades()">
               <Download :size="14" />
-              {{ isLocked ? '登录导出' : '导出结果' }}
+              {{ isLocked ? 'Sign In to Export' : 'Export CSV' }}
             </button>
           </div>
           <div
             v-if="tradeRecords.length"
             tabindex="0"
             role="region"
-            aria-label="回测交易记录"
+            aria-label="Backtest trade ledger"
             class="table-wrapper"
           >
             <table class="responsive-table">
               <thead>
                 <tr>
-                  <th>时间</th>
-                  <th>方向</th>
-                  <th>标的</th>
-                  <th>价格</th>
-                  <th>数量</th>
-                  <th>收益</th>
-                  <th>备注</th>
+                  <th>Time</th>
+                  <th>Side</th>
+                  <th>Symbol</th>
+                  <th>Price</th>
+                  <th>Qty</th>
+                  <th>PnL</th>
+                  <th>Note</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="trade in tradeRecords" :key="trade.id">
-                  <th scope="row" data-label="时间">{{ trade.time }}</th>
-                  <td data-label="方向">
+                  <th scope="row" data-label="Time">{{ trade.time }}</th>
+                  <td data-label="Side">
                     <span :class="trade.side === 'BUY' ? 'side-buy' : 'side-sell'">{{ trade.side }}</span>
                   </td>
-                  <td data-label="标的">{{ trade.symbol }}</td>
-                  <td data-label="价格">{{ formatMoney(trade.price) }}</td>
-                  <td data-label="数量">{{ trade.quantity }}</td>
-                  <td data-label="收益" :class="{ positive: trade.pnl > 0, negative: trade.pnl < 0 }">{{ formatPnl(trade.pnl) }}</td>
-                  <td data-label="备注">{{ trade.note }}</td>
+                  <td data-label="Symbol">{{ trade.symbol }}</td>
+                  <td data-label="Price">{{ formatMoney(trade.price) }}</td>
+                  <td data-label="Qty">{{ trade.quantity }}</td>
+                  <td data-label="PnL" :class="{ positive: trade.pnl > 0, negative: trade.pnl < 0 }">{{ formatPnl(trade.pnl) }}</td>
+                  <td data-label="Note">{{ trade.note }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div v-else class="trades-empty">
-            暂无真实回测成交记录，运行回测后将在此展示逐笔买卖流水。
+            No backtest executions yet. Run a backtest to inspect fill-by-fill trade records.
           </div>
         </section>
       </template>

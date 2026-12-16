@@ -22,7 +22,7 @@ defineEmits<{
     <Transition name="confirm-fade">
       <div v-if="show" class="confirm-overlay" @click.self="$emit('cancel')">
         <div class="confirm-dialog" role="dialog" aria-modal="true" :aria-label="title">
-          <button class="confirm-close" type="button" aria-label="关闭" @click="$emit('cancel')">
+          <button class="confirm-close" type="button" aria-label="Close" @click="$emit('cancel')">
             <X :size="16" />
           </button>
           <div class="confirm-icon" :class="tone || 'default'">
@@ -36,10 +36,10 @@ defineEmits<{
           </div>
           <div class="confirm-actions">
             <button class="confirm-btn ghost" type="button" @click="$emit('cancel')">
-              {{ cancelText || '取消' }}
+              {{ cancelText || 'Cancel' }}
             </button>
             <button class="confirm-btn" :class="tone || 'default'" type="button" @click="$emit('confirm')">
-              {{ confirmText || '确认' }}
+              {{ confirmText || 'Confirm' }}
             </button>
           </div>
         </div>

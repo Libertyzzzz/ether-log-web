@@ -222,7 +222,7 @@ onUnmounted(() => {
       @mouseleave="closeAllDropdowns"
     >
       <div class="portfolio-nav-inner">
-        <button class="portfolio-brand" type="button" @click="$emit('navigate', 'home')" aria-label="NEXTIFY 首页">
+        <button class="portfolio-brand" type="button" @click="$emit('navigate', 'home')" aria-label="NEXTIFY Home">
           <BrandLogo variant="wordmark" size="md" />
         </button>
 
@@ -233,44 +233,44 @@ onUnmounted(() => {
             @click.prevent="$emit('navigate', 'home')"
           >Home</a>
           <a
-            href="/blog"
-            :class="{ active: isBlogContext }"
-            @click.prevent="$emit('navigate', 'blog')"
-          >Blog</a>
+            href="/tools"
+            :class="{ active: route.name === 'tools' || route.name === 'tool-detail' }"
+            @click.prevent="$emit('navigate', 'tools')"
+          >Tools</a>
           <a
             href="/trip"
             :class="{ active: route.name === 'trip' || route.name === 'trip-share' }"
             @click.prevent="$emit('navigate', 'trip')"
           >Trip</a>
           <a
+            href="/blog"
+            :class="{ active: isBlogContext }"
+            @click.prevent="$emit('navigate', 'blog')"
+          >Notes</a>
+          <a
             href="/quant-lab"
             :class="{ active: route.name === 'quant-lab' }"
             @click.prevent="$emit('navigate', 'quant-lab')"
           >Quant</a>
-          <a
-            href="/tools"
-            :class="{ active: route.name === 'tools' || route.name === 'tool-detail' }"
-            @click.prevent="$emit('navigate', 'tools')"
-          >Tools</a>
           <a
             href="/blog/guestbook"
             :class="{ active: route.name === 'blog-guestbook' }"
             @click.prevent="$emit('navigate', 'guestbook')"
           >Guestbook</a>
 
-          <button v-if="isBlogContext" class="portfolio-search-btn" type="button" title="搜索" @click="$emit('openSearch')">
+          <button v-if="isBlogContext" class="portfolio-search-btn" type="button" title="Search" @click="$emit('openSearch')">
             <Search :size="15" />
-            <span class="portfolio-search-placeholder">搜索文章...</span>
+            <span class="portfolio-search-placeholder">Search notes...</span>
           </button>
 
           <button
             type="button"
             class="nav-ai-toggle"
-            title="AI 助手"
+            title="Ask AI"
             @click="$emit('openAiAssistant')"
           >
             <Sparkles :size="14" class="nav-ai-icon" />
-            <span class="nav-ai-label">AI 助手</span>
+            <span class="nav-ai-label">Ask AI</span>
           </button>
         </div>
 
@@ -281,24 +281,24 @@ onUnmounted(() => {
             class="portfolio-admin-entry"
             :class="{ active: route.name === 'profile' }"
             type="button"
-            title="个人主页"
+            title="Profile"
             @click="goTo('profile')"
           >
             <User :size="15" />
-            个人主页
+            Profile
           </button>
 
-          <!-- 具有管理权限的账号，在顶栏直接展示「管理后台」胶囊按钮（一键直达 /dashboard） -->
+          <!-- 具有管理权限的账号，在顶栏直接展示「Admin」胶囊按钮（一键直达 /dashboard） -->
           <button
             v-if="canAccessAdmin"
             class="portfolio-admin-entry portfolio-admin-entry--admin"
             :class="{ active: String(route.name).startsWith('dashboard') || String(route.name).startsWith('system') }"
             type="button"
-            title="管理后台"
+            title="Admin"
             @click="goTo('dashboard')"
           >
             <Settings :size="15" />
-            管理后台
+            Admin
           </button>
 
           <!-- 未登录，或普通用户在非博客页面展示社交媒体图标 -->
@@ -323,7 +323,7 @@ onUnmounted(() => {
               class="portfolio-status-dot"
               type="button"
               :class="{ logged: isLoggedIn }"
-              :title="isLoggedIn ? `已登录 · ${getLoginUserName(loginUser)}` : '点击登录'"
+              :title="isLoggedIn ? `Signed in · ${getLoginUserName(loginUser)}` : 'Sign In'"
               @click="userMenuFromTabbar = false; isLoggedIn ? $emit('toggleStatus') : $emit('openLogin')"
             >
               <span class="portfolio-dot-inner"></span>
@@ -333,20 +333,20 @@ onUnmounted(() => {
                 <div class="dropdown-header">
                   <img class="dropdown-avatar" :src="loginUser.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Scribe'" alt="avatar" />
                   <div class="dropdown-user-info">
-                    <strong>{{ loginUser.nickname || loginUser.username || '用户' }}</strong>
-                    <span>{{ loginUser.username || loginUser.email || '成员' }}</span>
+                    <strong>{{ loginUser.nickname || loginUser.username || 'User' }}</strong>
+                    <span>{{ loginUser.username || loginUser.email || 'Member' }}</span>
                   </div>
                 </div>
                 <div class="dropdown-divider"></div>
                 <button class="dropdown-item" type="button" @click="$emit('closeUserMenu'); goTo('profile')">
-                  <User :size="14" /> 个人主页
+                  <User :size="14" /> Profile
                 </button>
                 <button v-if="canAccessAdmin" class="dropdown-item" type="button" @click="$emit('closeUserMenu'); goTo('dashboard')">
-                  <Settings :size="14" /> 管理后台
+                  <Settings :size="14" /> Admin
                 </button>
                 <div class="dropdown-divider"></div>
                 <button class="dropdown-item danger" type="button" @click="$emit('closeUserMenu'); $emit('logout')">
-                  <LogOut :size="14" /> 退出登录
+                  <LogOut :size="14" /> Sign Out
                 </button>
               </div>
             </Transition>
@@ -360,7 +360,7 @@ onUnmounted(() => {
       v-if="!isPortfolioHome && !isTripPage"
       class="mobile-tabbar tabbar-4col"
       :class="{ 'tabbar-hidden': !isVisible }"
-      aria-label="移动端主导航"
+      aria-label="Mobile Navigation"
     >
       <!-- 移动端 My 弹出菜单：直接在 tabbar 内用 absolute 定位，从上方弹出 -->
       <Transition name="tabbar-menu-fade">
@@ -378,13 +378,13 @@ onUnmounted(() => {
           </div>
           <div class="dropdown-divider"></div>
           <button class="dropdown-item" type="button" @click="$emit('closeUserMenu'); goTo('profile')">
-            <User :size="14" /> 个人主页
+            <User :size="14" /> Profile
           </button>
           <button v-if="canAccessAdmin" class="dropdown-item" type="button" @click="$emit('closeUserMenu'); goTo('dashboard')">
-            <Settings :size="14" /> 管理后台
+            <Settings :size="14" /> Admin
           </button>
           <div class="dropdown-divider"></div>
-          <button class="dropdown-item danger" type="button" @click="$emit('closeUserMenu'); $emit('logout')"><LogOut :size="14" /> 退出登录</button>
+          <button class="dropdown-item danger" type="button" @click="$emit('closeUserMenu'); $emit('logout')"><LogOut :size="14" /> Sign Out</button>
         </div>
       </Transition>
 
@@ -404,7 +404,7 @@ onUnmounted(() => {
         @click="isBlogContext ? scrollToPosts() : $emit('navigate', 'blog')"
       >
         <FileText :size="17" />
-        <span>Posts</span>
+        <span>Notes</span>
       </button>
       <button
         type="button"

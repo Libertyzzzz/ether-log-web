@@ -25,10 +25,16 @@ interface SavedAllocation {
 }
 
 const riskOptions: Array<{ value: RiskProfile; label: string }> = [
-  { value: 'conservative', label: '稳健' },
-  { value: 'balanced', label: '均衡' },
-  { value: 'aggressive', label: '进取' },
+  { value: 'conservative', label: 'Conservative' },
+  { value: 'balanced', label: 'Balanced' },
+  { value: 'aggressive', label: 'Aggressive' },
 ]
+
+const actionLabelMap: Record<string, string> = {
+  '加仓': 'Add',
+  '减仓': 'Trim',
+  '维持': 'Hold',
+}
 
 function loadSaved(): SavedAllocation {
   try {
@@ -76,10 +82,10 @@ const barWidths = computed(() => {
 })
 
 const sliderRows = computed(() => [
-  { key: 'stock' as const, label: '股票', color: '#0f172a', value: form.stock },
-  { key: 'bond' as const, label: '债券', color: '#2563eb', value: form.bond },
-  { key: 'gold' as const, label: '黄金', color: '#d97706', value: form.gold },
-  { key: 'cash' as const, label: '现金', color: '#64748b', value: form.cash },
+  { key: 'stock' as const, label: 'Equity', color: '#0f172a', value: form.stock },
+  { key: 'bond' as const, label: 'Bond', color: '#2563eb', value: form.bond },
+  { key: 'gold' as const, label: 'Gold', color: '#d97706', value: form.gold },
+  { key: 'cash' as const, label: 'Cash', color: '#64748b', value: form.cash },
 ])
 
 function saveToStorage() {
@@ -116,22 +122,22 @@ function applyPreset(s: number, b: number, g: number, c: number) {
 function fmtAmount(v: number): string {
   const abs = Math.abs(v)
   if (abs >= 10000) {
-    return `¥${(v / 10000).toFixed(1)}万`
+    return `¥${(v / 1000).toFixed(1)}K`
   }
-  return `¥${Math.round(v).toLocaleString('zh-CN')}`
+  return `¥${Math.round(v).toLocaleString('en-US')}`
 }
 
 function fmtDeltaAmount(v: number): string {
   if (Math.abs(v) < 500) return '—'
   const sign = v > 0 ? '+' : '-'
   const abs = Math.abs(v)
-  if (abs >= 10000) return `${sign}¥${(abs / 10000).toFixed(1)}万`
-  return `${sign}¥${Math.round(abs).toLocaleString('zh-CN')}`
+  if (abs >= 10000) return `${sign}¥${(abs / 1000).toFixed(1)}K`
+  return `${sign}¥${Math.round(abs).toLocaleString('en-US')}`
 }
 
 async function fetchPlan(silent = false) {
   if (ratioSum.value <= 0) {
-    toast('请设置至少一项资产比例大于 0', 'error')
+    toast('Set at least one asset allocation above 0%', 'error')
     return
   }
   if (Math.abs(ratioSum.value - 100) > 0.2) {
@@ -152,11 +158,11 @@ async function fetchPlan(silent = false) {
       riskProfile: form.riskProfile,
     })
     if (!silent) {
-      toast('已生成最新 SWCS 安睡配置方案', 'success')
+      toast('Generated updated SWCS allocation plan', 'success')
     }
   } catch (err: any) {
-    errorMsg.value = err?.message || 'SWCS 配置方案生成失败'
-    if (!silent) toast(errorMsg.value || '生成失败', 'error')
+    errorMsg.value = err?.message || 'Failed to generate SWCS allocation plan'
+    if (!silent) toast(errorMsg.value || 'Generation failed', 'error')
   } finally {
     loading.value = false
   }
@@ -176,22 +182,22 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="planner-grid" aria-label="SWCS 个人资产配置规划">
+  <section class="planner-grid" aria-label="SWCS Personal Asset Allocation Planner">
     <!-- 左侧：当前资产配置输入 -->
     <div class="planner-card input-card">
       <div class="card-head">
         <div class="head-title">
           <SlidersHorizontal :size="16" />
-          <h3>当前资产配置</h3>
+          <h3>Current Portfolio Mix</h3>
         </div>
         <span class="sum-pill" :class="{ warn: Math.abs(ratioSum - 100) > 0.5 }">
-          合计 {{ ratioSum }}%
+          Total {{ ratioSum }}%
         </span>
       </div>
 
       <div class="top-controls">
         <label class="asset-input">
-          <span>总资产</span>
+          <span>Total Capital</span>
           <div class="input-wrap">
             <em>¥</em>
             <input v-model.number="form.totalAssets" type="number" min="1000" step="10000" />
@@ -199,8 +205,8 @@ onMounted(() => {
         </label>
 
         <div class="profile-switch">
-          <span>风险偏好</span>
-          <div class="seg-group" role="group" aria-label="风险偏好选择">
+          <span>Risk Profile</span>
+          <div class="seg-group" role="group" aria-label="Risk profile selection">
             <button
               v-for="opt in riskOptions"
               :key="opt.value"
@@ -216,7 +222,7 @@ onMounted(() => {
       </div>
 
       <!-- 4色实时比例条 -->
-      <div class="ratio-bar" aria-label="资产比例预览">
+      <div class="ratio-bar" aria-label="Asset allocation bar preview">
         <div class="seg" style="background: #0f172a" :style="{ width: `${barWidths.stock}%` }"></div>
         <div class="seg" style="background: #2563eb" :style="{ width: `${barWidths.bond}%` }"></div>
         <div class="seg" style="background: #d97706" :style="{ width: `${barWidths.gold}%` }"></div>
@@ -238,11 +244,11 @@ onMounted(() => {
             min="0"
             max="100"
             step="1"
-            :aria-label="`${row.label}比例`"
+            :aria-label="`${row.label} allocation`"
             :style="{ accentColor: row.color }"
           />
           <div class="sr-num">
-            <input v-model.number="form[row.key]" type="number" min="0" max="100" :aria-label="`${row.label}百分比`" />
+            <input v-model.number="form[row.key]" type="number" min="0" max="100" :aria-label="`${row.label} percentage`" />
             <span>%</span>
           </div>
         </div>
@@ -250,16 +256,16 @@ onMounted(() => {
 
       <!-- 预设与生成按钮 -->
       <div class="preset-row">
-        <button type="button" class="preset-btn" @click="applyPreset(45, 25, 15, 15)">均衡 45/25/15/15</button>
-        <button type="button" class="preset-btn" @click="applyPreset(70, 10, 10, 10)">偏股 70/10/10/10</button>
-        <button type="button" class="preset-btn" @click="applyPreset(20, 20, 10, 50)">高现金 20/20/10/50</button>
+        <button type="button" class="preset-btn" @click="applyPreset(45, 25, 15, 15)">Balanced 45/25/15/15</button>
+        <button type="button" class="preset-btn" @click="applyPreset(70, 10, 10, 10)">Equity Tilt 70/10/10/10</button>
+        <button type="button" class="preset-btn" @click="applyPreset(20, 20, 10, 50)">High Cash 20/20/10/50</button>
         <button
           v-if="Math.abs(ratioSum - 100) > 0.5"
           type="button"
           class="preset-btn norm"
           @click="normalizeWeights"
         >
-          归一 100%
+          Normalize 100%
         </button>
       </div>
 
@@ -267,10 +273,10 @@ onMounted(() => {
         <button type="button" class="plan-submit-btn" :disabled="loading" @click="fetchPlan(false)">
           <RefreshCw v-if="loading" :size="15" class="spin" />
           <Sparkles v-else :size="15" />
-          {{ loading ? '测算中...' : '生成 SWCS 方案' }}
+          {{ loading ? 'Calculating...' : 'Generate SWCS Plan' }}
         </button>
         <button type="button" class="backtest-jump-btn" @click="handleOpenBacktest">
-          <span>回测验证</span>
+          <span>Verify via Backtest</span>
           <ArrowRight :size="14" />
         </button>
       </div>
@@ -281,7 +287,7 @@ onMounted(() => {
       <template v-if="plan">
         <div class="plan-header">
           <div class="score-badge" :class="{ good: plan.sleepWellScore >= 80, mid: plan.sleepWellScore >= 60 && plan.sleepWellScore < 80, low: plan.sleepWellScore < 60 }">
-            <span>安睡分</span>
+            <span>Sleep Score</span>
             <strong>{{ plan.sleepWellScore }}</strong>
           </div>
           <div class="plan-title-wrap">
@@ -296,53 +302,53 @@ onMounted(() => {
         <!-- 实时宏观触发指标 -->
         <div class="macro-chips">
           <span>ERP <strong>{{ plan.signals.erp }}%</strong> · {{ plan.signals.erpSignal }}</span>
-          <span>沪深300 PE <strong>{{ plan.signals.csi300PE }}</strong></span>
-          <span>10Y国债 <strong>{{ plan.signals.cn10yYield }}%</strong></span>
-          <span v-if="plan.signals.us10yYield != null">10Y美债 <strong>{{ plan.signals.us10yYield }}%</strong></span>
+          <span>CSI 300 PE <strong>{{ plan.signals.csi300PE }}</strong></span>
+          <span>CN 10Y <strong>{{ plan.signals.cn10yYield }}%</strong></span>
+          <span v-if="plan.signals.us10yYield != null">US 10Y <strong>{{ plan.signals.us10yYield }}%</strong></span>
           <span v-if="plan.signals.fngScore != null">F&G <strong>{{ plan.signals.fngScore }}</strong> · {{ plan.signals.fngLabel }}</span>
           <span v-if="plan.signals.vixValue != null">VIX <strong>{{ plan.signals.vixValue }}</strong></span>
-          <span>黄金 <strong>{{ plan.signals.goldTrend }}</strong></span>
+          <span>Gold <strong>{{ plan.signals.goldTrend }}</strong></span>
         </div>
 
         <!-- 4 资产目标对照（语义响应式表格） -->
-        <div tabindex="0" role="region" aria-label="SWCS 资产配置建议对照" class="table-wrapper">
+        <div tabindex="0" role="region" aria-label="SWCS target allocation comparison" class="table-wrapper">
           <table class="bucket-table">
             <thead>
               <tr>
-                <th>资产类别</th>
-                <th>当前</th>
-                <th>SWCS 建议</th>
-                <th>调仓动作</th>
-                <th>参考标的</th>
+                <th>Asset Class</th>
+                <th>Current</th>
+                <th>SWCS Target</th>
+                <th>Action</th>
+                <th>Instruments</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="b in plan.buckets" :key="b.key">
-                <th scope="row" data-label="资产类别">
+                <th scope="row" data-label="Asset Class">
                   <div class="bt-name">
                     <strong>{{ b.label }}</strong>
                     <small>{{ b.rationale }}</small>
                   </div>
                 </th>
-                <td data-label="当前">
+                <td data-label="Current">
                   <div class="bt-pct">
                     <strong>{{ b.currentPct }}%</strong>
                     <small>{{ fmtAmount(b.currentAmount) }}</small>
                   </div>
                 </td>
-                <td data-label="SWCS 建议">
+                <td data-label="SWCS Target">
                   <div class="bt-pct target">
                     <strong>{{ b.targetPct }}%</strong>
                     <small>{{ fmtAmount(b.targetAmount) }}</small>
                   </div>
                 </td>
-                <td data-label="调仓动作">
+                <td data-label="Action">
                   <div class="bt-action">
                     <span
                       class="act-pill"
                       :class="b.action === '加仓' ? 'add' : b.action === '减仓' ? 'cut' : 'hold'"
                     >
-                      {{ b.action }}
+                      {{ actionLabelMap[b.action] || b.action }}
                       <template v-if="b.action !== '维持'">
                         {{ b.deltaPct > 0 ? `+${b.deltaPct}` : b.deltaPct }}%
                       </template>
@@ -350,7 +356,7 @@ onMounted(() => {
                     <small>{{ fmtDeltaAmount(b.deltaAmount) }}</small>
                   </div>
                 </td>
-                <td data-label="参考标的">
+                <td data-label="Instruments">
                   <div class="bt-inst">
                     <span v-for="inst in b.instruments" :key="inst">{{ inst }}</span>
                   </div>
@@ -364,7 +370,7 @@ onMounted(() => {
         <div class="guardrail-steps">
           <div class="gs-title">
             <ShieldCheck :size="15" />
-            <span>SWCS 执行纪律</span>
+            <span>SWCS Execution Discipline</span>
           </div>
           <ul>
             <li v-for="(step, idx) in plan.executionSteps" :key="idx">{{ step }}</li>
@@ -373,7 +379,7 @@ onMounted(() => {
       </template>
 
       <div v-else-if="errorMsg" class="plan-empty">{{ errorMsg }}</div>
-      <div v-else class="plan-empty">正在结合实时估值与情绪信号生成 SWCS 安睡方案...</div>
+      <div v-else class="plan-empty">Synthesizing valuation and sentiment signals for your SWCS plan...</div>
     </div>
   </section>
 </template>

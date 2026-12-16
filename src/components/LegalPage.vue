@@ -16,70 +16,70 @@ const emit = defineEmits<{
       <div class="legal-topbar">
         <a href="/" class="legal-back" @click.prevent="emit('navigate', 'home')">
           <ArrowLeft :size="15" />
-          <span>返回首页</span>
+          <span>Back to Home</span>
         </a>
         <div class="legal-switcher">
           <a
             href="/privacy"
             :class="{ active: type === 'privacy' }"
             @click.prevent="emit('navigate', 'privacy')"
-          >隐私政策</a>
+          >Privacy</a>
           <span class="legal-sep">/</span>
           <a
             href="/terms"
             :class="{ active: type === 'terms' }"
             @click.prevent="emit('navigate', 'terms')"
-          >使用条款</a>
+          >Terms</a>
           <span class="legal-sep">/</span>
           <a
             href="/refund"
             :class="{ active: type === 'refund' }"
             @click.prevent="emit('navigate', 'refund')"
-          >退款政策</a>
+          >Refund</a>
         </div>
       </div>
 
       <article v-if="type === 'privacy'" class="legal-article">
         <header class="legal-header">
           <span class="legal-kicker">PRIVACY POLICY</span>
-          <h1>隐私政策 · Privacy Policy</h1>
-          <p class="legal-meta">最后更新：2026 年 12 月 14 日 · NEXTIFY</p>
+          <h1>Privacy Policy</h1>
+          <p class="legal-meta">Last updated: December 14, 2026 · NEXTIFY</p>
         </header>
 
         <section>
-          <h2>1. 我们收集的信息 · Information We Collect</h2>
+          <h2>1. Information We Collect</h2>
           <p>
-            NEXTIFY 是集技术写作、本地效率工具、量化看板与旅行手账于一体的在线数字工作台。普通访客无需登录即可浏览公开文章与免费工具：
+            NEXTIFY is a web studio offering client-side browser utilities, travel route planning, quantitative tools, and engineering notes. Most public pages and all 10 browser tools work without an account:
           </p>
           <ul>
-            <li><strong>本地浏览器存储：</strong>主题偏好、Quant Lab 自动刷新开关及「场外基金择时」个人持仓/阈值配置仅保存在您浏览器的 <code>localStorage</code> 中，不会上传至后台。</li>
-            <li><strong>账号与互动信息：</strong>若您主动注册/登录账号，或在博客与留言板发布评论，系统会存储必要的用户名、邮箱标识与留言内容用于身份鉴权与展示。</li>
-            <li><strong>基础访问日志：</strong>服务端可能记录标准 HTTP 访问日志与匿名流量统计，仅用于安全防护与站点稳定性监控。</li>
+            <li><strong>Local-First Tool Data:</strong> Files processed in NEXTIFY Tools (Excel/CSV spreadsheets, PDFs, images, QR codes, JWTs, timestamps, hashes) stay 100% inside your browser memory and are never uploaded to our servers. Preferences such as theme settings or Quant Lab watchlists are saved strictly in your browser <code>localStorage</code>.</li>
+            <li><strong>Account &amp; Community Data:</strong> If you sign in or post comments in the blog or guestbook, we store your username, email identifier, and submitted content for authentication and display.</li>
+            <li><strong>Standard Server Logs:</strong> Our servers may log standard HTTP request metadata and anonymized traffic metrics solely for security protection and service reliability.</li>
           </ul>
         </section>
 
         <section>
-          <h2>2. 第三方数据与 AI 服务 · Third-Party &amp; AI Services</h2>
+          <h2>2. Third-Party &amp; AI Services</h2>
           <p>
-            部分实验模块（例如 AI 助手、NEXTIFY Trip、Quant Lab 公开市场行情看板）会将您主动输入的问题或查询标的转发至相应的模型接口或公开行情接口以生成实时结果，我们不会出售或向无关第三方分享您的个人信息。
+            Interactive features such as the AI Assistant, NEXTIFY Trip route planning, and Quant Lab market quotes forward your explicit queries or tickers to upstream model or market-data providers to generate real-time results. We never sell or share your personal data with unrelated third parties.
           </p>
         </section>
 
         <section>
-          <h2>3. 支付与订单信息 · Payment Processing (Merchant of Record)</h2>
+          <h2>3. Payment Processing (Merchant of Record)</h2>
           <p>
-            自愿打赏及 NEXTIFY Trip 超出免费配额后的一次性扩展使用结账，均由合规记录商户（Merchant of Record，包括 Creem）统一处理并代扣适用税费。NEXTIFY <strong>绝不访问、收集或存储您的银行卡号、支付密码或完整支付凭据</strong>；仅保留兑现权益与客服对账所需的订单号（Order ID）、下单邮箱及订单状态记录。
+            Voluntary creator tips and optional one-time extended usage unlocks for NEXTIFY Trip are processed through a Merchant of Record (including Creem), which handles checkout, tax collection, and compliance. NEXTIFY <strong>never accesses, collects, or stores your card number, bank credentials, or full payment method details</strong>. We retain only the Order ID, checkout email, and entitlement status required for fulfillment and customer support.
           </p>
         </section>
 
         <section>
-          <h2>4. 您的权利与联系方式 · Contact &amp; Privacy Requests</h2>
+          <h2>4. Contact &amp; Privacy Requests</h2>
           <p>
-            您可以随时在浏览器设置中清除本地存储，或发送邮件联系我们查询、更正或删除账号及订单关联记录：
+            You can clear local browser storage at any time via browser settings, or contact us to access, update, or delete any account or order records:
           </p>
           <ul>
-            <li>客服、订单与隐私请求：<a href="mailto:support@nextifyos.com">support@nextifyos.com</a></li>
-            <li>一般咨询与合作交流：<a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a></li>
+            <li>Billing, orders &amp; privacy requests: <a href="mailto:support@nextifyos.com">support@nextifyos.com</a></li>
+            <li>General inquiries: <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a></li>
           </ul>
         </section>
       </article>
@@ -87,44 +87,44 @@ const emit = defineEmits<{
       <article v-else-if="type === 'terms'" class="legal-article">
         <header class="legal-header">
           <span class="legal-kicker">TERMS OF USE</span>
-          <h1>使用条款 · Terms of Service</h1>
-          <p class="legal-meta">最后更新：2026 年 12 月 14 日 · NEXTIFY</p>
+          <h1>Terms of Service</h1>
+          <p class="legal-meta">Last updated: December 14, 2026 · NEXTIFY</p>
         </header>
 
         <section>
-          <h2>1. 内容版权与署名 · Intellectual Property</h2>
+          <h2>1. Intellectual Property</h2>
           <p>
-            除非另有标注，本站所有原创技术文章、界面设计、代码实验与工具产物均保留版权（© 2026 NEXTIFY）。转载或引用原创文章请注明出处与原文链接。
+            Unless stated otherwise, all original software tools, interface designs, articles, and graphics on NEXTIFY are copyright © 2026 NEXTIFY. Please credit NEXTIFY with a link back when quoting or referencing original content.
           </p>
         </section>
 
         <section>
-          <h2>2. 工具与 AI 生成内容免责声明 · Disclaimers</h2>
+          <h2>2. Disclaimers</h2>
           <p>
-            本站 <strong>Quant Lab 量化实验室</strong>、<strong>Tools 在线工具箱</strong> 与 <strong>NEXTIFY Trip 旅行手账</strong> 均为效率工具与技术研究产物：
+            <strong>NEXTIFY Tools</strong>, <strong>NEXTIFY Trip</strong>, and <strong>Quant Lab</strong> are productivity utilities and technical research software:
           </p>
           <ul>
-            <li>Quant Lab 展示的指数点位、回撤测算与信号标签<strong>不构成任何形式的投资建议或收益保证</strong>；</li>
-            <li>NEXTIFY Trip 生成的酒店参考价、天气与路线动线供行程规划参考，实际房态、票价与出行安排请以预订平台和官方机构实时信息为准。</li>
+            <li>Market indicators, drawdown math, and backtest metrics in Quant Lab or the DCA Calculator are provided strictly for informational purposes and <strong>do not constitute financial or investment advice</strong>.</li>
+            <li>Hotel price estimates, weather snapshots, and suggested routes in NEXTIFY Trip are planning references; always verify live availability, fares, and opening hours with official providers before booking.</li>
           </ul>
         </section>
 
         <section>
-          <h2>3. 自愿打赏与 Trip 扩展使用说明 · Creator Support &amp; Trip Extended Usage</h2>
+          <h2>3. Creator Support &amp; NEXTIFY Trip Extended Usage</h2>
           <p>
-            本站 10 款浏览器本地工具、技术博客与 NEXTIFY Trip 每日基础行程规划均免费开放使用。NEXTIFY <strong>不提供任何周期性自动扣费订阅，也不从事第三方模型 API 中转转售</strong>：
+            All 10 local browser tools, engineering notes, and daily starter runs on NEXTIFY Trip are free to use without sign-up. NEXTIFY <strong>does not offer recurring auto-renewing subscriptions and does not resell third-party AI API access or proxy tokens</strong>:
           </p>
           <ul>
-            <li><strong>自愿一次性打赏（Creator Support / Tip Jar）：</strong>支持者可自愿通过单次结账请作者喝咖啡，以支持网站服务器带宽与持续迭代。</li>
-            <li><strong>NEXTIFY Trip 扩展使用：</strong>当免费体验次数用完后，页面将弹出可选的一次性付费解锁提示（无自动续费），解锁后可继续使用顺路路线规划与高清长图生成功能。</li>
-            <li>所有上述一次性付款均由合规记录商户（Merchant of Record, Creem）处理，适用本网站 <a href="/refund" @click.prevent="emit('navigate', 'refund')">退款政策（/refund）</a>。</li>
+            <li><strong>Voluntary Creator Support (Tip Jar):</strong> Supporters may make an optional one-time contribution to help cover hosting, bandwidth, and ongoing tool development.</li>
+            <li><strong>NEXTIFY Trip Extended Usage:</strong> Once free trial runs are used, visitors may optionally unlock extended one-time usage of NEXTIFY Trip route planning and itinerary poster export. There are no recurring charges.</li>
+            <li>All one-time payments are processed by our Merchant of Record (Creem) and are covered by our <a href="/refund" @click.prevent="emit('navigate', 'refund')">Refund Policy (/refund)</a>.</li>
           </ul>
         </section>
 
         <section>
-          <h2>4. 合理使用与联系客服 · Acceptable Use &amp; Support</h2>
+          <h2>4. Acceptable Use &amp; Support</h2>
           <p>
-            请勿对本站接口执行恶意高频抓取、注入或未授权自动化攻击。如对服务条款、自愿打赏、Trip 扩展使用或订单存在疑问，请联系客服邮箱 <a href="mailto:support@nextifyos.com">support@nextifyos.com</a> 或一般咨询邮箱 <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a>。
+            You agree not to abuse, scrape, overload, or launch automated attacks against NEXTIFY endpoints. For questions regarding these terms, orders, or support, contact <a href="mailto:support@nextifyos.com">support@nextifyos.com</a> or <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a>.
           </p>
         </section>
       </article>
@@ -132,36 +132,36 @@ const emit = defineEmits<{
       <article v-else class="legal-article">
         <header class="legal-header">
           <span class="legal-kicker">REFUND POLICY</span>
-          <h1>退款政策 · Refund Policy</h1>
-          <p class="legal-meta">最后更新：2026 年 12 月 14 日 · NEXTIFY</p>
+          <h1>Refund Policy</h1>
+          <p class="legal-meta">Last updated: December 14, 2026 · NEXTIFY</p>
         </header>
 
         <section>
-          <h2>1. 14 天无忧退款 · 14-Day Refund Window</h2>
+          <h2>1. 14-Day Refund Window</h2>
           <p>
-            对于在 NEXTIFY 完成的 NEXTIFY Trip 一次性扩展使用购买或自愿支持者打赏，自订单支付成功之日起 <strong>14 个自然日内</strong>，若对应的 Trip 扩展使用次数尚未消耗，您可申请全额退款。
+            For any one-time NEXTIFY Trip extended usage purchase or voluntary creator support tip completed on NEXTIFY, you may request a full refund within <strong>14 calendar days</strong> of the successful payment date if the corresponding Trip extended usage has not been consumed.
           </p>
         </section>
 
         <section>
-          <h2>2. 异常扣款与未到账保障 · Billing Errors &amp; Non-Delivery</h2>
+          <h2>2. Billing Errors &amp; Non-Delivery Guarantee</h2>
           <p>
-            若因网络波动、支付网关回调延迟或系统异常导致重复扣款，或支付成功后 24 小时内仍未正常生效对应权益，请及时联系客服核实，我们承诺 <strong>100% 补发或原路全额退款</strong>。
+            If a network interruption or webhook delay causes a duplicate charge, or if purchased access is not activated within 24 hours of payment, contact us right away—we guarantee a <strong>100% fulfillment fix or full refund</strong> back to your original payment method.
           </p>
         </section>
 
         <section>
-          <h2>3. 如何申请退款 · How to Request a Refund</h2>
+          <h2>3. How to Request a Refund</h2>
           <p>
-            请使用您的下单邮箱或站内绑定邮箱，发送邮件至 <a href="mailto:support@nextifyos.com">support@nextifyos.com</a>，并在正文中提供以下信息：
+            Email <a href="mailto:support@nextifyos.com">support@nextifyos.com</a> from your checkout email address (or include it in your message) with:
           </p>
           <ul>
-            <li>订单编号（Order ID，可在支付成功邮件回执中查看）</li>
-            <li>购买时填写的邮箱及站内用户名</li>
-            <li>简短的退款原因说明（便于我们持续改进产品体验）</li>
+            <li>Your <strong>Order ID</strong> (from your payment receipt email)</li>
+            <li>The checkout email address and account username (if signed in)</li>
+            <li>A brief note on the reason for your request (to help us improve)</li>
           </ul>
           <p>
-            我们将在收到邮件后的 <strong>2 个工作日内</strong> 完成核验并回复确认；审核通过后，款项将由支付处理方（Merchant of Record, Creem）原路退回至您的原支付账户（具体到账时间视发卡行或支付宝渠道而定，通常为 3–7 个工作日）。一般咨询也可联系 <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a>。
+            We review and respond to all refund requests within <strong>2 business days</strong>. Approved refunds are issued via our Merchant of Record (Creem) to your original payment method and typically appear within 3–7 business days depending on your card issuer or payment provider. For general inquiries, you can also reach <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a>.
           </p>
         </section>
       </article>

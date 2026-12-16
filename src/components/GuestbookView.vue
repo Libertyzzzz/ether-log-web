@@ -16,24 +16,24 @@ defineProps<{
       <header class="gb-hero">
         <div class="gb-hero-main">
           <div class="gb-hero-title-row">
-            <h1>留言板</h1>
+            <h1>Guestbook</h1>
             <span class="gb-status-pill">
               <MessageSquareHeart :size="13" />
               Open for Feedback
             </span>
           </div>
-          <p class="gb-sub">欢迎留下你的想法、问题、建议，或者只是打个招呼。支持匿名访客与 Markdown 语法。</p>
+          <p class="gb-sub">Leave a note, question, or suggestion, or simply say hello. Supports guest posting and Markdown syntax.</p>
         </div>
 
         <div class="gb-hero-aside">
           <div class="gb-aside-item">
-            <span>支持格式</span>
-            <strong>Markdown · 代码块</strong>
+            <span>Formatting</span>
+            <strong>Markdown · Code Blocks</strong>
           </div>
           <div class="gb-aside-divider"></div>
           <div class="gb-aside-item">
-            <span>访客权限</span>
-            <strong>免登录直接留言</strong>
+            <span>Access</span>
+            <strong>Post without sign-up</strong>
           </div>
         </div>
       </header>
@@ -48,21 +48,21 @@ defineProps<{
           <div class="gb-card">
             <h3 class="gb-card-title">
               <span class="gb-card-icon"><ShieldCheck :size="15" /></span>
-              留言须知
+              Guidelines
             </h3>
             <ul class="gb-rules">
-              <li>请保持言论友善，尊重他人。</li>
-              <li>支持 Markdown 语法与代码片段。</li>
-              <li>广告、垃圾信息会被自动清理。</li>
+              <li>Keep discussions respectful and constructive.</li>
+              <li>Markdown syntax and code blocks are supported.</li>
+              <li>Spam and automated promotions are filtered out.</li>
             </ul>
           </div>
 
           <div class="gb-card featured">
             <h3 class="gb-card-title">
               <span class="gb-card-icon dark"><Zap :size="15" /></span>
-              站长寄语
+              Note from the Studio
             </h3>
-            <p class="gb-card-text">你的每一条留言我都会认真阅读。如果是 BUG 报告或技术交流，会尽快回复。</p>
+            <p class="gb-card-text">Every message is read carefully. Bug reports, feature requests, and engineering discussions are always welcome.</p>
             <div class="gb-card-footer">
               <Coffee :size="13" />
               <span>Enjoy your stay here.</span>

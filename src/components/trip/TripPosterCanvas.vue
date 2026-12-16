@@ -23,9 +23,9 @@ defineProps<{
       </svg>
 
       <div class="masthead-top">
-        <span class="masthead-kicker">NEXTIFY TRIP · 顺路手账</span>
+        <span class="masthead-kicker">NEXTIFY TRIP · ROUTE JOURNAL</span>
         <span class="masthead-stamp">
-          {{ startDate }} 出发 · {{ plan.days }}天{{ plan.nights || nightsCount }}晚
+          Depart {{ startDate }} · {{ plan.days }}D{{ plan.nights || nightsCount }}N
         </span>
       </div>
 
@@ -35,20 +35,20 @@ defineProps<{
       <!-- Boarding-Pass Summary Strip -->
       <div class="boarding-strip">
         <div class="boarding-cell wide">
-          <span class="b-label">锚定酒店</span>
+          <span class="b-label">ANCHOR HOTEL</span>
           <strong class="b-val">
             {{ plan.anchorHotel?.name || plan.stayArea }}
             <span v-if="plan.anchorHotel?.predictedPricePerNight" class="b-sub">
-              （约 ¥{{ plan.anchorHotel.predictedPricePerNight }}/晚 · {{ plan.anchorHotel.nights }}晚）
+              (~${{ plan.anchorHotel.predictedPricePerNight }}/night · {{ plan.anchorHotel.nights }} nights)
             </span>
           </strong>
         </div>
         <div class="boarding-cell">
-          <span class="b-label">人均总预算</span>
+          <span class="b-label">EST. BUDGET / PERSON</span>
           <strong class="b-val">{{ plan.budgetSummary }}</strong>
         </div>
         <div class="boarding-cell">
-          <span class="b-label">天气与节奏</span>
+          <span class="b-label">WEATHER &amp; PACE</span>
           <strong class="b-val">{{ weatherTip || plan.walkingIntensity }}</strong>
         </div>
       </div>
@@ -90,8 +90,8 @@ defineProps<{
               </div>
               <p class="p-stop-desc">{{ stop.highlight }}</p>
               <div v-if="stop.foodTip || stop.transport" class="p-stop-foot">
-                <span v-if="stop.foodTip" class="p-foot-chip food">吃 · {{ stop.foodTip }}</span>
-                <span v-if="stop.transport" class="p-foot-chip">行 · {{ stop.transport }}</span>
+                <span v-if="stop.foodTip" class="p-foot-chip food">EAT · {{ stop.foodTip }}</span>
+                <span v-if="stop.transport" class="p-foot-chip">GO · {{ stop.transport }}</span>
               </div>
             </div>
           </div>
@@ -102,7 +102,7 @@ defineProps<{
     <!-- Visual Budget Breakdown + Explicit Numbered Pitfalls -->
     <section class="poster-bottom-grid">
       <div class="p-box">
-        <h4 class="p-box-title">预算占比（含酒店大头）</h4>
+        <h4 class="p-box-title">BUDGET BREAKDOWN</h4>
         <div class="p-budget-list">
           <div v-for="b in plan.budgetBreakdown" :key="b.category" class="p-budget-item">
             <div class="p-b-top">
@@ -120,7 +120,7 @@ defineProps<{
       </div>
 
       <div class="p-box warn">
-        <h4 class="p-box-title warn">本地避坑 3 条</h4>
+        <h4 class="p-box-title warn">3 LOCAL PITFALLS</h4>
         <div class="p-pitfall-list">
           <div v-for="(tip, idx) in plan.pitfalls" :key="idx" class="p-pitfall-row">
             <span class="p-pitfall-idx">0{{ idx + 1 }}</span>
@@ -133,7 +133,7 @@ defineProps<{
     <!-- Editorial Brand Footer -->
     <footer class="poster-foot">
       <strong class="p-foot-brand">NEXTIFY Trip · nextifyos.com/trip</strong>
-      <span class="p-foot-note">票价与实时房态请以预订页为准</span>
+      <span class="p-foot-note">Prices &amp; live availability subject to booking platforms</span>
     </footer>
   </article>
 </template>
@@ -159,7 +159,7 @@ defineProps<{
   padding: 24px;
   border-radius: 18px;
   border: 1px solid var(--p-border);
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   box-sizing: border-box;
   container-type: inline-size;
 }

@@ -146,7 +146,7 @@ axios.interceptors.request.use(
       const allowedDemoPostPaths = ['/api/auth/', '/api/quant/', '/api/trip/', '/api/v2/assessment/', '/api/agent/']
       const isAllowed = allowedDemoPostPaths.some((prefix) => url.startsWith(prefix))
       if (!isAllowed) {
-        const msg = '当前为只读预览权限，不支持修改或删除数据'
+        const msg = 'Read-only preview mode: modifications and deletions are disabled.'
         dispatchForbiddenEvent(msg, url, config)
         const err = new Error(msg) as Error & { _forbiddenHandled?: boolean }
         err._forbiddenHandled = true
@@ -165,7 +165,7 @@ function dispatchForbiddenEvent(message: string | undefined, url: string, config
   }
   window.dispatchEvent(new CustomEvent('api:forbidden', {
     detail: {
-      message: message || '抱歉，你没有该操作的权限',
+      message: message || 'You do not have permission for this action.',
       url: url || '',
     }
   }))
@@ -200,14 +200,14 @@ axios.interceptors.response.use(
     if (code === 1003 || code === 1004) {
       clearAuthState(code)
       window.dispatchEvent(new CustomEvent('auth:need-login', {
-        detail: { message: body?.message || '登录状态已失效，请重新登录' }
+        detail: { message: body?.message || 'Session expired. Please sign in again.' }
       }))
-      return Promise.reject(new Error(body?.message || '登录已过期'))
+      return Promise.reject(new Error(body?.message || 'Session expired'))
     }
     // 业务码 403：HTTP 200，但 body.code 表示权限不足（真正的角色无权限）
     if (code === 403) {
       dispatchForbiddenEvent(body?.message, response.config?.url || '', response.config)
-      const err = new Error(body?.message || '权限不足，拒绝访问') as Error & { _forbiddenHandled?: boolean }
+      const err = new Error(body?.message || 'Forbidden: insufficient permissions') as Error & { _forbiddenHandled?: boolean }
       err._forbiddenHandled = true
       return Promise.reject(err)
     }
@@ -476,11 +476,11 @@ export async function login(email: string, password: string): Promise<LoginData>
     withCredentials: true,
   })
   if (response.data.code !== 200) {
-    throw new Error(response.data.message || '登录失败')
+    throw new Error(response.data.message || 'Sign-in failed')
   }
   const loginData = response.data.data
   if (!loginData?.token || !loginData.user) {
-    throw new Error('登录返回数据格式不正确')
+    throw new Error('Invalid sign-in response format')
   }
   const fromApi = normalizeExpire(loginData.expire)
   if (fromApi) {
@@ -497,7 +497,7 @@ export async function login(email: string, password: string): Promise<LoginData>
 export async function previewLogin(code: string): Promise<LoginData> {
   const response = await axios.post<ResultResponse<LoginData>>('/api/auth/preview-login', { code })
   if (response.data.code !== 200 || !response.data.data?.token) {
-    throw new Error(response.data.message || '预览链接无效或已过期')
+    throw new Error(response.data.message || 'Preview link is invalid or expired')
   }
   const loginData = response.data.data
   const fromApi = normalizeExpire(loginData.expire)
@@ -562,10 +562,10 @@ export async function refreshToken(): Promise<RefreshTokenData> {
     }
   )
   if (response.data.code !== 200) {
-    throw new Error(response.data.message || '刷新 token 失败')
+    throw new Error(response.data.message || 'Failed to refresh token')
   }
   const data = response.data.data
-  if (!data?.token) throw new Error('刷新返回数据格式不正确')
+  if (!data?.token) throw new Error('Invalid token refresh response format')
   const normalized = normalizeExpire(data.expire)
   if (normalized) data.expire = normalized
   return data
@@ -596,7 +596,7 @@ export async function fetchComments(articleId: number): Promise<BackendCommentVO
   if (response.data.code === 200) {
     return response.data.data || []
   }
-  throw new Error(response.data.message || '评论加载失败')
+  throw new Error(response.data.message || 'Failed to load comments')
 }
 
 export async function fetchPendingComments(silent = false): Promise<BackendCommentVO[]> {
@@ -696,11 +696,11 @@ export async function chatWithAI(payload: AIChatRequest): Promise<AIChatResponse
   const conversationId = payload.conversationId
   if (!conversationId) {
     const created = await createAIAssistantConversation({
-      title: payload.title || '新会话',
+      title: payload.title || 'New Chat',
       contextKey,
     })
     const nextConversationId = created.id || created.conversationId
-    if (!nextConversationId) throw new Error('创建会话失败')
+    if (!nextConversationId) throw new Error('Failed to create conversation')
     payload.conversationId = nextConversationId
   }
 
@@ -712,7 +712,7 @@ export async function chatWithAI(payload: AIChatRequest): Promise<AIChatResponse
   })
   const body = response.data
   if (body && typeof body === 'object' && 'code' in body && body.code !== 0 && body.code !== 200) {
-    throw new Error('服务暂时繁忙，请稍后再试')
+    throw new Error('Service is temporarily busy. Please try again later.')
   }
   const raw = (('data' in body && body.data ? body.data : body) as unknown) as {
     content?: unknown
@@ -720,7 +720,7 @@ export async function chatWithAI(payload: AIChatRequest): Promise<AIChatResponse
     action?: unknown
   }
   if (!raw || typeof raw.content !== 'string') {
-    throw new Error('服务暂时繁忙，请稍后再试')
+    throw new Error('Service is temporarily busy. Please try again later.')
   }
   const allowedActions: AIChatAction[] = [
     'chat',
@@ -746,7 +746,7 @@ export async function createAIAssistantConversation(payload: AgentConversationCr
   const response = await axios.post<ResultResponse<AgentConversationResponse>>('/api/agent/conversations', payload)
   const body = response.data
   if (body && typeof body === 'object' && 'code' in body && body.code !== 0 && body.code !== 200) {
-    throw new Error(body.message || '创建会话失败')
+    throw new Error(body.message || 'Failed to create conversation')
   }
   return (body && typeof body === 'object' && 'data' in body ? body.data : body) as AgentConversationResponse
 }
@@ -770,7 +770,7 @@ export async function updateAIAssistantConversation(conversationId: string, titl
   })
   const body = response.data
   if (body && typeof body === 'object' && 'code' in body && body.code !== 0 && body.code !== 200) {
-    throw new Error(body.message || '更新会话失败')
+    throw new Error(body.message || 'Failed to update conversation')
   }
   return typeof body.data === 'boolean' ? body.data : false
 }
@@ -779,7 +779,7 @@ export async function deleteAIAssistantConversation(conversationId: string): Pro
   const response = await axios.delete<ResultResponse<boolean>>(`/api/agent/chat/${conversationId}`)
   const body = response.data
   if (body && typeof body === 'object' && 'code' in body && body.code !== 0 && body.code !== 200) {
-    throw new Error(body.message || '删除会话失败')
+    throw new Error(body.message || 'Failed to delete conversation')
   }
   return typeof body.data === 'boolean' ? body.data : false
 }
@@ -788,7 +788,7 @@ export async function chatWithAIAssistantConversation(conversationId: string, pa
   const response = await axios.post<ResultResponse<AIChatResponse>>(`/api/agent/chat/${conversationId}`, payload)
   const body = response.data
   if (body && typeof body === 'object' && 'code' in body && body.code !== 0 && body.code !== 200) {
-    throw new Error(body.message || '会话聊天失败')
+    throw new Error(body.message || 'Conversation request failed')
   }
   const raw = (body && typeof body === 'object' && 'data' in body ? body.data : body) as unknown as {
     content?: unknown
@@ -796,7 +796,7 @@ export async function chatWithAIAssistantConversation(conversationId: string, pa
     action?: unknown
   }
   if (!raw || typeof raw.content !== 'string') {
-    throw new Error('服务暂时繁忙，请稍后再试')
+    throw new Error('Service is temporarily busy. Please try again later.')
   }
   return {
     content: raw.content,
@@ -809,7 +809,7 @@ export async function fetchAIAssistantConversationContext(conversationId: string
   const response = await axios.get<ResultResponse<AgentMessageVo[]>>(`/api/agent/chat/${conversationId}`)
   const body = response.data
   if (body && typeof body === 'object' && 'code' in body && body.code !== 0 && body.code !== 200) {
-    throw new Error(body.message || '加载会话上下文失败')
+    throw new Error(body.message || 'Failed to load conversation context')
   }
   return (body && typeof body === 'object' && 'data' in body ? body.data : body) as AgentMessageVo[]
 }
@@ -1394,23 +1394,23 @@ export interface BacktestResponse {
 }
 
 export const DEFAULT_INDEX_CATALOG: IndexCatalogItem[] = [
-  { symbol: 'SH000001', name: '上证指数', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
-  { symbol: 'SZ399006', name: '创业板指', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
-  { symbol: 'SH000300', name: '沪深300', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
-  { symbol: 'SH000688', name: '科创50', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
-  { symbol: 'CSI930955', name: '红利低波100', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
-  { symbol: 'HSTECH', name: '恒生科技', market: 'HK', featured: true, currency: 'HKD', sessionLabels: ['09:30', '12:00/13:00', '16:00'] },
-  { symbol: 'IXIC', name: '纳斯达克综合', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
-  { symbol: 'NDX', name: '纳斯达克100', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
-  { symbol: 'SPX', name: '标普500', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
-  { symbol: 'VNINDEX', name: '越南胡志明', market: 'VN', featured: true, currency: 'VND', sessionLabels: ['10:00', '12:30/14:00', '15:45'] },
-  { symbol: 'US10Y', name: '十年期美债收益率', market: 'MACRO', featured: true, currency: 'USD', unit: '%', sessionLabels: ['08:20', '12:00', '15:00 ET'] },
-  { symbol: 'SHGOLD', name: '上海黄金 Au99.99', market: 'GOLD', featured: true, currency: 'CNY', unit: '元/克', sessionLabels: ['20:00', '09:00', '15:30'] },
-  { symbol: 'XAUUSD', name: '伦敦金现货', market: 'GOLD', featured: true, currency: 'USD', unit: '美元/盎司', sessionLabels: ['00:00', '12:00', '24:00'] },
-  { symbol: 'BTCUSD', name: '比特币 CME', market: 'CRYPTO', featured: true, currency: 'USD', unit: '美元', sessionLabels: ['06:00', '14:00', '24:00'] },
-  { symbol: 'FNG', name: '贪婪指数 F&G', market: 'MACRO', featured: true, currency: 'IDX', unit: '/100', sessionLabels: ['近30日', '中性 50', '最新'] },
-  { symbol: 'VIX', name: '恐慌指数 VIX', market: 'MACRO', featured: true, currency: 'IDX', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
-  { symbol: 'SH000905', name: '中证500', market: 'CN', featured: false, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+  { symbol: 'SH000001', name: 'SSE Composite', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+  { symbol: 'SZ399006', name: 'ChiNext', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+  { symbol: 'SH000300', name: 'CSI 300', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+  { symbol: 'SH000688', name: 'STAR 50', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+  { symbol: 'CSI930955', name: 'Dividend Low Vol 100', market: 'CN', featured: true, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
+  { symbol: 'HSTECH', name: 'Hang Seng Tech', market: 'HK', featured: true, currency: 'HKD', sessionLabels: ['09:30', '12:00/13:00', '16:00'] },
+  { symbol: 'IXIC', name: 'Nasdaq Composite', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
+  { symbol: 'NDX', name: 'Nasdaq 100', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
+  { symbol: 'SPX', name: 'S&P 500', market: 'US', featured: true, currency: 'USD', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
+  { symbol: 'VNINDEX', name: 'VN-Index', market: 'VN', featured: true, currency: 'VND', sessionLabels: ['10:00', '12:30/14:00', '15:45'] },
+  { symbol: 'US10Y', name: 'US 10Y Treasury Yield', market: 'MACRO', featured: true, currency: 'USD', unit: '%', sessionLabels: ['08:20', '12:00', '15:00 ET'] },
+  { symbol: 'SHGOLD', name: 'Shanghai Gold Au99.99', market: 'GOLD', featured: true, currency: 'CNY', unit: 'CNY/g', sessionLabels: ['20:00', '09:00', '15:30'] },
+  { symbol: 'XAUUSD', name: 'Spot Gold XAU/USD', market: 'GOLD', featured: true, currency: 'USD', unit: 'USD/oz', sessionLabels: ['00:00', '12:00', '24:00'] },
+  { symbol: 'BTCUSD', name: 'Bitcoin CME', market: 'CRYPTO', featured: true, currency: 'USD', unit: 'USD', sessionLabels: ['06:00', '14:00', '24:00'] },
+  { symbol: 'FNG', name: 'Fear & Greed Index', market: 'MACRO', featured: true, currency: 'IDX', unit: '/100', sessionLabels: ['30D', 'Neutral 50', 'Latest'] },
+  { symbol: 'VIX', name: 'VIX Volatility Index', market: 'MACRO', featured: true, currency: 'IDX', sessionLabels: ['09:30', '12:45', '16:00 ET'] },
+  { symbol: 'SH000905', name: 'CSI 500', market: 'CN', featured: false, currency: 'CNY', sessionLabels: ['09:30', '11:30/13:00', '15:00'] },
 ]
 
 /**
@@ -1434,7 +1434,7 @@ export async function fetchQuantMarketsOverview(
   if (res.data.code === 200 && res.data.data) {
     return res.data.data
   }
-  throw new Error(res.data.message || '市场看板加载失败')
+  throw new Error(res.data.message || 'Failed to load market overview')
 }
 
 export interface MarketCardRefreshResponse {
@@ -1457,7 +1457,7 @@ export async function fetchQuantMarketCard(
   if (res.data.code === 200 && res.data.data) {
     return res.data.data
   }
-  throw new Error(res.data.message || '单标的行情刷新失败')
+  throw new Error(res.data.message || 'Failed to refresh instrument quote')
 }
 
 /**
@@ -1476,7 +1476,7 @@ export async function fetchQuantIndexKLine(
   if (res.data.code === 200 && res.data.data) {
     return res.data.data
   }
-  throw new Error(res.data.message || 'K 线数据获取失败')
+  throw new Error(res.data.message || 'Failed to load K-line series')
 }
 
 /**
@@ -1487,7 +1487,7 @@ export async function runQuantBacktest(payload: BacktestRequest): Promise<Backte
   if (res.data.code === 200 && res.data.data) {
     return res.data.data
   }
-  throw new Error(res.data.message || '回测计算失败')
+  throw new Error(res.data.message || 'Backtest execution failed')
 }
 
 export interface PortfolioBacktestRequest {
@@ -1587,7 +1587,7 @@ export async function runQuantPortfolioBacktest(
   if (res.data.code === 200 && res.data.data) {
     return res.data.data
   }
-  throw new Error(res.data.message || '组合回测计算失败')
+  throw new Error(res.data.message || 'Portfolio backtest failed')
 }
 
 /**
@@ -1827,7 +1827,7 @@ export async function generateSWCSAllocationPlan(
   if (res.data.code === 200 && res.data.data) {
     return res.data.data
   }
-  throw new Error(res.data.message || 'SWCS 安睡方案生成失败')
+  throw new Error(res.data.message || 'Failed to generate SWCS allocation plan')
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -1927,7 +1927,7 @@ export async function fetchXhsSentimentOverview(force = false): Promise<XhsOverv
   if (res.data.code === 200 && res.data.data) {
     return res.data.data
   }
-  throw new Error(res.data.message || '小红书破圈指数加载失败')
+  throw new Error(res.data.message || 'Failed to load retail sentiment radar')
 }
 
 export async function createXhsCheckin(payload: XhsCheckinCreateRequest): Promise<XhsCheckinItem> {
@@ -1935,7 +1935,7 @@ export async function createXhsCheckin(payload: XhsCheckinCreateRequest): Promis
   if (res.data.code === 200 && res.data.data) {
     return res.data.data
   }
-  throw new Error(res.data.message || '风向标打卡提交失败')
+  throw new Error(res.data.message || 'Failed to submit sentiment check-in')
 }
 
 export async function deleteXhsCheckin(checkinId: number): Promise<boolean> {
@@ -2103,7 +2103,7 @@ export async function analyzeFundTiming(payload: FundTimingRequest = {}): Promis
   if (res.data.code === 200 && res.data.data) {
     return res.data.data
   }
-  throw new Error(res.data.message || '场外基金择时分析加载失败')
+  throw new Error(res.data.message || 'Failed to load fund timing analysis')
 }
 
 export async function searchTripHotels(payload: TripHotelSearchRequest): Promise<TripHotelSearchVO> {
@@ -2114,13 +2114,13 @@ export async function searchTripHotels(payload: TripHotelSearchRequest): Promise
     if (res.data.code === 200 && res.data.data) {
       return res.data.data
     }
-    throw new Error(res.data.message || '酒店查询失败，请稍后重试')
+    throw new Error(res.data.message || 'Hotel search failed. Please try again later.')
   } catch (err: any) {
     if (axios.isAxiosError(err)) {
       const serverMsg = (err.response?.data as any)?.message
       if (serverMsg) throw new Error(serverMsg)
     }
-    throw err instanceof Error ? err : new Error('酒店查询失败，请稍后重试')
+    throw err instanceof Error ? err : new Error('Hotel search failed. Please try again later.')
   }
 }
 
@@ -2132,16 +2132,16 @@ export async function generateTripPlan(payload: TripPlanRequest): Promise<TripPl
     if (res.data.code === 200 && res.data.data) {
       return res.data.data
     }
-    throw new Error(res.data.message || '旅行攻略生成失败，请稍后重试')
+    throw new Error(res.data.message || 'Failed to generate itinerary. Please try again later.')
   } catch (err: any) {
     if (axios.isAxiosError(err)) {
       const serverMsg = (err.response?.data as any)?.message
       if (serverMsg) throw new Error(serverMsg)
       if (err.code === 'ECONNABORTED') {
-        throw new Error('生成耗时较长导致超时，可尝试缩短天数或稍后重试')
+        throw new Error('Request timed out. Try fewer trip days or retry in a moment.')
       }
     }
-    throw err instanceof Error ? err : new Error('旅行攻略生成失败，请稍后重试')
+    throw err instanceof Error ? err : new Error('Failed to generate itinerary. Please try again later.')
   }
 }
 
@@ -2169,13 +2169,13 @@ export async function replaceTripStop(payload: TripReplaceStopRequest): Promise<
     if (res.data.code === 200 && res.data.data) {
       return res.data.data
     }
-    throw new Error(res.data.message || '替换景点失败，请重试')
+    throw new Error(res.data.message || 'Failed to swap stop. Please try again.')
   } catch (err: any) {
     if (axios.isAxiosError(err)) {
       const serverMsg = (err.response?.data as any)?.message
       if (serverMsg) throw new Error(serverMsg)
     }
-    throw err instanceof Error ? err : new Error('替换景点失败，请重试')
+    throw err instanceof Error ? err : new Error('Failed to swap stop. Please try again.')
   }
 }
 
@@ -2187,13 +2187,13 @@ export async function insertTripStop(payload: TripInsertStopRequest): Promise<Tr
     if (res.data.code === 200 && res.data.data) {
       return res.data.data
     }
-    throw new Error(res.data.message || '行程智能重排失败，请重试')
+    throw new Error(res.data.message || 'Failed to re-route itinerary. Please try again.')
   } catch (err: any) {
     if (axios.isAxiosError(err)) {
       const serverMsg = (err.response?.data as any)?.message
       if (serverMsg) throw new Error(serverMsg)
     }
-    throw err instanceof Error ? err : new Error('行程智能重排失败，请重试')
+    throw err instanceof Error ? err : new Error('Failed to re-route itinerary. Please try again.')
   }
 }
 
@@ -2205,13 +2205,13 @@ export async function createTripShare(plan: TripPlanVO): Promise<TripShareVO> {
     if (res.data.code === 200 && res.data.data) {
       return res.data.data
     }
-    throw new Error(res.data.message || '生成分享链接失败')
+    throw new Error(res.data.message || 'Failed to create share link')
   } catch (err: any) {
     if (axios.isAxiosError(err)) {
       const serverMsg = (err.response?.data as any)?.message
       if (serverMsg) throw new Error(serverMsg)
     }
-    throw err instanceof Error ? err : new Error('生成分享链接失败')
+    throw err instanceof Error ? err : new Error('Failed to create share link')
   }
 }
 
@@ -2221,12 +2221,323 @@ export async function fetchTripShare(shareId: string): Promise<TripShareVO> {
     if (res.data.code === 200 && res.data.data) {
       return res.data.data
     }
-    throw new Error(res.data.message || '分享行程不存在或已过期')
+    throw new Error(res.data.message || 'Shared trip not found or expired')
   } catch (err: any) {
     if (axios.isAxiosError(err)) {
       const serverMsg = (err.response?.data as any)?.message
       if (serverMsg) throw new Error(serverMsg)
     }
-    throw err instanceof Error ? err : new Error('分享行程不存在或已过期')
+    throw err instanceof Error ? err : new Error('Shared trip not found or expired')
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+// 私房点菜小馆 (Hidden Mobile H5 Mini-App)
+// ════════════════════════════════════════════════════════════════
+
+export interface KitchenDish {
+  id: number
+  name: string
+  category: string
+  description?: string | null
+  imageUrl?: string | null
+  tags?: string | null
+  spiceLevel: number
+  prepMinutes: number
+  isSoldOut: number
+  isFeatured: number
+  sortOrder: number
+  orderCount: number
+}
+
+export interface KitchenMenuVO {
+  shopName: string
+  shopNotice: string
+  isOpen: boolean
+  requiresAccessCode: boolean
+  unlocked: boolean
+  isChef: boolean
+  categories: string[]
+  dishes: KitchenDish[]
+}
+
+export interface KitchenOrderItem {
+  dishId?: number | null
+  name: string
+  quantity: number
+  note?: string | null
+}
+
+export interface KitchenOrderVO {
+  id: number
+  orderNo: string
+  guestName: string
+  mealTime: string
+  tasteTags: string[]
+  wishDish?: string | null
+  remark?: string | null
+  items: KitchenOrderItem[]
+  totalCount: number
+  status: number
+  statusLabel: string
+  barkNotified: number
+  chefReply?: string | null
+  guestRating?: number | null
+  guestFeedback?: string | null
+  createTime: string
+}
+
+export interface KitchenOrderCreateRequest {
+  guestName: string
+  mealTime?: string
+  tasteTags?: string[]
+  wishDish?: string
+  remark?: string
+  guestBarkUrl?: string
+  targetBarkUrl?: string
+  items: KitchenOrderItem[]
+}
+
+export interface KitchenDishSaveRequest {
+  name: string
+  category: string
+  description?: string
+  imageUrl?: string
+  tags?: string
+  spiceLevel?: number
+  prepMinutes?: number
+  isSoldOut?: number
+  isFeatured?: number
+  sortOrder?: number
+}
+
+export interface KitchenSettingsVO {
+  shopName: string
+  shopNotice: string
+  isOpen: boolean
+  barkUrl: string
+  barkConfigured: boolean
+  partnerBarkUrl: string
+  partnerBarkConfigured: boolean
+  accessCode: string
+}
+
+export interface KitchenSettingsSaveRequest {
+  shopName?: string
+  shopNotice?: string
+  isOpen?: boolean
+  barkUrl?: string
+  partnerBarkUrl?: string
+  accessCode?: string
+}
+
+function buildKitchenHeaders(accessKey?: string) {
+  return accessKey && accessKey.trim()
+    ? { 'X-Kitchen-Key': accessKey.trim() }
+    : undefined
+}
+
+export async function fetchKitchenMenu(accessKey?: string): Promise<KitchenMenuVO> {
+  const res = await axios.get<ResultResponse<KitchenMenuVO>>('/api/kitchen/menu', {
+    headers: buildKitchenHeaders(accessKey),
+    params: accessKey && accessKey.trim() ? { key: accessKey.trim() } : undefined,
+  })
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '菜单加载失败，请稍后重试')
+}
+
+export async function createKitchenOrder(
+  payload: KitchenOrderCreateRequest,
+  accessKey?: string,
+): Promise<KitchenOrderVO> {
+  try {
+    const res = await axios.post<ResultResponse<KitchenOrderVO>>('/api/kitchen/orders', payload, {
+      headers: buildKitchenHeaders(accessKey),
+    })
+    if (res.data.code === 200 && res.data.data) {
+      return res.data.data
+    }
+    throw new Error(res.data.message || '下单失败，请稍后重试')
+  } catch (err: any) {
+    if (axios.isAxiosError(err)) {
+      const msg = (err.response?.data as any)?.message
+      if (msg) throw new Error(msg)
+    }
+    throw err instanceof Error ? err : new Error('下单失败，请稍后重试')
+  }
+}
+
+export async function fetchRecentKitchenOrders(accessKey?: string): Promise<KitchenOrderVO[]> {
+  const res = await axios.get<ResultResponse<KitchenOrderVO[]>>('/api/kitchen/orders/recent', {
+    headers: buildKitchenHeaders(accessKey),
+  })
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '订单加载失败')
+}
+
+export async function submitKitchenOrderFeedback(
+  orderId: number,
+  payload: { rating: number; feedback: string },
+  accessKey?: string,
+): Promise<KitchenOrderVO> {
+  const res = await axios.post<ResultResponse<KitchenOrderVO>>(
+    `/api/kitchen/orders/${orderId}/feedback`,
+    payload,
+    { headers: buildKitchenHeaders(accessKey) },
+  )
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '评价提交失败')
+}
+
+export async function respondKitchenOrder(
+  orderId: number,
+  status?: number | null,
+  chefReply?: string,
+  accessKey?: string,
+): Promise<KitchenOrderVO> {
+  const body: { status?: number; chefReply?: string } = {}
+  if (typeof status === 'number') body.status = status
+  if (chefReply && chefReply.trim()) body.chefReply = chefReply.trim()
+  const res = await axios.put<ResultResponse<KitchenOrderVO>>(
+    `/api/kitchen/orders/${orderId}/respond`,
+    body,
+    { headers: buildKitchenHeaders(accessKey) },
+  )
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '操作失败，请稍后重试')
+}
+
+export async function sendGuestTestBark(
+  barkUrl: string,
+  target: 'peer' | 'self' = 'peer',
+  accessKey?: string,
+): Promise<boolean> {
+  try {
+    const res = await axios.post<ResultResponse<boolean>>(
+      '/api/kitchen/test-bark',
+      { barkUrl, target },
+      { headers: buildKitchenHeaders(accessKey) },
+    )
+    if (res.data.code === 200) {
+      return Boolean(res.data.data)
+    }
+    throw new Error(res.data.message || '测试推送失败')
+  } catch (err: any) {
+    if (axios.isAxiosError(err)) {
+      const msg = (err.response?.data as any)?.message
+      if (msg) throw new Error(msg)
+    }
+    throw err instanceof Error ? err : new Error('测试推送失败')
+  }
+}
+
+export async function fetchChefKitchenOrders(): Promise<KitchenOrderVO[]> {
+  const res = await axios.get<ResultResponse<KitchenOrderVO[]>>('/api/kitchen/chef/orders')
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '后厨订单加载失败')
+}
+
+export async function updateChefOrderStatus(
+  orderId: number,
+  status?: number | null,
+  chefReply?: string,
+): Promise<KitchenOrderVO> {
+  const body: { status?: number; chefReply?: string } = {}
+  if (typeof status === 'number') body.status = status
+  if (chefReply && chefReply.trim()) body.chefReply = chefReply.trim()
+  const res = await axios.put<ResultResponse<KitchenOrderVO>>(
+    `/api/kitchen/chef/orders/${orderId}/status`,
+    body,
+  )
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '更新订单状态失败')
+}
+
+export async function createChefDish(payload: KitchenDishSaveRequest): Promise<KitchenDish> {
+  const res = await axios.post<ResultResponse<KitchenDish>>('/api/kitchen/chef/dishes', payload)
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '新增菜品失败')
+}
+
+export async function updateChefDish(dishId: number, payload: KitchenDishSaveRequest): Promise<KitchenDish> {
+  const res = await axios.put<ResultResponse<KitchenDish>>(`/api/kitchen/chef/dishes/${dishId}`, payload)
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '保存菜品失败')
+}
+
+export async function toggleChefDishSoldOut(dishId: number, soldOut: number): Promise<KitchenDish> {
+  const res = await axios.put<ResultResponse<KitchenDish>>(
+    `/api/kitchen/chef/dishes/${dishId}/sold-out`,
+    null,
+    { params: { soldOut } },
+  )
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '切换售罄状态失败')
+}
+
+export async function deleteChefDish(dishId: number): Promise<void> {
+  const res = await axios.delete<ResultResponse<void>>(`/api/kitchen/chef/dishes/${dishId}`)
+  if (res.data.code !== 200) {
+    throw new Error(res.data.message || '删除菜品失败')
+  }
+}
+
+export async function fetchChefKitchenSettings(): Promise<KitchenSettingsVO> {
+  const res = await axios.get<ResultResponse<KitchenSettingsVO>>('/api/kitchen/chef/settings')
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '读取后厨设置失败')
+}
+
+export async function updateChefKitchenSettings(
+  payload: KitchenSettingsSaveRequest,
+): Promise<KitchenSettingsVO> {
+  const res = await axios.put<ResultResponse<KitchenSettingsVO>>('/api/kitchen/chef/settings', payload)
+  if (res.data.code === 200 && res.data.data) {
+    return res.data.data
+  }
+  throw new Error(res.data.message || '保存设置失败')
+}
+
+export async function sendChefTestBark(
+  barkUrl?: string,
+  target: 'chef' | 'partner' = 'chef',
+): Promise<boolean> {
+  try {
+    const payload: Record<string, string> = { target }
+    if (barkUrl !== undefined) payload.barkUrl = barkUrl
+    const res = await axios.post<ResultResponse<boolean>>(
+      '/api/kitchen/chef/test-bark',
+      payload,
+    )
+    if (res.data.code === 200) {
+      return Boolean(res.data.data)
+    }
+    throw new Error(res.data.message || '测试推送失败')
+  } catch (err: any) {
+    if (axios.isAxiosError(err)) {
+      const msg = (err.response?.data as any)?.message
+      if (msg) throw new Error(msg)
+    }
+    throw err instanceof Error ? err : new Error('测试推送失败')
   }
 }

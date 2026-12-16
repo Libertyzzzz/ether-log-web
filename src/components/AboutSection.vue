@@ -2,10 +2,10 @@
 import { FileText, BookOpen, Heart, Star } from 'lucide-vue-next'
 
 const stats = [
-  { icon: FileText, value: '128', label: '文章' },
-  { icon: BookOpen, value: '52K', label: '阅读' },
-  { icon: Heart, value: '3.2K', label: '喜欢' },
-  { icon: Star, value: '2019', label: '加入' },
+  { icon: FileText, value: '128', label: 'Articles' },
+  { icon: BookOpen, value: '52K', label: 'Reads' },
+  { icon: Heart, value: '3.2K', label: 'Likes' },
+  { icon: Star, value: '2019', label: 'Since' },
 ]
 </script>
 
@@ -14,7 +14,7 @@ const stats = [
     <div class="about-inner">
       <div class="about-label">
         <span class="about-dot"></span>
-        关于我
+        ABOUT
       </div>
 
       <div class="about-grid">
@@ -28,17 +28,16 @@ const stats = [
               <span class="about-avatar-letter">C</span>
             </div>
             <div class="about-avatar-badge">
-              <strong>Cassian</strong>
-              <span>Blogger &amp; Developer</span>
+              <strong>NEXTIFY</strong>
+              <span>Independent Studio</span>
             </div>
           </div>
         </div>
 
         <div class="about-content">
-          <h2 class="about-title">探索世界，记录思考，创造价值。</h2>
+          <h2 class="about-title">Explore, distill complex ideas, ship useful tools.</h2>
           <p class="about-desc">
-            热爱于技术、设计与产品，喜欢把复杂的想法拆解成清晰的逻辑，
-            用代码和文字构建属于自己的数字花园。
+            Passionate about software systems, clean interfaces, and practical AI — turning messy workflows into calm, dependable browser utilities and notes.
           </p>
           <div class="about-stats">
             <div v-for="item in stats" :key="item.label" class="about-stat">

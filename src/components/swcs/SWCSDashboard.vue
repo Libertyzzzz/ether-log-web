@@ -166,7 +166,7 @@ const handleRunBacktest = async () => {
       renderAllocChart()
     })
   } catch (error: any) {
-    toast(error.message || '回测执行失败', 'error')
+    toast(error.message || 'Backtest execution failed', 'error')
   } finally {
     loadingBacktest.value = false
   }
@@ -222,7 +222,7 @@ const renderDrawerChart = (data: any) => {
       textStyle: { color: '#11181c' }
     },
     legend: { 
-      data: ['K线', '基准涨跌(右轴)', '回撤%'],
+      data: ['K-Line', 'Benchmark % (Right)', 'Drawdown %'],
       bottom: 0,
       icon: 'circle',
       textStyle: { fontSize: 11, color: '#687076' }
@@ -243,14 +243,14 @@ const renderDrawerChart = (data: any) => {
     ],
     series: [
       { 
-        name: 'K线', 
+        name: 'K-Line', 
         type: 'candlestick', 
         data: data.kline, 
         xAxisIndex: 0, yAxisIndex: 0,
         itemStyle: { color: '#ef4444', color0: '#10b981', borderColor: '#ef4444', borderColor0: '#10b981' }
       },
       { 
-        name: '基准涨跌(右轴)', 
+        name: 'Benchmark % (Right)', 
         type: 'line', 
         data: data.benchPct.map((v: number) => v.toFixed(2)), 
         xAxisIndex: 0, yAxisIndex: 1, 
@@ -258,7 +258,7 @@ const renderDrawerChart = (data: any) => {
         lineStyle: { color: '#889096', type: 'dashed', width: 1.5 } 
       },
       { 
-        name: '回撤%', 
+        name: 'Drawdown %', 
         type: 'line', 
         data: data.drawdowns.map((v: number) => v.toFixed(2)), 
         xAxisIndex: 1, yAxisIndex: 2, 
@@ -297,7 +297,7 @@ const renderMainChart = () => {
       boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
     },
     legend: {
-      data: ['SWCS 策略收益', '沪深300 基准'],
+      data: ['SWCS Return', 'CSI 300 Benchmark'],
       top: 0,
       right: 0,
       icon: 'circle',
@@ -320,7 +320,7 @@ const renderMainChart = () => {
     },
     series: [
       {
-        name: 'SWCS 策略收益',
+        name: 'SWCS Return',
         type: 'line',
         data: eqPct,
         itemStyle: { color: '#000000' },
@@ -334,7 +334,7 @@ const renderMainChart = () => {
         }
       },
       {
-        name: '沪深300 基准',
+        name: 'CSI 300 Benchmark',
         type: 'line',
         data: benchPct,
         itemStyle: { color: '#889096' },
@@ -371,9 +371,9 @@ const renderAllocChart = () => {
     yAxis: { type: 'value', max: 100, show: false },
     color: ['#000000', '#687076', '#C1C8CD'],
     series: [
-      { name: '股票', type: 'line', stack: 'Total', areaStyle: {}, showSymbol: false, data: stockData, lineStyle: { width: 0 } },
-      { name: '债券', type: 'line', stack: 'Total', areaStyle: {}, showSymbol: false, data: bondData, lineStyle: { width: 0 } },
-      { name: '现金', type: 'line', stack: 'Total', areaStyle: {}, showSymbol: false, data: cashData, lineStyle: { width: 0 } }
+      { name: 'Equity', type: 'line', stack: 'Total', areaStyle: {}, showSymbol: false, data: stockData, lineStyle: { width: 0 } },
+      { name: 'Bond', type: 'line', stack: 'Total', areaStyle: {}, showSymbol: false, data: bondData, lineStyle: { width: 0 } },
+      { name: 'Cash', type: 'line', stack: 'Total', areaStyle: {}, showSymbol: false, data: cashData, lineStyle: { width: 0 } }
     ]
   }
   allocChart.setOption(option)
@@ -395,22 +395,22 @@ const getScoreColor = (score: number) => {
           <ShieldCheck :size="22" />
         </div>
         <div>
-          <h2 class="brand-title">SWCS 安睡复利系统</h2>
-          <p class="brand-subtitle">ERP 动态配置与行为纪律引擎</p>
+          <h2 class="brand-title">SWCS Sleep-Well Compounding</h2>
+          <p class="brand-subtitle">ERP Dynamic Allocation &amp; Behavioral Guardrail Engine</p>
         </div>
       </div>
 
       <div class="global-filters">
         <div class="filter-group">
-          <label>分析区间</label>
+          <label>Analysis Window</label>
           <div class="date-range">
             <input type="date" v-model="form.startDate" :disabled="!isLoggedIn" />
-            <span>至</span>
+            <span>to</span>
             <input type="date" v-model="form.endDate" :disabled="!isLoggedIn" />
           </div>
         </div>
         <div class="filter-group">
-          <label>模拟本金</label>
+          <label>Simulated Capital</label>
           <div class="input-prefix">
             <span>¥</span>
             <input type="number" v-model="form.initialCapital" :disabled="!isLoggedIn" />
@@ -423,7 +423,7 @@ const getScoreColor = (score: number) => {
           @click="handleRunBacktest"
         >
           <span v-if="loadingBacktest" class="loader-spinner"></span>
-          <span v-else>运行 SWCS 回测</span>
+          <span v-else>Run SWCS Backtest</span>
         </button>
       </div>
     </header>
@@ -437,33 +437,33 @@ const getScoreColor = (score: number) => {
       <!-- 核心指标卡片 -->
       <section class="metrics-grid">
         <div class="metric-card">
-          <div class="mc-title">策略年化收益 (CAGR)</div>
+          <div class="mc-title">Strategy CAGR</div>
           <div class="mc-value" :class="backtestResult.summary.annualReturn >= 0 ? 'text-up' : 'text-down'">
             {{ backtestResult.summary.annualReturn > 0 ? '+' : '' }}{{ backtestResult.summary.annualReturn }}%
           </div>
-          <div class="mc-trend">超额收益 {{ backtestResult.summary.vsCsi300 > 0 ? '+' : '' }}{{ backtestResult.summary.vsCsi300 }}%</div>
+          <div class="mc-trend">Excess {{ backtestResult.summary.vsCsi300 > 0 ? '+' : '' }}{{ backtestResult.summary.vsCsi300 }}%</div>
         </div>
         <div class="metric-card">
-          <div class="mc-title">最大回撤控制</div>
+          <div class="mc-title">Max Drawdown</div>
           <div class="mc-value">{{ backtestResult.summary.maxDrawdown }}%</div>
-          <div class="mc-trend">夏普比率: {{ backtestResult.summary.sharpe }}</div>
+          <div class="mc-trend">Sharpe Ratio: {{ backtestResult.summary.sharpe }}</div>
         </div>
         <div class="metric-card">
-          <div class="mc-title">当前 ERP 估值水平</div>
+          <div class="mc-title">Current ERP Level</div>
           <div class="mc-value">{{ backtestResult.summary.currentERP }}%</div>
-          <div class="mc-trend">状态: {{ backtestResult.summary.currentAllocation.signal || marketOverview?.erpSignal }}</div>
+          <div class="mc-trend">State: {{ backtestResult.summary.currentAllocation.signal || marketOverview?.erpSignal }}</div>
         </div>
         <div class="metric-card">
-          <div class="mc-title">目标资产配置</div>
+          <div class="mc-title">Target Asset Mix</div>
           <div class="mc-alloc-bar">
             <div class="bar-stock" :style="{ width: backtestResult.summary.currentAllocation.stock + '%' }"></div>
             <div class="bar-bond" :style="{ width: backtestResult.summary.currentAllocation.bond + '%' }"></div>
             <div class="bar-cash" :style="{ width: backtestResult.summary.currentAllocation.cash + '%' }"></div>
           </div>
           <div class="mc-alloc-legend">
-            <span><i class="dot stock"></i>股 {{ backtestResult.summary.currentAllocation.stock }}%</span>
-            <span><i class="dot bond"></i>债 {{ backtestResult.summary.currentAllocation.bond }}%</span>
-            <span><i class="dot cash"></i>现 {{ backtestResult.summary.currentAllocation.cash }}%</span>
+            <span><i class="dot stock"></i>Eq {{ backtestResult.summary.currentAllocation.stock }}%</span>
+            <span><i class="dot bond"></i>Bd {{ backtestResult.summary.currentAllocation.bond }}%</span>
+            <span><i class="dot cash"></i>Cs {{ backtestResult.summary.currentAllocation.cash }}%</span>
           </div>
         </div>
       </section>
@@ -473,24 +473,24 @@ const getScoreColor = (score: number) => {
         <div class="split-left">
           <div class="panel main-chart-panel">
             <div class="panel-header">
-              <h3>累计净值走势</h3>
-              <span class="badge">经行为护栏修正</span>
+              <h3>Cumulative NAV Trajectory</h3>
+              <span class="badge">Guardrail Adjusted</span>
             </div>
             <div class="echart-box" ref="mainChartRef"></div>
           </div>
           
           <div class="panel log-panel">
             <div class="panel-header">
-              <h3>行为纪律拦截日志</h3>
-              <span class="text-sm text-gray">拦截次数: {{ backtestResult.summary.guardrailTriggers }}</span>
+              <h3>Behavioral Guardrail Log</h3>
+              <span class="text-sm text-gray">Triggers: {{ backtestResult.summary.guardrailTriggers }}</span>
             </div>
             <div class="table-wrap">
               <table class="sleek-table">
                 <thead>
                   <tr>
-                    <th>日期</th>
-                    <th>触发规则</th>
-                    <th>系统动作</th>
+                    <th>Date</th>
+                    <th>Rule Triggered</th>
+                    <th>System Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -500,7 +500,7 @@ const getScoreColor = (score: number) => {
                     <td class="td-action">{{ event.action }}</td>
                   </tr>
                   <tr v-if="!backtestResult.guardrailEvents.length">
-                    <td colspan="3" class="text-center empty-td">期间未触发越界行为</td>
+                    <td colspan="3" class="text-center empty-td">No guardrail breaches during this window</td>
                   </tr>
                 </tbody>
               </table>
@@ -512,12 +512,12 @@ const getScoreColor = (score: number) => {
         <div class="split-right">
           <div class="panel selection-panel">
             <div class="panel-header">
-              <h3>最终精选标的</h3>
-              <p class="subtitle">基于 {{ form.endDate }} 时点因子与宏观数据</p>
+              <h3>Curated Constituents</h3>
+              <p class="subtitle">Factor &amp; macro snapshot as of {{ form.endDate }}</p>
             </div>
             
             <div class="selection-list">
-              <h4 class="list-title"><Award :size="14" /> 核心价值股票池</h4>
+              <h4 class="list-title"><Award :size="14" /> Core Value Equity Pool</h4>
               <div 
                 v-for="stock in finalSelectedStocks" 
                 :key="stock.symbol" 
@@ -530,13 +530,13 @@ const getScoreColor = (score: number) => {
                 </div>
                 <div class="ac-right">
                   <div class="score-badge" :style="{ backgroundColor: getScoreColor(stock.totalScore) + '15', color: getScoreColor(stock.totalScore) }">
-                    {{ stock.totalScore }} 分
+                    {{ stock.totalScore }} pts
                   </div>
                   <svg class="chevron" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M9 18l6-6-6-6"/></svg>
                 </div>
               </div>
 
-              <h4 class="list-title mt-6"><ShieldCheck :size="14" /> 宏观对冲基金池</h4>
+              <h4 class="list-title mt-6"><ShieldCheck :size="14" /> Macro Hedge ETF Pool</h4>
               <div 
                 v-for="etf in finalSelectedETFs" 
                 :key="etf.symbol" 
@@ -548,7 +548,7 @@ const getScoreColor = (score: number) => {
                   <div class="ac-symbol">ETF:{{ etf.symbol }}</div>
                 </div>
                 <div class="ac-right">
-                  <div class="score-badge default-badge">对冲配置</div>
+                  <div class="score-badge default-badge">Hedge Sleeve</div>
                   <svg class="chevron" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M9 18l6-6-6-6"/></svg>
                 </div>
               </div>
@@ -560,16 +560,16 @@ const getScoreColor = (score: number) => {
     
     <main class="dashboard-empty" v-else-if="!loadingBacktest">
       <div class="empty-hero">
-        <h2>基于数据与纪律的安睡投资</h2>
-        <p>在上方选择您的资金与时间区间，点击生成策略，查看量化模型给出的最终选股与业绩报告。</p>
+        <h2>Data-Driven, Disciplined Compounding</h2>
+        <p>Select your capital and analysis window above, then run the SWCS backtest to inspect curated holdings and risk metrics.</p>
       </div>
     </main>
 
     <!-- 侧边详情抽屉 (Drawer) -->
     <div class="drawer-overlay" :class="{ open: drawerOpen }" @click="closeDetails"></div>
-    <div class="drawer-content" :class="{ open: drawerOpen }" role="dialog" aria-modal="true" :aria-label="selectedAsset?.name || '标的详情'">
+    <div class="drawer-content" :class="{ open: drawerOpen }" role="dialog" aria-modal="true" :aria-label="selectedAsset?.name || 'Asset Details'">
       <div v-if="selectedAsset" class="drawer-inner">
-        <button type="button" class="drawer-close" aria-label="关闭详情" @click="closeDetails">
+        <button type="button" class="drawer-close" aria-label="Close drawer" @click="closeDetails">
           <X :size="16" />
         </button>
         
@@ -577,27 +577,27 @@ const getScoreColor = (score: number) => {
           <h2>{{ selectedAsset.name }}</h2>
           <span class="drawer-symbol">{{ selectedAsset.market || 'ETF' }}:{{ selectedAsset.symbol }}</span>
           <div class="drawer-rec" v-if="selectedAssetType === 'stock'">
-            系统评级：<strong :style="{ color: getScoreColor(selectedAsset.totalScore) }">{{ selectedAsset.recommendation }} ({{ selectedAsset.totalScore }}分)</strong>
+            Rating: <strong :style="{ color: getScoreColor(selectedAsset.totalScore) }">{{ selectedAsset.recommendation }} ({{ selectedAsset.totalScore }} pts)</strong>
           </div>
         </header>
 
         <div class="drawer-body">
           <div class="insight-section">
-            <h3>入选底层逻辑 (Why Selected)</h3>
+            <h3>Selection Rationale</h3>
             <p class="insight-desc" v-if="selectedAssetType === 'etf'">
-              根据格雷厄姆 75/25 动态资产配置原则，当前系统测算的股权风险溢价(ERP)要求在此经济周期内配置该类型 ETF 以对冲风险、实现股债平衡。
+              Following Graham's dynamic 75/25 equity-bond rebalancing framework, the current Equity Risk Premium (ERP) recommends holding this ETF sleeve for macro hedging and portfolio balance.
             </p>
             <p class="insight-desc" v-else>
-              该标的在多因子价值模型中表现优异，完美契合“护城河深厚、现金流充沛且估值合理”的安全边际要求。
+              Strong multi-factor score driven by durable economic moat, free cash flow quality, and margin-of-safety valuation.
             </p>
           </div>
 
           <div class="insight-section">
-            <h3>走势与回撤分析 (K-Line & Drawdown)</h3>
+            <h3>K-Line &amp; Drawdown Analysis</h3>
             <div class="kline-container" style="position: relative; height: 380px; background: #fff; border: 1px solid #eaeaea; border-radius: 8px;">
               <div v-if="loadingKLine" class="kline-loader">
                 <span class="loader-spinner" style="border-top-color: #000;"></span>
-                <span style="margin-left: 8px; font-size: 13px; color: #687076;">正在加载历史行情...</span>
+                <span style="margin-left: 8px; font-size: 13px; color: #687076;">Loading historical quotes...</span>
               </div>
               <div ref="drawerChartRef" style="width: 100%; height: 100%;"></div>
             </div>
@@ -605,67 +605,67 @@ const getScoreColor = (score: number) => {
 
           <!-- 因子拆解 (仅股票) -->
           <div class="insight-section" v-if="selectedAssetType === 'stock'">
-            <h3>多因子雷达拆解</h3>
+            <h3>Multi-Factor Breakdown</h3>
             <div class="factor-list">
               <!-- ROE -->
               <div class="factor-item">
                 <div class="fi-header">
-                  <span class="fi-name">ROE 稳定性 (25%权重)</span>
+                  <span class="fi-name">ROE Stability (25%)</span>
                   <span class="fi-score">{{ selectedAsset.roeScore }} / 100</span>
                 </div>
                 <div class="fi-bar"><div class="fi-fill" :style="{ width: selectedAsset.roeScore + '%' }"></div></div>
-                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.roe?.note || '数据充足' }}</div>
+                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.roe?.note || 'Data available' }}</div>
               </div>
               
               <!-- FCF -->
               <div class="factor-item">
                 <div class="fi-header">
-                  <span class="fi-name">FCF 现金流质量 (20%权重)</span>
+                  <span class="fi-name">FCF Quality (20%)</span>
                   <span class="fi-score">{{ selectedAsset.fcfScore }} / 100</span>
                 </div>
                 <div class="fi-bar"><div class="fi-fill" :style="{ width: selectedAsset.fcfScore + '%' }"></div></div>
-                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.fcf?.note || '自由现金流良好' }}</div>
+                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.fcf?.note || 'Healthy free cash flow' }}</div>
               </div>
 
               <!-- 估值 -->
               <div class="factor-item">
                 <div class="fi-header">
-                  <span class="fi-name">PB/PE 估值分位 (25%权重)</span>
+                  <span class="fi-name">PB/PE Valuation Percentile (25%)</span>
                   <span class="fi-score">{{ selectedAsset.valuationScore }} / 100</span>
                 </div>
                 <div class="fi-bar"><div class="fi-fill" :style="{ width: selectedAsset.valuationScore + '%' }"></div></div>
-                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.valuation?.note || '估值处于安全边际内' }}</div>
+                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.valuation?.note || 'Within margin of safety' }}</div>
               </div>
 
               <!-- 股息 -->
               <div class="factor-item">
                 <div class="fi-header">
-                  <span class="fi-name">股息分红率 (15%权重)</span>
+                  <span class="fi-name">Dividend Yield (15%)</span>
                   <span class="fi-score">{{ selectedAsset.dividendScore }} / 100</span>
                 </div>
                 <div class="fi-bar"><div class="fi-fill" :style="{ width: selectedAsset.dividendScore + '%' }"></div></div>
-                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.dividend?.note || '具有长效分红能力' }}</div>
+                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.dividend?.note || 'Consistent payout capacity' }}</div>
               </div>
 
               <!-- PEG -->
               <div class="factor-item">
                 <div class="fi-header">
-                  <span class="fi-name">PEG 成长性价比 (15%权重)</span>
+                  <span class="fi-name">PEG Growth Value (15%)</span>
                   <span class="fi-score">{{ selectedAsset.pegScore }} / 100</span>
                 </div>
                 <div class="fi-bar"><div class="fi-fill" :style="{ width: selectedAsset.pegScore + '%' }"></div></div>
-                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.peg?.note || '成长的溢价合理' }}</div>
+                <div class="fi-note"><Lightbulb :size="13" /> {{ selectedAsset.details?.peg?.note || 'Reasonable growth premium' }}</div>
               </div>
             </div>
           </div>
 
           <div class="insight-section">
-            <h3>行为纪律审查 (Guardrail Checks)</h3>
+            <h3>Guardrail Checks</h3>
             <ul class="guardrail-checks">
-              <li><CheckCircle2 :size="15" class="check-icon ok" /> 未处于 30 天防冲动交易冷静期内。</li>
-              <li><CheckCircle2 :size="15" class="check-icon ok" /> 仓位测算未超单票 {{ form.maxSinglePosition }}% 及行业 {{ form.maxSectorPosition }}% 极值限制。</li>
-              <li v-if="(backtestResult?.summary.maxDrawdown ?? 0) < -15"><AlertTriangle :size="15" class="check-icon warn" /> 系统处于防守状态，按 SOP 已触发半仓保护。</li>
-              <li v-else><CheckCircle2 :size="15" class="check-icon ok" /> 当前最大回撤在安全水位，允许执行该建仓指令。</li>
+              <li><CheckCircle2 :size="15" class="check-icon ok" /> Not inside the 30-day impulse-trade cooling window.</li>
+              <li><CheckCircle2 :size="15" class="check-icon ok" /> Weighting respects {{ form.maxSinglePosition }}% single-stock and {{ form.maxSectorPosition }}% sector caps.</li>
+              <li v-if="(backtestResult?.summary.maxDrawdown ?? 0) < -15"><AlertTriangle :size="15" class="check-icon warn" /> Defensive posture active: half-position guardrail engaged per SOP.</li>
+              <li v-else><CheckCircle2 :size="15" class="check-icon ok" /> Current max drawdown sits within safe bounds for allocation.</li>
             </ul>
           </div>
         </div>

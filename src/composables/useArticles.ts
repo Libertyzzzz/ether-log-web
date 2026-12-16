@@ -51,7 +51,7 @@ export function useArticles() {
       articleError.value =
         axios.isAxiosError(error) && error.response?.data?.message
           ? error.response.data.message
-          : '文章列表暂时不可用，请确认后端文章接口是否正常。'
+          : 'Unable to load articles right now. Please try again later.'
     } finally {
       isLoadingArticles.value = false
     }

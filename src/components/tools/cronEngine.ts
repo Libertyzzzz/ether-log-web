@@ -27,7 +27,7 @@ export interface CronParseResult {
   resolvedMode: ResolvedCronMode
   expression: string
   fields: ParsedCronField[]
-  summaryZh: string
+  summaryText: string
   error?: string
   errorFieldIndex?: number
 }
@@ -40,14 +40,14 @@ export interface CronPreset {
 }
 
 export const CRON_PRESETS: CronPreset[] = [
-  { label: '每 5 分钟', expression: '*/5 * * * *', mode: 'unix5', hint: '高频巡检 / 缓存同步' },
-  { label: '每小时整点', expression: '0 * * * *', mode: 'unix5', hint: '报表汇总' },
-  { label: '每天 02:00', expression: '0 2 * * *', mode: 'unix5', hint: '凌晨备份 / 清理任务' },
-  { label: '工作日 09:30', expression: '30 9 * * 1-5', mode: 'unix5', hint: 'A股开盘 / 工作日提醒' },
-  { label: '每周一 08:00', expression: '0 8 * * 1', mode: 'unix5', hint: '周报发送' },
-  { label: '每月 1 号零点', expression: '0 0 1 * *', mode: 'unix5', hint: '月度账单结算' },
-  { label: 'Spring 每 30 秒', expression: '*/30 * * * * *', mode: 'spring6', hint: 'Spring @Scheduled 6位' },
-  { label: 'Spring 交易日 15:05', expression: '0 5 15 ? * MON-FRI', mode: 'spring6', hint: '收盘后拉取行情' },
+  { label: 'Every 5 min', expression: '*/5 * * * *', mode: 'unix5', hint: 'Health checks / cache sync' },
+  { label: 'Hourly', expression: '0 * * * *', mode: 'unix5', hint: 'Hourly rollups' },
+  { label: 'Daily 02:00', expression: '0 2 * * *', mode: 'unix5', hint: 'Nightly backup / cleanup' },
+  { label: 'Weekdays 09:30', expression: '30 9 * * 1-5', mode: 'unix5', hint: 'Market open / workday alert' },
+  { label: 'Mon 08:00', expression: '0 8 * * 1', mode: 'unix5', hint: 'Weekly digest' },
+  { label: 'Monthly 1st', expression: '0 0 1 * *', mode: 'unix5', hint: 'Monthly billing cycle' },
+  { label: 'Spring /30s', expression: '*/30 * * * * *', mode: 'spring6', hint: 'Spring @Scheduled 6-field' },
+  { label: 'Spring 15:05 Mon-Fri', expression: '0 5 15 ? * MON-FRI', mode: 'spring6', hint: 'Post-close data sync' },
 ]
 
 const MONTH_ALIASES: Record<string, number> = {
@@ -75,18 +75,19 @@ const WEEKDAY_ALIASES: Record<string, number> = {
   SAT: 6,
 }
 
-const WEEKDAY_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+const WEEKDAY_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTH_EN = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const UNIX_SPECS: CronFieldSpec[] = [
-  { key: 'minute', label: '分钟', min: 0, max: 59, rangeText: '0–59', allowQuestionMark: false },
-  { key: 'hour', label: '小时', min: 0, max: 23, rangeText: '0–23', allowQuestionMark: false },
-  { key: 'day', label: '日', min: 1, max: 31, rangeText: '1–31', allowQuestionMark: true },
-  { key: 'month', label: '月', min: 1, max: 12, rangeText: '1–12', allowQuestionMark: false },
-  { key: 'weekday', label: '星期', min: 0, max: 6, rangeText: '0–6 (0/7为周日)', allowQuestionMark: true },
+  { key: 'minute', label: 'Minute', min: 0, max: 59, rangeText: '0–59', allowQuestionMark: false },
+  { key: 'hour', label: 'Hour', min: 0, max: 23, rangeText: '0–23', allowQuestionMark: false },
+  { key: 'day', label: 'Day', min: 1, max: 31, rangeText: '1–31', allowQuestionMark: true },
+  { key: 'month', label: 'Month', min: 1, max: 12, rangeText: '1–12', allowQuestionMark: false },
+  { key: 'weekday', label: 'Weekday', min: 0, max: 6, rangeText: '0–6 (0/7 = Sun)', allowQuestionMark: true },
 ]
 
 const SPRING_SPECS: CronFieldSpec[] = [
-  { key: 'second', label: '秒', min: 0, max: 59, rangeText: '0–59', allowQuestionMark: false },
+  { key: 'second', label: 'Second', min: 0, max: 59, rangeText: '0–59', allowQuestionMark: false },
   ...UNIX_SPECS,
 ]
 
@@ -109,11 +110,11 @@ function parseValueToken(raw: string, spec: CronFieldSpec): number | null {
 function parseFieldToken(raw: string, spec: CronFieldSpec): { values: number[]; isWildcard: boolean; error?: string } {
   const token = raw.trim()
   if (!token) {
-    return { values: [], isWildcard: false, error: `${spec.label}字段为空` }
+    return { values: [], isWildcard: false, error: `${spec.label} field is empty` }
   }
   if (token === '?') {
     if (!spec.allowQuestionMark) {
-      return { values: [], isWildcard: false, error: `${spec.label}字段不支持 ? 占位符` }
+      return { values: [], isWildcard: false, error: `${spec.label} field does not support '?'` }
     }
     const all: number[] = []
     for (let i = spec.min; i <= spec.max; i++) all.push(i)
@@ -127,23 +128,23 @@ function parseFieldToken(raw: string, spec: CronFieldSpec): { values: number[]; 
   for (const segRaw of segments) {
     const seg = segRaw.trim()
     if (!seg) {
-      return { values: [], isWildcard: false, error: `${spec.label}存在空逗号分段` }
+      return { values: [], isWildcard: false, error: `${spec.label} contains an empty comma segment` }
     }
 
     const slashParts = seg.split('/')
     if (slashParts.length > 2) {
-      return { values: [], isWildcard: false, error: `${spec.label}步长语法有误：${seg}` }
+      return { values: [], isWildcard: false, error: `Invalid step syntax in ${spec.label}: ${seg}` }
     }
 
     const base = slashParts[0].trim()
     let step = 1
     if (slashParts.length === 2) {
       if (!/^\d+$/.test(slashParts[1].trim())) {
-        return { values: [], isWildcard: false, error: `${spec.label}步长必须是正整数` }
+        return { values: [], isWildcard: false, error: `${spec.label} step must be a positive integer` }
       }
       step = Number(slashParts[1].trim())
       if (step <= 0) {
-        return { values: [], isWildcard: false, error: `${spec.label}步长必须大于 0` }
+        return { values: [], isWildcard: false, error: `${spec.label} step must be greater than 0` }
       }
       isPureWildcard = false
     }
@@ -158,15 +159,15 @@ function parseFieldToken(raw: string, spec: CronFieldSpec): { values: number[]; 
     if (base.includes('-')) {
       const rangeParts = base.split('-')
       if (rangeParts.length !== 2) {
-        return { values: [], isWildcard: false, error: `${spec.label}范围语法有误：${base}` }
+        return { values: [], isWildcard: false, error: `Invalid range syntax in ${spec.label}: ${base}` }
       }
       const start = parseValueToken(rangeParts[0], spec)
       const end = parseValueToken(rangeParts[1], spec)
       if (start === null || end === null) {
-        return { values: [], isWildcard: false, error: `${spec.label}超出有效范围 (${spec.rangeText})` }
+        return { values: [], isWildcard: false, error: `${spec.label} out of range (${spec.rangeText})` }
       }
       if (start > end) {
-        return { values: [], isWildcard: false, error: `${spec.label}范围起止顺序倒置：${base}` }
+        return { values: [], isWildcard: false, error: `${spec.label} range start exceeds end: ${base}` }
       }
       for (let v = start; v <= end; v += step) {
         allSet.add(v)
@@ -176,7 +177,7 @@ function parseFieldToken(raw: string, spec: CronFieldSpec): { values: number[]; 
 
     const single = parseValueToken(base, spec)
     if (single === null) {
-      return { values: [], isWildcard: false, error: `${spec.label}包含无效值「${base}」，有效范围 ${spec.rangeText}` }
+      return { values: [], isWildcard: false, error: `Invalid ${spec.label} value "${base}" (valid: ${spec.rangeText})` }
     }
     if (slashParts.length === 2) {
       for (let v = single; v <= spec.max; v += step) {
@@ -189,37 +190,37 @@ function parseFieldToken(raw: string, spec: CronFieldSpec): { values: number[]; 
 
   const values = Array.from(allSet).sort((a, b) => a - b)
   if (!values.length) {
-    return { values: [], isWildcard: false, error: `${spec.label}未能匹配到有效取值` }
+    return { values: [], isWildcard: false, error: `${spec.label} matched no valid values` }
   }
   return { values, isWildcard: isPureWildcard }
 }
 
 function formatFieldUnitValue(key: CronFieldSpec['key'], val: number): string {
-  if (key === 'weekday') return WEEKDAY_ZH[val] ?? String(val)
-  if (key === 'month') return `${val}月`
-  if (key === 'day') return `${val}日`
-  if (key === 'hour') return `${String(val).padStart(2, '0')}时`
-  if (key === 'minute') return `${String(val).padStart(2, '0')}分`
-  return `${String(val).padStart(2, '0')}秒`
+  if (key === 'weekday') return WEEKDAY_EN[val] ?? String(val)
+  if (key === 'month') return MONTH_EN[val] ?? String(val)
+  if (key === 'day') return `Day ${val}`
+  if (key === 'hour') return `${String(val).padStart(2, '0')}h`
+  if (key === 'minute') return `${String(val).padStart(2, '0')}m`
+  return `${String(val).padStart(2, '0')}s`
 }
 
 function describeFieldHuman(raw: string, spec: CronFieldSpec, values: number[], isWildcard: boolean): string {
-  if (raw === '?') return '不指定（配合另一日/周字段生效）'
-  if (isWildcard) return `每${spec.label}`
+  if (raw === '?') return 'Any (deferred to Day/Weekday)'
+  if (isWildcard) return `Every ${spec.label.toLowerCase()}`
   const stepMatch = raw.match(/^\*\/(\d+)$/)
-  if (stepMatch) return `每隔 ${stepMatch[1]} ${spec.label}`
-  if (values.length === 1) return `第 ${formatFieldUnitValue(spec.key, values[0])}`
+  if (stepMatch) return `Every ${stepMatch[1]} ${spec.label.toLowerCase()}(s)`
+  if (values.length === 1) return `At ${formatFieldUnitValue(spec.key, values[0])}`
   if (values.length <= 5) {
-    return values.map((v) => formatFieldUnitValue(spec.key, v)).join('、')
+    return values.map((v) => formatFieldUnitValue(spec.key, v)).join(', ')
   }
-  return `共 ${values.length} 个取值 (${formatFieldUnitValue(spec.key, values[0])} ~ ${formatFieldUnitValue(spec.key, values[values.length - 1])})`
+  return `${values.length} values (${formatFieldUnitValue(spec.key, values[0])} – ${formatFieldUnitValue(spec.key, values[values.length - 1])})`
 }
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-function buildSummaryZh(fields: ParsedCronField[], mode: ResolvedCronMode): string {
+function buildSummaryEn(fields: ParsedCronField[], mode: ResolvedCronMode): string {
   const byKey = Object.fromEntries(fields.map((f) => [f.key, f])) as Record<string, ParsedCronField>
   const sec = byKey.second
   const min = byKey.minute
@@ -230,21 +231,21 @@ function buildSummaryZh(fields: ParsedCronField[], mode: ResolvedCronMode): stri
 
   const dateParts: string[] = []
   if (!month.isWildcard) {
-    dateParts.push(month.values.length <= 4 ? month.values.map((m) => `${m}月`).join('、') : `每年 ${month.values.length} 个月`)
+    dateParts.push(month.values.length <= 4 ? `in ${month.values.map((m) => MONTH_EN[m]).join(', ')}` : `across ${month.values.length} months`)
   }
   if (!day.isWildcard && weekday.isWildcard) {
     const step = day.raw.match(/^\*\/(\d+)$/)
-    dateParts.push(step ? `每隔 ${step[1]} 天` : `每月 ${day.values.map((d) => `${d}日`).join('、')}`)
+    dateParts.push(step ? `every ${step[1]} days` : `on day ${day.values.join(', ')} of month`)
   } else if (day.isWildcard && !weekday.isWildcard) {
     if (weekday.values.length === 5 && weekday.values[0] === 1 && weekday.values[4] === 5) {
-      dateParts.push('每周一至周五（工作日）')
+      dateParts.push('Monday–Friday')
     } else {
-      dateParts.push(`每${weekday.values.map((w) => WEEKDAY_ZH[w]).join('、')}`)
+      dateParts.push(`every ${weekday.values.map((w) => WEEKDAY_EN[w]).join(', ')}`)
     }
   } else if (!day.isWildcard && !weekday.isWildcard) {
-    dateParts.push(`每月 ${day.values.join('/')} 日 或 每${weekday.values.map((w) => WEEKDAY_ZH[w]).join('、')}`)
+    dateParts.push(`on day ${day.values.join('/')} or ${weekday.values.map((w) => WEEKDAY_EN[w]).join(', ')}`)
   } else if (month.isWildcard) {
-    dateParts.push('每天')
+    dateParts.push('every day')
   }
 
   let timePart = ''
@@ -253,17 +254,17 @@ function buildSummaryZh(fields: ParsedCronField[], mode: ResolvedCronMode): stri
   const hourStep = hour.raw.match(/^\*\/(\d+)$/)
 
   if (mode === 'spring6' && sec && sec.isWildcard && min.isWildcard && hour.isWildcard) {
-    timePart = '每秒触发一次'
+    timePart = 'Every second'
   } else if (mode === 'spring6' && sec && secStep && min.isWildcard && hour.isWildcard) {
-    timePart = `每隔 ${secStep[1]} 秒触发一次`
+    timePart = `Every ${secStep[1]} seconds`
   } else if (min.isWildcard && hour.isWildcard) {
     timePart = mode === 'spring6' && sec && !sec.isWildcard
-      ? `每分钟的第 ${sec.values.join('、')} 秒`
-      : '每分钟触发一次'
+      ? `Every minute at second ${sec.values.join(', ')}`
+      : 'Every minute'
   } else if (minStep && hour.isWildcard) {
-    timePart = `每隔 ${minStep[1]} 分钟`
+    timePart = `Every ${minStep[1]} minutes`
   } else if (hourStep && min.values.length === 1) {
-    timePart = `每隔 ${hourStep[1]} 小时的第 ${pad2(min.values[0])} 分`
+    timePart = `Every ${hourStep[1]} hours at :${pad2(min.values[0])}`
   } else if (!hour.isWildcard && !min.isWildcard && hour.values.length <= 4 && min.values.length <= 3) {
     const combos: string[] = []
     for (const h of hour.values) {
@@ -275,18 +276,18 @@ function buildSummaryZh(fields: ParsedCronField[], mode: ResolvedCronMode): stri
         }
       }
     }
-    timePart = `在 ${combos.join('、')} 执行`
+    timePart = `At ${combos.join(', ')}`
   } else if (hour.isWildcard && min.values.length === 1) {
-    timePart = `每小时的第 ${pad2(min.values[0])} 分`
+    timePart = `At minute :${pad2(min.values[0])} past every hour`
   } else {
     timePart = `${hour.humanText} · ${min.humanText}`
   }
 
-  const prefix = dateParts.join(' ')
-  if (prefix === '每天' && (timePart.startsWith('每') || timePart.includes('每隔'))) {
+  const suffix = dateParts.join(' ')
+  if (suffix === 'every day' && timePart.startsWith('Every ')) {
     return timePart
   }
-  return `${prefix} ${timePart}`.trim()
+  return `${timePart} · ${suffix}`.trim()
 }
 
 export function parseCronExpression(expr: string, mode: CronMode = 'auto'): CronParseResult {
@@ -297,8 +298,8 @@ export function parseCronExpression(expr: string, mode: CronMode = 'auto'): Cron
       resolvedMode: mode === 'spring6' ? 'spring6' : 'unix5',
       expression: '',
       fields: [],
-      summaryZh: '',
-      error: '请输入 Cron 表达式（支持 5 位 Linux 或 6 位 Spring 格式）',
+      summaryText: '',
+      error: 'Enter a Cron expression (supports 5-field Linux or 6-field Spring format)',
     }
   }
 
@@ -313,8 +314,8 @@ export function parseCronExpression(expr: string, mode: CronMode = 'auto'): Cron
         resolvedMode: tokens.length >= 6 ? 'spring6' : 'unix5',
         expression: cleaned,
         fields: [],
-        summaryZh: '',
-        error: `Cron 表达式应为 5 位（Linux）或 6 位（Spring/Quartz），当前检测到 ${tokens.length} 段`,
+        summaryText: '',
+        error: `Cron expression must have 5 fields (Linux) or 6 fields (Spring/Quartz); found ${tokens.length}`,
       }
     }
   } else {
@@ -326,8 +327,8 @@ export function parseCronExpression(expr: string, mode: CronMode = 'auto'): Cron
         resolvedMode,
         expression: cleaned,
         fields: [],
-        summaryZh: '',
-        error: `当前模式需要 ${expected} 段字段，实际检测到 ${tokens.length} 段`,
+        summaryText: '',
+        error: `Current mode requires ${expected} fields; found ${tokens.length}`,
       }
     }
   }
@@ -353,7 +354,7 @@ export function parseCronExpression(expr: string, mode: CronMode = 'auto'): Cron
       rangeText: spec.rangeText,
       values: res.values,
       isWildcard: res.isWildcard,
-      humanText: valid ? describeFieldHuman(raw, spec, res.values, res.isWildcard) : res.error || '语法错误',
+      humanText: valid ? describeFieldHuman(raw, spec, res.values, res.isWildcard) : res.error || 'Syntax error',
       valid,
       error: res.error,
     })
@@ -365,7 +366,7 @@ export function parseCronExpression(expr: string, mode: CronMode = 'auto'): Cron
       resolvedMode,
       expression: cleaned,
       fields: parsedFields,
-      summaryZh: '',
+      summaryText: '',
       error: firstError,
       errorFieldIndex: firstErrorIdx,
     }
@@ -376,7 +377,7 @@ export function parseCronExpression(expr: string, mode: CronMode = 'auto'): Cron
     resolvedMode,
     expression: cleaned,
     fields: parsedFields,
-    summaryZh: buildSummaryZh(parsedFields, resolvedMode),
+    summaryText: buildSummaryEn(parsedFields, resolvedMode),
   }
 }
 

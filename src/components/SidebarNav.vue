@@ -41,8 +41,8 @@ const allowSidebar = computed(() => {
 })
 
 const navItems = [
-  { id: 'home', label: '首页', icon: Home, filled: true },
-  { id: 'blog', label: '文章', icon: FileText, filled: true },
+  { id: 'home', label: 'Home', icon: Home, filled: true },
+  { id: 'blog', label: 'Notes', icon: FileText, filled: true },
 ]
 
 const directories = computed<ArticleDirectory[]>(() => {
@@ -204,12 +204,12 @@ function toggleSidebar() {
       <span></span>
     </div>
 
-    <aside class="smart-sidebar" :aria-hidden="!isOpen" aria-label="侧边目录导航栏">
-      <nav class="sidebar-section nav-section" aria-label="页面导航">
+    <aside class="smart-sidebar" :aria-hidden="!isOpen" aria-label="Sidebar navigation">
+      <nav class="sidebar-section nav-section" aria-label="Page navigation">
         <p class="section-label">
           <span class="section-label-dot"></span>
-          导航
-          <span class="section-label-en">Navigate</span>
+          Navigation
+          <span class="section-label-en">Browse</span>
         </p>
         <button
           v-for="item in navItems"
@@ -228,10 +228,10 @@ function toggleSidebar() {
         <div class="section-title-row">
           <p class="section-label">
             <BookOpen :size="11" class="section-label-icon" />
-            目录
-            <span class="section-label-en">Categories</span>
+            Categories
+            <span class="section-label-en">Folders</span>
           </p>
-          <button class="add-directory-button" type="button" title="新建目录" @click="addDirectory">
+          <button class="add-directory-button" type="button" title="New category" @click="addDirectory">
             <Plus :size="13" />
           </button>
         </div>
@@ -263,7 +263,7 @@ function toggleSidebar() {
                 <button class="article-link" type="button" @click="handleArticle(article)">
                   {{ article.title }}
                 </button>
-                <label class="move-control" title="移动文章">
+                <label class="move-control" title="Move article">
                   <MoveRight :size="12" />
                   <select
                     :value="directory.id"
@@ -281,7 +281,7 @@ function toggleSidebar() {
                 </label>
               </div>
               <p v-if="!getDirectoryArticles(directory).length" class="empty-directory">
-                暂无文章，可从其他目录移动过来。
+                No articles yet. Move an article here from another folder.
               </p>
             </div>
           </section>

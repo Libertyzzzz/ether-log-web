@@ -38,11 +38,11 @@ export interface ToolItem {
 export const TOOLS_CATALOG: ToolItem[] = catalogData as ToolItem[]
 
 export const TOOL_CATEGORIES: Array<{ key: 'all' | ToolCategory; label: string }> = [
-  { key: 'all', label: '全部' },
-  { key: 'office', label: '办公' },
-  { key: 'creative', label: '创作' },
-  { key: 'finance', label: '理财' },
-  { key: 'developer', label: '开发' },
+  { key: 'all', label: 'All' },
+  { key: 'office', label: 'Office' },
+  { key: 'creative', label: 'Creative' },
+  { key: 'finance', label: 'Finance' },
+  { key: 'developer', label: 'Developer' },
 ]
 
 export function getToolBySlug(slug: string): ToolItem | undefined {

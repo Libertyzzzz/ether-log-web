@@ -54,7 +54,7 @@ function renderRecoveryChart() {
         const pt = Array.isArray(params) ? params[0] : params
         const val = pt?.data
         if (!Array.isArray(val)) return ''
-        return `回撤 <b>-${val[0]}%</b> · 回本需 <b>+${val[1]}%</b>`
+        return `Drawdown <b>-${val[0]}%</b> · Recovery <b>+${val[1]}%</b>`
       },
     },
     xAxis: {
@@ -134,7 +134,7 @@ const topupScenarios = computed(() =>
     const add = Math.round(topupForm.currentMarketValue * mult)
     const out = computeTopupOutcome(topupForm.currentMarketValue, topupForm.currentReturnPct, add)
     return {
-      label: `${mult}× 市值`,
+      label: `${mult}× Value`,
       addAmount: add,
       newReturnPct: out.newReturnPct,
       newNeedGain: out.newNeedGain,
@@ -216,13 +216,13 @@ function renderDcaChart() {
       axisLabel: {
         color: '#64748b',
         fontSize: 11,
-        formatter: (v: number) => (v >= 10000 ? `${(v / 10000).toFixed(0)}w` : String(v)),
+        formatter: (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)),
       },
       splitLine: { lineStyle: { color: 'rgba(148,163,184,0.14)' } },
     },
     series: [
       {
-        name: '预期总资产',
+        name: 'Projected Total',
         type: 'line',
         smooth: true,
         data: s.totals,
@@ -231,7 +231,7 @@ function renderDcaChart() {
         areaStyle: { color: 'rgba(16, 185, 129, 0.14)' },
       },
       {
-        name: '累计本金',
+        name: 'Principal Invested',
         type: 'line',
         smooth: true,
         data: s.principals,
@@ -243,7 +243,7 @@ function renderDcaChart() {
 }
 
 function formatMoney(val: number): string {
-  return `¥${Math.round(val).toLocaleString('zh-CN')}`
+  return `$${Math.round(val).toLocaleString('en-US')}`
 }
 
 watch(drawdownPct, () => {
@@ -299,14 +299,14 @@ onUnmounted(() => {
   <div class="fc-wrap">
     <!-- Top Bar: Segmented Tabs + Quiet Quant Lab Link -->
     <div class="fc-topbar">
-      <div class="fc-tabs" role="tablist" aria-label="基金测算模式">
-        <button type="button" class="fc-tab" :class="{ active: activeTab === 'recovery' }" @click="activeTab = 'recovery'">回本</button>
-        <button type="button" class="fc-tab" :class="{ active: activeTab === 'topup' }" @click="activeTab = 'topup'">补仓</button>
-        <button type="button" class="fc-tab" :class="{ active: activeTab === 'dca-kelly' }" @click="activeTab = 'dca-kelly'">定投 · 凯利</button>
+      <div class="fc-tabs" role="tablist" aria-label="Calculator modes">
+        <button type="button" class="fc-tab" :class="{ active: activeTab === 'recovery' }" @click="activeTab = 'recovery'">Recovery</button>
+        <button type="button" class="fc-tab" :class="{ active: activeTab === 'topup' }" @click="activeTab = 'topup'">Average Down</button>
+        <button type="button" class="fc-tab" :class="{ active: activeTab === 'dca-kelly' }" @click="activeTab = 'dca-kelly'">DCA · Kelly</button>
       </div>
 
       <a href="/quant-lab" class="fc-quant-link" @click.prevent="router.push('/quant-lab')">
-        <span>查看真实指数择时 · Quant Lab</span>
+        <span>Open Quant Lab</span>
         <ArrowUpRight :size="14" />
       </a>
     </div>
@@ -316,12 +316,12 @@ onUnmounted(() => {
       <div class="fc-card fc-hero-controls">
         <div class="fc-big-metrics">
           <div class="fc-metric">
-            <span>回撤</span>
+            <span>Drawdown</span>
             <strong class="neg">-{{ drawdownPct }}%</strong>
           </div>
           <span class="fc-metric-arrow">→</span>
           <div class="fc-metric">
-            <span>回本需涨</span>
+            <span>Gain to Break Even</span>
             <strong class="blue">+{{ recoveryGainPct.toFixed(2) }}%</strong>
           </div>
         </div>
@@ -341,8 +341,8 @@ onUnmounted(() => {
 
         <div class="fc-years-strip">
           <div v-for="row in cagrRecoveryRows" :key="row.annualRate" class="fc-year-cell">
-            <span>年化 {{ row.annualRate }}%</span>
-            <strong>{{ row.years }} 年</strong>
+            <span>@ {{ row.annualRate }}% CAGR</span>
+            <strong>{{ row.years }} yrs</strong>
           </div>
         </div>
       </div>
@@ -357,28 +357,28 @@ onUnmounted(() => {
       <div class="fc-card">
         <div class="fc-inputs-3">
           <label class="fc-input-item">
-            <span>当前市值</span>
+            <span>Current Value</span>
             <input v-model.number="topupForm.currentMarketValue" type="number" min="100" step="1000" />
           </label>
           <label class="fc-input-item">
-            <span>当前收益 (%)</span>
+            <span>Current P&amp;L (%)</span>
             <input v-model.number="topupForm.currentReturnPct" type="number" min="-90" max="200" step="1" />
           </label>
           <label class="fc-input-item">
-            <span>补仓金额</span>
+            <span>Capital to Add</span>
             <input v-model.number="topupForm.addAmount" type="number" min="0" step="1000" />
           </label>
         </div>
 
         <div class="fc-big-metrics compact">
           <div class="fc-metric">
-            <span>补仓后收益</span>
+            <span>New P&amp;L %</span>
             <strong :class="topupResult.newReturnPct < 0 ? 'neg' : 'pos'">
               {{ topupResult.newReturnPct >= 0 ? '+' : '' }}{{ topupResult.newReturnPct.toFixed(2) }}%
             </strong>
           </div>
           <div class="fc-metric">
-            <span>新回本涨幅</span>
+            <span>New Breakeven Gain</span>
             <strong class="blue">+{{ topupResult.newNeedGain.toFixed(2) }}%</strong>
           </div>
         </div>
@@ -388,10 +388,10 @@ onUnmounted(() => {
         <table class="fc-table">
           <thead>
             <tr>
-              <th>倍数</th>
-              <th>追加资金</th>
-              <th>新亏损</th>
-              <th>回本需涨</th>
+              <th>Scale</th>
+              <th>Added Cash</th>
+              <th>New P&amp;L</th>
+              <th>Breakeven Gain</th>
             </tr>
           </thead>
           <tbody>
@@ -411,41 +411,41 @@ onUnmounted(() => {
       <div class="fc-card">
         <div class="fc-inputs-3">
           <label class="fc-input-item">
-            <span>月定投 (元)</span>
+            <span>Monthly DCA ($)</span>
             <input v-model.number="dcaForm.monthlyAmount" type="number" min="100" step="500" />
           </label>
           <label class="fc-input-item">
-            <span>年限 (年)</span>
+            <span>Horizon (Yrs)</span>
             <input v-model.number="dcaForm.years" type="number" min="1" max="40" step="1" />
           </label>
           <label class="fc-input-item">
-            <span>预期年化 (%)</span>
+            <span>Expected CAGR (%)</span>
             <input v-model.number="dcaForm.annualReturnPct" type="number" min="0" max="40" step="0.5" />
           </label>
         </div>
 
         <div class="fc-big-metrics compact">
           <div class="fc-metric">
-            <span>期末总资产</span>
+            <span>Projected Value</span>
             <strong class="pos">{{ formatMoney(dcaSummary.finalValue) }}</strong>
           </div>
           <div class="fc-metric">
-            <span>复利盈利</span>
+            <span>Net Gain</span>
             <strong class="blue">+{{ formatMoney(dcaSummary.profit) }}</strong>
           </div>
         </div>
 
         <div class="fc-kelly-bar">
           <label class="fc-kelly-input">
-            <span>胜率%</span>
+            <span>Win %</span>
             <input v-model.number="dcaForm.winRatePct" type="number" min="1" max="99" step="1" />
           </label>
           <label class="fc-kelly-input">
-            <span>盈亏比</span>
+            <span>Payoff Ratio</span>
             <input v-model.number="dcaForm.payoffRatio" type="number" min="0.1" max="10" step="0.1" />
           </label>
           <div class="fc-kelly-result">
-            <span>1/4 凯利上限</span>
+            <span>1/4 Kelly Cap</span>
             <strong>{{ kellySummary.hasEdge ? `${kellySummary.quarterKellyPct.toFixed(1)}%` : '0%' }}</strong>
           </div>
         </div>

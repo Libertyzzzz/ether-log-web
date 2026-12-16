@@ -23,6 +23,7 @@ const QuantLabPage = defineAsyncComponent(() => import('./components/QuantLabPag
 const TripPlannerPage = defineAsyncComponent(() => import('./components/trip/TripPlannerPage.vue'))
 const ToolsHubPage = defineAsyncComponent(() => import('./components/tools/ToolsHubPage.vue'))
 const ToolDetailPage = defineAsyncComponent(() => import('./components/tools/ToolDetailPage.vue'))
+const KitchenPage = defineAsyncComponent(() => import('./components/kitchen/KitchenPage.vue'))
 const LoginModal = defineAsyncComponent(() => import('./components/LoginModal.vue'))
 const SearchModal = defineAsyncComponent(() => import('./components/SearchModal.vue'))
 const PublishModal = defineAsyncComponent(() => import('./components/PublishModal.vue'))
@@ -184,7 +185,7 @@ async function fetchCategories() {
   } catch (err) {
     console.warn('加载分类失败', err)
     if (!categories.value.length) {
-      categories.value = [{ id: 1, name: '未分类', sort: 0 }]
+      categories.value = [{ id: 1, name: 'Uncategorized', sort: 0 }]
     }
   }
 }
@@ -297,6 +298,7 @@ useRouteSeo(effectiveSeoPage, isArticleDetailOpen, currentToolSlug)
 const isAdminConsolePage = computed(
   () => currentPage.value.startsWith('dashboard') || currentPage.value.startsWith('system')
 )
+const isStandaloneAppPage = computed(() => currentPage.value === 'kitchen')
 
 watch([currentPage, isArticleDetailOpen], ([page, detailOpen]) => {
   if (page === 'blog' || detailOpen) {
@@ -953,7 +955,7 @@ async function handleLogin() {
   if (ok) {
     loginForm.email = ''
     loginForm.password = ''
-    showAppToast('登录成功！', 'success')
+    showAppToast('Signed in successfully', 'success')
     showLoginModal.value = false
     await Promise.all([fetchCategories(), fetchTags(), fetchPendingComments(true)])
     await fetchAdminArticles()
@@ -972,7 +974,7 @@ function handleLogout() {
   loginForm.password = ''
   router.push({ name: 'home' })
   closeArticleDetail()
-  showAppToast('已退出登录。', 'info')
+  showAppToast('Signed out', 'info')
 }
 
 const showSearchModal = ref(false)
@@ -1164,11 +1166,11 @@ onMounted(async () => {
     const detail = (evt as CustomEvent).detail
     const code = detail?.code
     if (code === 1004) {
-      showAppToast('登录已过期，请重新登录', 'info')
+      showAppToast('Session expired. Please sign in again.', 'info')
     } else if (code === 1003) {
-      showAppToast('登录态无效，请重新登录', 'info')
+      showAppToast('Invalid session. Please sign in again.', 'info')
     } else {
-      showAppToast('登录已过期，请重新登录', 'info')
+      showAppToast('Session expired. Please sign in again.', 'info')
     }
     showLoginModal.value = true
   })
@@ -1176,20 +1178,20 @@ onMounted(async () => {
   // 监听未登录提示事件
   window.addEventListener('auth:need-login', (evt: Event) => {
     const detail = (evt as CustomEvent).detail
-    showAppToast(detail?.message || '需要登录才能执行此操作', 'info')
+    showAppToast(detail?.message || 'Please sign in to continue.', 'info')
     showLoginModal.value = true
   })
 
   // 监听接口权限不足 (403) 事件
   window.addEventListener('api:forbidden', (evt: Event) => {
     const detail = (evt as CustomEvent).detail
-    const rawMessage = detail?.message || '抱歉，你没有该操作的权限'
-    if (rawMessage.includes('只读预览')) {
+    const rawMessage = detail?.message || 'You do not have permission for this action.'
+    if (rawMessage.includes('只读预览') || rawMessage.toLowerCase().includes('read-only')) {
       showAppToast(`🔒 ${rawMessage}`, 'info')
       return
     }
     const friendlyMessage = rawMessage.length > 60
-      ? '抱歉，你没有该操作的权限，请联系管理员授权'
+      ? 'You do not have permission for this action. Please contact an administrator.'
       : rawMessage
     showAppToast(`🚫 ${friendlyMessage}`, 'error')
   })
@@ -1273,7 +1275,7 @@ onUnmounted(() => {
   <div class="app-container">
     <div class="main-site-shell">
       <AppNavbar
-        v-if="!isAdminConsolePage"
+        v-if="!isAdminConsolePage && !isStandaloneAppPage"
         :is-logged-in="isLoggedIn"
         :login-user="loginUser"
         :show-user-menu="showUserMenu"
@@ -1491,6 +1493,12 @@ onUnmounted(() => {
           <DownloadsPage
             v-if="currentPage === 'downloads'"
           />
+          <KitchenPage
+            v-if="currentPage === 'kitchen'"
+            :is-logged-in="isLoggedIn"
+            :can-manage="canAccessDashboard"
+            @open-login="openLoginModal"
+          />
           <LegalPage
             v-if="currentPage === 'privacy' || currentPage === 'terms' || currentPage === 'refund'"
             :type="currentPage"
@@ -1498,11 +1506,11 @@ onUnmounted(() => {
           />
           <section v-if="currentPage === 'not-found' || isMissingArticle" class="not-found-page">
             <span class="not-found-code">404</span>
-            <h1>页面未找到</h1>
-            <p>你访问的内容可能已被移动、删除，或链接地址有误。</p>
+            <h1>Page Not Found</h1>
+            <p>The page you are looking for may have been moved, deleted, or does not exist.</p>
             <div class="not-found-actions">
-              <a class="not-found-btn primary" href="/" @click.prevent="navigateToSection('home')">返回首页</a>
-              <a class="not-found-btn" href="/blog" @click.prevent="navigateToSection('blog')">浏览博客</a>
+              <a class="not-found-btn primary" href="/" @click.prevent="navigateToSection('home')">Back to Home</a>
+              <a class="not-found-btn" href="/tools" @click.prevent="navigateToSection('tools')">Explore Tools</a>
             </div>
           </section>
           <ContactSection v-if="false" />
@@ -1568,7 +1576,7 @@ onUnmounted(() => {
         @cancel="showDeleteConfirm = false"
       />
 
-      <AIAssistant />
+      <AIAssistant v-if="!isStandaloneAppPage" />
     </div>
   </div>
 </template>

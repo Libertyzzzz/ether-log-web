@@ -1,297 +1,297 @@
 [
   {
     "slug": "excel-merge",
-    "name": "Excel / CSV 合并与清洗",
-    "shortName": "表格合并",
-    "tagline": "多表合并 · 表头对齐 · 去重去空行",
-    "description": "支持批量拖入多个 .xlsx / .xls / .csv 表格，在浏览器本地按表头智能合并、自动去重与清除空行，实时预览结果后一键导出新 Excel 或 CSV，数据全程不离开本地。",
+    "name": "Excel & CSV Merger",
+    "shortName": "Merge Sheets",
+    "tagline": "Merge multi-sheet workbooks · Align headers · Deduplicate",
+    "description": "Drag and drop multiple .xlsx, .xls, or .csv files to merge them directly in your browser. Automatically align mismatched column headers, deduplicate rows, remove blanks, and export a clean Excel workbook or CSV without uploading anything.",
     "category": "office",
-    "categoryLabel": "办公",
-    "badge": "本地 0 上传",
+    "categoryLabel": "Office",
+    "badge": "100% Local",
     "accentColor": "#10b981",
     "features": [
-      "多 Sheet 选择与排序",
-      "按表头自动对齐字段",
-      "一键去重与去空行",
-      "导出 .xlsx / .csv"
+      "Multi-sheet selection & ordering",
+      "Smart column header alignment",
+      "One-click deduplication & blank row removal",
+      "Export as .xlsx or .csv"
     ],
-    "seoTitle": "免费在线 Excel / CSV 多表合并与去重工具（文件不上传）— NEXTIFY Tools",
-    "seoDescription": "纯前端本地运行的 Excel 合并与数据清洗工具，支持多个 xlsx、xls、csv 文件按表头对齐合并、去除重复行和空行，保护隐私不上传服务器。",
-    "keywords": ["Excel合并", "多表格合并", "CSV合并", "表格去重", "xlsx在线合并"],
+    "seoTitle": "Free Online Excel & CSV Merger (No File Upload) — NEXTIFY Tools",
+    "seoDescription": "Merge multiple Excel (.xlsx, .xls) and CSV files securely in your browser. Align headers, remove duplicates and empty rows, and export locally with zero server uploads.",
+    "keywords": ["excel merger", "combine csv files", "merge xlsx online", "deduplicate spreadsheet", "client-side excel tool"],
     "faqs": [
       {
-        "q": "把公司财务或业务表格拖进来安全吗？",
-        "a": "非常安全。本工具完全基于浏览器本地 SheetJS 引擎解析和重写二进制数据，没有任何网络上传接口，甚至断网后依然可以合并导出。"
+        "q": "Is it safe to drop sensitive company or financial spreadsheets here?",
+        "a": "Yes. Parsing and rebuilding happen 100% locally in your browser using SheetJS. Nothing is uploaded to any server—it even works offline once loaded."
       },
       {
-        "q": "不同表格的列顺序不一致能合并吗？",
-        "a": "可以。开启「表头对齐」后，系统会自动汇总所有表格的列名作为总表头，按列名准确落位，缺失列自动留空。"
+        "q": "Can I merge spreadsheets whose columns are in different orders?",
+        "a": "Yes. Enable Header Alignment to collect all column names into a unified schema so every row maps to the right column automatically."
       }
     ]
   },
   {
     "slug": "pdf-studio",
-    "name": "PDF 合并与拆分工作台",
-    "shortName": "PDF 处理",
-    "tagline": "多文档排序合并 · 可视化选页提取",
-    "description": "浏览器本地无损处理 PDF 文档：支持拖入多份 PDF 自由调整前后顺序并合并导出；或导入单份 PDF，通过点击页码卡片或输入页码范围提取指定页面生成新文件。",
+    "name": "PDF Merge & Split",
+    "shortName": "PDF Studio",
+    "tagline": "Reorder & merge PDFs · Visual page extraction",
+    "description": "Lossless client-side PDF toolkit: combine multiple PDF documents in any order, or load a single PDF to visually select page cards or enter page ranges to extract a clean new file right in your browser.",
     "category": "office",
-    "categoryLabel": "办公",
-    "badge": "无损矢量合并",
+    "categoryLabel": "Office",
+    "badge": "Lossless Vector",
     "accentColor": "#ef4444",
     "features": [
-      "多 PDF 拖拽排序合并",
-      "点击页码卡片可视化拆分",
-      "支持 1-3, 5 页码范围",
-      "本地生成不上传"
+      "Drag-and-reorder multi-PDF merge",
+      "Visual page card picker for splitting",
+      "Custom page ranges (e.g. 1-3, 5)",
+      "Generated locally with zero uploads"
     ],
-    "seoTitle": "免费在线 PDF 合并与拆分提取工具（免登录不限页数）— NEXTIFY Tools",
-    "seoDescription": "无需上传文件到服务器，直接在浏览器本地完成多个 PDF 无损合并排序，以及按页码或单双页快速拆分提取 PDF。",
-    "keywords": ["PDF合并", "PDF拆分", "PDF提取页面", "免费在线PDF工具"],
+    "seoTitle": "Free Online PDF Merger & Splitter (No Watermark, No Upload) — NEXTIFY Tools",
+    "seoDescription": "Merge multiple PDFs or split specific pages right in your browser using lossless pdf-lib processing. No sign-up, no watermarks, and zero server uploads.",
+    "keywords": ["merge pdf online", "split pdf pages", "extract pdf pages", "private pdf tool", "lossless pdf merger"],
     "faqs": [
       {
-        "q": "合并或拆分后的 PDF 会降低画质或带水印吗？",
-        "a": "不会。底层使用 pdf-lib 直接拷贝原始 PDF 页面对象，保持原有文字可选、矢量图形清晰度，且无任何水印与页数限制。"
+        "q": "Does merging or splitting reduce quality or add watermarks?",
+        "a": "No. Powered by pdf-lib, it copies raw PDF page objects intact—preserving selectable text, vector sharpness, and zero watermarks."
       },
       {
-        "q": "为什么个别加密 PDF 无法读取？",
-        "a": "如果 PDF 设置了打开密码或强权限加密，浏览器无法在未解密状态下读取页面结构；请先解除密码后再合并或拆分。"
+        "q": "Why can't an encrypted PDF be loaded?",
+        "a": "Browsers cannot parse page trees of password-protected or strongly encrypted PDFs without decryption. Remove the open password first and retry."
       }
     ]
   },
   {
     "slug": "image-compress",
-    "name": "图片批量压缩 & 转 WebP",
-    "shortName": "图片压缩",
-    "tagline": "高画质瘦身 · 批量转 WebP / JPEG",
-    "description": "利用浏览器原生高清绘图管线批量压缩 PNG / JPEG / WebP 图片并限制最大边长，实时对比压缩前后的分辨率与体积节省比例，一键打包或逐张导出。",
+    "name": "Image Compressor & WebP Converter",
+    "shortName": "Image Studio",
+    "tagline": "Crisp shrinking · Batch convert to WebP / JPEG",
+    "description": "Batch compress PNG, JPEG, and WebP images using your browser's native Canvas pipeline. Cap max dimensions, compare before/after file sizes side-by-side, and export individually or in bulk.",
     "category": "office",
-    "categoryLabel": "办公",
-    "badge": "批量转 WebP",
+    "categoryLabel": "Office",
+    "badge": "Batch WebP",
     "accentColor": "#0ea5e9",
     "features": [
-      "输出 WebP / JPEG / PNG",
-      "滑块精细调节压缩率",
-      "一键限制最大宽度",
-      "本地批量预览下载"
+      "Export as WebP, JPEG, or PNG",
+      "Fine-grained quality slider",
+      "Max-width resizing preset",
+      "Local batch preview & download"
     ],
-    "seoTitle": "在线图片批量无损压缩与转 WebP 工具 — NEXTIFY Tools",
-    "seoDescription": "免费在线图片批量压缩瘦身工具，支持将 PNG、JPG 一键转为高性价比 WebP 格式并按最大宽度缩放，浏览器本地处理隐私安全。",
-    "keywords": ["图片压缩", "在线转WebP", "PNG压缩", "JPG瘦身", "前端图片压缩"],
+    "seoTitle": "Online Batch Image Compressor & WebP Converter — NEXTIFY Tools",
+    "seoDescription": "Compress PNG and JPG images or batch-convert them to lightweight WebP directly in your browser. Resize max width cleanly without uploading files.",
+    "keywords": ["image compressor", "convert png to webp", "jpg optimizer", "batch image resize", "local image compression"],
     "faqs": [
       {
-        "q": "博客和网页插图推荐使用什么参数？",
-        "a": "推荐输出格式选 WebP、画质 80%–85%、最大宽度 1920px，通常能在肉眼几乎无差异的前提下把截图或照片体积缩减 65%–85%。"
+        "q": "What settings work best for web articles and product screenshots?",
+        "a": "Try WebP format at 80%–85% quality with a 1920px max width. It typically cuts file size by 65%–85% with virtually indistinguishable sharpness."
       },
       {
-        "q": "PNG 透明背景会被涂黑吗？",
-        "a": "输出选择 WebP 或 PNG 时会完整保留透明通道；仅当主动转为 JPEG 格式时会自动填充白色背景。"
+        "q": "Does PNG transparency turn black?",
+        "a": "No when exporting to WebP or PNG—alpha transparency is preserved. Only JPEG fills transparent pixels with a clean white backdrop."
       }
     ]
   },
   {
     "slug": "card-studio",
-    "name": "卡片工坊 Card Studio",
-    "shortName": "卡片工坊",
-    "tagline": "金句、观点与封面图一键导出",
-    "description": "面向创作者、技术博主与产品演示的纯前端图文卡片工坊。内置 4 套高质感排版模板与 8 种精选背景，支持本地头像上传与 2× 高清 PNG 一键导出或复制到剪贴板。",
+    "name": "Quote & Social Card Maker",
+    "shortName": "Card Studio",
+    "tagline": "One-click 2x PNG quote cards, threads & covers",
+    "description": "A clean client-side card studio for writers, founders, and creators. Choose from 4 curated layout templates and 8 gradient backdrops, upload a local avatar, and export crisp 2× Retina PNGs or copy straight to clipboard.",
     "category": "creative",
-    "categoryLabel": "创作",
-    "badge": "2× 高清 PNG",
+    "categoryLabel": "Creative",
+    "badge": "2x Retina PNG",
     "accentColor": "#3b82f6",
     "features": [
-      "4 套原创排版模板",
-      "8 款精选背景与暗色模式",
-      "本地文件读取零上传",
-      "2× 高清导出与一键复制"
+      "4 editorial layout templates",
+      "8 curated backdrops & dark theme",
+      "Local avatar reading (zero uploads)",
+      "2x Retina PNG export & clipboard copy"
     ],
-    "seoTitle": "在线图文卡片生成器（金句 / 推文 / 知识封面）— NEXTIFY Tools",
-    "seoDescription": "免费在线创作高颜值金句卡片、社交观点图、小红书知识封面与产品演示对话图，100% 浏览器本地渲染，支持 2× 高清 PNG 下载。",
-    "keywords": ["金句卡片生成器", "图文卡片制作", "小红书封面生成器", "社交观点图", "NEXTIFY Tools"],
+    "seoTitle": "Quote & Social Card Maker (2x Retina PNG Export) — NEXTIFY Tools",
+    "seoDescription": "Create sleek quote cards, social posts, and cover graphics locally in your browser with custom gradients, typography, and 2x PNG download.",
+    "keywords": ["quote card maker", "social post generator", "tweet image maker", "cover image studio", "NEXTIFY Tools"],
     "faqs": [
       {
-        "q": "卡片中的文字和本地上传的头像会发送到服务器吗？",
-        "a": "完全不会。所有文字编辑、头像读取以及 html2canvas 绘图都在你的浏览器本地完成，不会向服务端上传任何内容。"
+        "q": "Are my quote text and uploaded avatar sent to a server?",
+        "a": "Never. Text editing, image reading, and html2canvas rendering happen completely inside your browser."
       },
       {
-        "q": "导出的图片清晰度如何？",
-        "a": "默认按 2 倍像素比（scale=2）渲染高清 PNG，并支持切换 3:4 竖版封面、1:1 方卡、16:9 横图或自适应高度。"
+        "q": "What resolution and aspect ratios are supported?",
+        "a": "Cards export at 2× pixel density (Retina PNG) and support 3:4 portrait, 1:1 square, 16:9 widescreen, or auto height."
       }
     ]
   },
   {
     "slug": "qr-studio",
-    "name": "高颜值二维码工坊 QR Studio",
-    "shortName": "艺术二维码",
-    "tagline": "渐变圆点码元，支持 PNG / SVG",
-    "description": "支持网址、纯文本、Wi-Fi 自动连网与 vCard 电子名片的现代二维码生成器。提供方块、圆点、柔角三种码元形态、多款线性渐变主题以及本地 Logo 嵌入，支持 1024px 高清 PNG 与无损矢量 SVG 下载。",
+    "name": "Custom QR Code Studio",
+    "shortName": "QR Studio",
+    "tagline": "Gradient dots & soft corners · PNG & SVG",
+    "description": "Generate modern custom QR codes for URLs, plain text, Wi-Fi auto-join, and vCard contacts. Customize dot modules, linear gradients, and center logos, then download 1024px PNG or lossless vector SVG.",
     "category": "creative",
-    "categoryLabel": "创作",
+    "categoryLabel": "Creative",
     "badge": "PNG + SVG",
     "accentColor": "#f59e0b",
     "features": [
-      "网址 / 文本 / Wi-Fi / 名片",
-      "圆点 / 柔角 / 渐变码元",
-      "棱镜徽标或本地 Logo",
-      "PNG & 纯净 SVG 导出"
+      "URL, Text, Wi-Fi & vCard payloads",
+      "Dots, rounded, and gradient styles",
+      "Center monogram or custom logo",
+      "1024px PNG & clean SVG export"
     ],
-    "seoTitle": "高颜值艺术二维码生成器（渐变 / 圆点 / SVG 导出）— NEXTIFY Tools",
-    "seoDescription": "在线免费生成高颜值自定义二维码，支持链接、Wi-Fi 扫码连接、vCard 电子名片，自由定制渐变色、圆点码元与中心 Logo，支持高清 PNG 与矢量 SVG 导出。",
-    "keywords": ["艺术二维码生成器", "SVG二维码生成", "WiFi二维码制作", "带Logo二维码"],
+    "seoTitle": "Custom QR Code Generator (Gradients, Logo & SVG Export) — NEXTIFY Tools",
+    "seoDescription": "Create styled QR codes for links, Wi-Fi networks, and vCards with dot patterns, custom gradients, and embedded logos. Export 1024px PNG or vector SVG.",
+    "keywords": ["custom qr generator", "svg qr code", "wifi qr code maker", "qr code with logo"],
     "faqs": [
       {
-        "q": "嵌入中心 Logo 后会影响扫码识别率吗？",
-        "a": "不会。启用中心徽标后会自动升至 H 级高容错（支持最多 30% 遮挡），并保留安全白边。"
+        "q": "Will adding a center logo break QR scanning?",
+        "a": "No. Enabling a center badge automatically upgrades error correction to Level H (up to 30% redundancy) and preserves quiet-zone margins."
       },
       {
-        "q": "导出 PNG 和 SVG 有什么区别？",
-        "a": "1024px PNG 适合发微信或插图；SVG 是无限放大不失真的矢量格式，适合印刷或设计软件二次编辑。"
+        "q": "When should I download PNG vs SVG?",
+        "a": "Use 1024px PNG for social sharing and decks; use SVG for print materials, Figma, or Illustrator where infinite scaling matters."
       }
     ]
   },
   {
     "slug": "fund-calc",
-    "name": "基金回撤与补仓计算器",
-    "shortName": "基金计算器",
-    "tagline": "回本涨幅、补仓与定投测算",
-    "description": "专为场外指数与权益基金投资者打造的数学测算工具：直观揭示「亏损与回本」的非对称数学规律，精确计算补仓后的摊薄收益与回本阈值，并提供月定投复利曲线与 1/4 凯利仓位上限参考。",
+    "name": "Drawdown & DCA Calculator",
+    "shortName": "DCA Calculator",
+    "tagline": "Recovery math · Cost-basis averaging · Kelly sizing",
+    "description": "A quantitative math workbench for index and equity investors: visualize asymmetric drawdown-to-recovery math, model cost-basis dilution when adding capital, project monthly DCA compounding, and check Quarter-Kelly position sizing.",
     "category": "finance",
-    "categoryLabel": "理财",
-    "badge": "联动 Quant Lab",
+    "categoryLabel": "Finance",
+    "badge": "Pairs w/ Quant Lab",
     "accentColor": "#10b981",
     "features": [
-      "回撤—回本非线性曲线",
-      "补仓摊薄成本对比表",
-      "定投复利收益图表",
-      "1/4 凯利仓位风控参考"
+      "Drawdown vs. breakeven curve",
+      "Cost-basis averaging simulator",
+      "Monthly DCA compounding chart",
+      "Quarter-Kelly position sizing guide"
     ],
-    "seoTitle": "基金回撤回本计算器 & 补仓成本摊薄测算 — NEXTIFY Tools",
-    "seoDescription": "在线计算基金亏损后需要涨多少才回本、补仓加仓后新持仓成本降幅、月定投复利曲线以及四分之一凯利仓位建议。",
-    "keywords": ["基金回本计算器", "补仓成本计算器", "定投复利计算器", "凯利公式仓位", "回撤测算"],
+    "seoTitle": "Drawdown Recovery & DCA Cost-Basis Calculator — NEXTIFY Tools",
+    "seoDescription": "Calculate exact gain required to recover from portfolio drawdown, simulate averaging down your cost basis, project DCA compounding, and compute Quarter-Kelly sizing.",
+    "keywords": ["drawdown recovery calculator", "dca calculator", "average cost calculator", "kelly criterion sizing"],
     "faqs": [
       {
-        "q": "为什么跌 30% 后需要涨 42.86% 才能回本？",
-        "a": "设回撤为 d，回本所需涨幅为 d / (1 - d)。跌 30% 后净值剩余 70%，从 0.70 涨回 1.00 需要增长 0.30 / 0.70 ≈ 42.86%。"
+        "q": "Why does a 30% drop require a +42.86% gain to break even?",
+        "a": "For a drawdown d, recovery gain equals d / (1 - d). Falling 30% leaves 0.70 of initial value, so climbing back to 1.00 requires 0.30 / 0.70 ≈ +42.86%."
       },
       {
-        "q": "如何结合站内的 Quant Lab 使用？",
-        "a": "测算好补仓与回撤承受度后，可点击右上角前往 Quant Lab 查看沪深300、科创50、恒生科技与红利低波100 的实时择时赔率。"
+        "q": "Is this financial advice?",
+        "a": "No. All formulas, curves, and Kelly sizing ratios are purely mathematical reference tools—always make investment decisions based on your own risk tolerance."
       }
     ]
   },
   {
     "slug": "cron-parser",
-    "name": "Cron 表达式解析器",
-    "shortName": "Cron 解析",
-    "tagline": "5/6位语义翻译与触发时间",
-    "description": "零延迟的 Cron 定时任务解析与校验工作台。自动识别标准 5 位 Unix Cron 与 6 位 Spring/Quartz Cron，逐段拆解每个字段含义并翻译为通顺中文，实时推算未来 10 次精准触发时间。",
+    "name": "Cron Expression Parser",
+    "shortName": "Cron Parser",
+    "tagline": "5/6-field plain-English breakdown & next 10 runs",
+    "description": "Zero-latency Cron expression parser and validator. Automatically detects standard 5-field Unix Crontab and 6-field Spring/Quartz @Scheduled expressions, translates each field into plain English, and computes the next 10 execution timestamps.",
     "category": "developer",
-    "categoryLabel": "开发",
-    "badge": "5位 / 6位",
+    "categoryLabel": "Developer",
+    "badge": "5 / 6 Field",
     "accentColor": "#6366f1",
     "features": [
-      "Unix 5位 & Spring 6位",
-      "中文语义精准翻译",
-      "未来 10 次触发时间",
-      "@Scheduled 一键复制"
+      "Unix 5-field & Spring 6-field",
+      "Plain-English schedule breakdown",
+      "Next 10 run timestamps preview",
+      "One-click @Scheduled snippet copy"
     ],
-    "seoTitle": "Cron 表达式在线解析与触发时间校验（支持 Spring 6位）— NEXTIFY Tools",
-    "seoDescription": "免费在线 Cron 表达式解析工具，同时支持 Linux Crontab 5 位与 Java Spring @Scheduled 6 位格式，实时生成中文说明与未来 10 次执行时间表。",
-    "keywords": ["Cron表达式解析", "Crontab生成器", "Spring Cron校验", "定时任务时间计算"],
+    "seoTitle": "Cron Expression Parser & Next Runs Calculator (Unix & Spring) — NEXTIFY Tools",
+    "seoDescription": "Parse and validate 5-field Linux Crontab and 6-field Spring @Scheduled expressions in plain English and preview the next 10 run times locally.",
+    "keywords": ["cron expression parser", "crontab guru", "spring cron validator", "cron next runs"],
     "faqs": [
       {
-        "q": "5 位 Linux Cron 和 6 位 Spring Cron 有什么区别？",
-        "a": "5 位依次为「分 时 日 月 周」；Spring Boot @Scheduled 6 位首位增加了「秒」，即「秒 分 时 日 月 周」。"
+        "q": "What is the difference between 5-field Unix Cron and 6-field Spring Cron?",
+        "a": "Unix Cron uses 5 fields (Minute Hour Day Month Weekday). Spring @Scheduled adds Seconds at the start: Second Minute Hour Day Month Weekday."
       },
       {
-        "q": "星期字段 0 和 7 代表哪一天？",
-        "a": "在标准 Cron 中 0 与 7 均代表周日（SUN），1–6 代表周一至周六。"
+        "q": "What do 0 and 7 mean in the Weekday field?",
+        "a": "Both 0 and 7 represent Sunday (SUN) in standard Cron syntax, while 1–6 represent Monday through Saturday."
       }
     ]
   },
   {
     "slug": "jwt-decoder",
-    "name": "JWT Token 解析与验签",
-    "shortName": "JWT 解析",
-    "tagline": "Header/Payload 解码与 HS256 验签",
-    "description": "本地解码 JSON Web Token（JWT）的 Header 与 Payload 声明，自动高亮签名状态、将 iat / exp / nbf 时间戳转换为直观本地时间与过期倒计时，并支持使用 Web Crypto 原生验证 HS256 签名。",
+    "name": "JWT Token Decoder & Verifier",
+    "shortName": "JWT Decoder",
+    "tagline": "Header/Payload inspection & local HS256 check",
+    "description": "Decode JSON Web Token (JWT) headers and payload claims locally in your browser. Inspect syntax-highlighted segments, convert iat/exp/nbf timestamps to readable dates with countdowns, and verify HS256 signatures via native Web Crypto.",
     "category": "developer",
-    "categoryLabel": "开发",
-    "badge": "WebCrypto 验签",
+    "categoryLabel": "Developer",
+    "badge": "WebCrypto Verify",
     "accentColor": "#8b5cf6",
     "features": [
-      "三段式彩色结构高亮",
-      "过期时间与 iat 自动翻译",
-      "HS256 Secret 原生验签",
-      "Token 不离开本机"
+      "Color-coded 3-part token viewer",
+      "Automatic exp/iat/nbf date translation",
+      "Native WebCrypto HS256 verification",
+      "Tokens never leave your browser"
     ],
-    "seoTitle": "JWT Token 在线解析解码与 HS256 验签工具 — NEXTIFY Tools",
-    "seoDescription": "安全纯前端的 JWT (JSON Web Token) 在线解码器，支持实时解析 Header/Payload、校验 exp 过期状态以及本地 HS256 密钥验签。",
-    "keywords": ["JWT解析", "JWT在线解码", "JWT验签", "JSON Web Token工具"],
+    "seoTitle": "JWT Token Decoder & HS256 Verifier (Client-Side) — NEXTIFY Tools",
+    "seoDescription": "Decode JWT headers and claims, check expiration countdowns, and verify HS256 signatures securely in browser memory using native Web Crypto.",
+    "keywords": ["jwt decoder", "json web token parser", "hs256 jwt verifier", "inspect jwt claims"],
     "faqs": [
       {
-        "q": "在这里粘贴生产环境的 JWT Token 和 Secret 安全吗？",
-        "a": "所有 Base64URL 解码与 Web Crypto HMAC-SHA256 验签计算全部在本地浏览器内存执行，不会向任何服务器发送 Token 或密钥。"
+        "q": "Is it safe to paste production JWTs or HMAC secrets here?",
+        "a": "Yes. All Base64URL decoding and Web Crypto HMAC-SHA256 verification happen locally in browser memory—nothing is transmitted over the network."
       },
       {
-        "q": "为什么没有 Secret 也能看到 Payload 内容？",
-        "a": "JWT 的 Header 与 Payload 默认只是 Base64URL 编码而非加密，任何拿到 Token 的客户端都能解码内容；Secret 仅用于验证内容未被篡改。"
+        "q": "Why can anyone decode Header and Payload without the secret?",
+        "a": "Standard JWTs use Base64URL encoding, not encryption, for Header and Payload. The secret only signs and verifies that the token hasn't been tampered with."
       }
     ]
   },
   {
     "slug": "timestamp",
-    "name": "UNIX 时间戳转换工具",
-    "shortName": "时间戳",
-    "tagline": "秒/毫秒实时时钟与日期互转",
-    "description": "提供毫秒跳动的实时 UNIX Epoch 时钟，自动识别 10 位秒级与 13 位毫秒级时间戳并双向转换为本地时间、UTC 与 ISO 8601 格式，支持一键暂停与常用整点快捷填充。",
+    "name": "Unix Timestamp Converter",
+    "shortName": "Timestamp",
+    "tagline": "Live Epoch clock · Seconds & ms conversion",
+    "description": "Developer timestamp utility featuring a live millisecond Epoch clock, automatic detection of 10-digit seconds vs. 13-digit milliseconds, and instant conversion between Unix timestamps, local time, UTC, and ISO 8601.",
     "category": "developer",
-    "categoryLabel": "开发",
-    "badge": "10位 / 13位",
+    "categoryLabel": "Developer",
+    "badge": "10 / 13 Digit",
     "accentColor": "#06b6d4",
     "features": [
-      "实时跳动 Epoch 时钟",
-      "自动识别秒级与毫秒级",
-      "本地 / UTC / ISO 8601",
-      "一键快捷复制"
+      "Live ticking Unix Epoch clock",
+      "Auto-detect seconds & milliseconds",
+      "Local time, UTC & ISO 8601 output",
+      "Quick presets & one-click copy"
     ],
-    "seoTitle": "UNIX 时间戳在线转换器（秒 / 毫秒实时双向互转）— NEXTIFY Tools",
-    "seoDescription": "开发者常用的 UNIX 时间戳在线转换工具，支持实时时间戳获取、10位秒级与13位毫秒级自动识别，以及北京时间和 UTC/ISO8601 互转。",
-    "keywords": ["UNIX时间戳转换", "时间戳在线工具", "毫秒时间戳转换", "Epoch时间转换"],
+    "seoTitle": "Unix Timestamp Converter (Seconds & Milliseconds) — NEXTIFY Tools",
+    "seoDescription": "Convert between 10-digit seconds or 13-digit millisecond Unix timestamps and human-readable Local, UTC, and ISO 8601 dates with a live Epoch clock.",
+    "keywords": ["unix timestamp converter", "epoch converter", "milliseconds to date", "iso 8601 timestamp"],
     "faqs": [
       {
-        "q": "10 位时间戳和 13 位时间戳有什么区别？",
-        "a": "10 位表示自 1970-01-01 00:00:00 UTC 起经过的秒数（常见于 Unix/MySQL/Go/Python）；13 位精确到毫秒（常见于 Java/JavaScript）。输入超过 11 位数字时本工具会自动按毫秒识别。"
+        "q": "What is the difference between 10-digit and 13-digit Unix timestamps?",
+        "a": "10-digit timestamps count whole seconds since 1970-01-01 00:00:00 UTC (common in Linux, MySQL, Go, Python); 13-digit timestamps count milliseconds (Java, JavaScript)."
       }
     ]
   },
   {
     "slug": "md5-hash",
-    "name": "MD5 / SHA-256 摘要校验",
-    "shortName": "MD5 摘要",
-    "tagline": "32/16位大小写 · 本地文件哈希比对",
-    "description": "纯前端实现的标准 RFC 1321 MD5 与 SHA-256 计算工具。支持文本加盐生成 32 位 / 16 位大小写摘要，并可直接拖入任意本地文件计算哈希并与期望值实时比对校验一致性。",
+    "name": "MD5 & SHA-256 Hash Generator",
+    "shortName": "Hash & MD5",
+    "tagline": "32/16-char upper/lower · Local file checksum",
+    "description": "Compute RFC 1321 MD5 (32-char and 16-char, uppercase/lowercase) and SHA-256 hashes right in your browser. Optionally add a salt, or drop any local file to generate its checksum and verify against an expected hash.",
     "category": "developer",
-    "categoryLabel": "开发",
-    "badge": "文本 & 文件",
+    "categoryLabel": "Developer",
+    "badge": "Text & File",
     "accentColor": "#ec4899",
     "features": [
-      "32位 / 16位大小写全输出",
-      "同步计算 SHA-256",
-      "支持本地文件哈希计算",
-      "期望值一键校验比对"
+      "32-char & 16-char upper/lowercase MD5",
+      "Simultaneous SHA-256 output",
+      "Local file checksum calculation",
+      "Instant expected-hash verification"
     ],
-    "seoTitle": "在线 MD5 加密摘要与本地文件哈希校验工具 — NEXTIFY Tools",
-    "seoDescription": "免费在线计算文本或本地文件的 MD5（32位/16位大小写）与 SHA-256 摘要值，支持加盐计算和期望哈希比对，文件不上传服务器。",
-    "keywords": ["MD5在线计算", "MD5文件校验", "SHA256校验", "16位32位MD5"],
+    "seoTitle": "MD5 & SHA-256 Online Hash Generator & File Checksum — NEXTIFY Tools",
+    "seoDescription": "Generate 32/16-char MD5 and SHA-256 hashes for strings or local files in your browser and verify checksums instantly with zero file uploads.",
+    "keywords": ["md5 generator", "sha256 hash", "file checksum verifier", "16 char md5"],
     "faqs": [
       {
-        "q": "32 位 MD5 和 16 位 MD5 有什么关系？",
-        "a": "16 位 MD5 实质上是标准 32 位十六进制 MD5 结果截取中间的第 9 到第 24 位字符（索引 8..24）。"
+        "q": "How are 32-character and 16-character MD5 hashes related?",
+        "a": "A 16-character MD5 string is simply the middle 16 characters (indices 8..24) of the standard 32-character hexadecimal MD5 digest."
       },
       {
-        "q": "校验本地安装包时文件会上传吗？",
-        "a": "不会。浏览器通过 FileReader / ArrayBuffer 直接在内存中读取文件字节计算 MD5 与 SHA-256。"
+        "q": "Are files uploaded when verifying a checksum?",
+        "a": "No. Your browser reads the file bytes into local memory via FileReader/ArrayBuffer and computes MD5 and SHA-256 locally."
       }
     ]
   }

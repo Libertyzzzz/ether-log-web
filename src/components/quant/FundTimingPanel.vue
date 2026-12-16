@@ -61,9 +61,17 @@ const editForm = reactive<{
 })
 
 const tierLabelMap: Record<VolatilityTier, string> = {
-  high: '高波',
-  medium: '中波',
-  low: '低波',
+  high: 'High Vol',
+  medium: 'Med Vol',
+  low: 'Low Vol',
+}
+
+const signalLabelMap: Record<FundSignalLevel, string> = {
+  strong_buy: 'Strong Buy',
+  accumulate: 'Accumulate',
+  hold: 'Hold',
+  take_profit: 'Take Profit',
+  exit_warn: 'Exit Warning',
 }
 
 const signalClassMap: Record<FundSignalLevel, string> = {
@@ -193,7 +201,7 @@ async function fetchTimingData(force = false) {
       force,
     })
   } catch (err: any) {
-    errorMessage.value = err?.message || '场外基金择时数据加载失败'
+    errorMessage.value = err?.message || 'Failed to load off-exchange fund timing analysis'
   } finally {
     loading.value = false
     refreshing.value = false
@@ -276,7 +284,7 @@ function submitEditModal() {
 
   savePrefs()
   closeEditModal()
-  toast(`已更新「${editingFund.value.name}」参数与持仓参考`, 'success')
+  toast(`Updated parameters and position notes for ${editingFund.value.name}`, 'success')
   void fetchTimingData(false)
 }
 
@@ -286,7 +294,7 @@ function resetSingleOverride() {
   delete overridesMap.value[key]
   savePrefs()
   closeEditModal()
-  toast(`已恢复「${editingFund.value.name}」默认阈值`, 'info')
+  toast(`Reset default thresholds for ${editingFund.value.name}`, 'info')
   void fetchTimingData(false)
 }
 
@@ -329,38 +337,38 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="fund-timing-cockpit" aria-label="场外基金赔率择时雷达">
+  <section class="fund-timing-cockpit" aria-label="Off-Exchange Fund Odds & Timing Radar">
     <!-- Top Decision Bar -->
     <header class="ft-topbar">
       <div class="ft-topbar-left">
         <div class="ft-title-row">
           <span class="ft-title">
             <Target :size="15" />
-            场外基金赔率择时
+            Fund Odds &amp; Timing
           </span>
           <div v-if="data" class="ft-count-pills">
-            <span class="count-pill is-buy">可买 {{ data.summary.buyCount }}</span>
-            <span class="count-pill is-hold">观望 {{ data.summary.holdCount }}</span>
-            <span class="count-pill is-sell">止盈退出 {{ data.summary.takeProfitCount + data.summary.exitWarnCount }}</span>
+            <span class="count-pill is-buy">Buy {{ data.summary.buyCount }}</span>
+            <span class="count-pill is-hold">Hold {{ data.summary.holdCount }}</span>
+            <span class="count-pill is-sell">Take Profit / Exit {{ data.summary.takeProfitCount + data.summary.exitWarnCount }}</span>
           </div>
         </div>
         <p v-if="data" class="ft-headline">
           {{ data.summary.headline }}
           <span v-if="data.summary.hottestOpportunity" class="ft-hot-tag">
-            · 赔率最高：{{ data.summary.hottestOpportunity }}
+            · Top Odds: {{ data.summary.hottestOpportunity }}
           </span>
         </p>
       </div>
 
       <div class="ft-controls">
-        <div class="seg-group" role="group" aria-label="买入阈值模式">
+        <div class="seg-group" role="group" aria-label="Buy threshold mode">
           <button
             type="button"
             class="seg-btn"
             :class="{ active: mode === 'adaptive' }"
             @click="changeMode('adaptive')"
           >
-            波动率自适应
+            Vol-Adaptive
           </button>
           <button
             type="button"
@@ -368,18 +376,18 @@ onUnmounted(() => {
             :class="{ active: mode === 'strict' }"
             @click="changeMode('strict')"
           >
-            统一 -30%
+            Strict -30%
           </button>
         </div>
 
-        <div class="seg-group" role="group" aria-label="高点回溯窗口">
+        <div class="seg-group" role="group" aria-label="Peak lookback window">
           <button
             type="button"
             class="seg-btn"
             :class="{ active: peakWindow === 'smart_6_12m' }"
             @click="changePeakWindow('smart_6_12m')"
           >
-            6–12月智能
+            6–12M Smart
           </button>
           <button
             type="button"
@@ -387,7 +395,7 @@ onUnmounted(() => {
             :class="{ active: peakWindow === '6m' }"
             @click="changePeakWindow('6m')"
           >
-            近6月
+            6M
           </button>
           <button
             type="button"
@@ -395,18 +403,18 @@ onUnmounted(() => {
             :class="{ active: peakWindow === '12m' }"
             @click="changePeakWindow('12m')"
           >
-            近12月
+            12M
           </button>
         </div>
 
-        <div class="seg-group" role="group" aria-label="卡片排序">
+        <div class="seg-group" role="group" aria-label="Sort order">
           <button
             type="button"
             class="seg-btn"
             :class="{ active: sortBy === 'category' }"
             @click="toggleSort('category')"
           >
-            按持仓分类
+            By Holding
           </button>
           <button
             type="button"
@@ -414,15 +422,15 @@ onUnmounted(() => {
             :class="{ active: sortBy === 'odds' }"
             @click="toggleSort('odds')"
           >
-            按机会优先
+            Top Odds
           </button>
         </div>
 
         <button
           type="button"
           class="ft-icon-btn"
-          title="择时模型与阈值规则说明"
-          aria-label="查看择时模型与阈值规则说明"
+          title="Timing model and threshold methodology"
+          aria-label="View timing model and threshold methodology"
           @click="openInfoModal"
         >
           <Info :size="14" />
@@ -432,8 +440,8 @@ onUnmounted(() => {
           type="button"
           class="ft-icon-btn"
           :disabled="refreshing"
-          title="强制刷新全部 8 只指数分析"
-          aria-label="刷新择时数据"
+          title="Force refresh all 8 benchmark indices"
+          aria-label="Refresh timing analysis"
           @click="fetchTimingData(true)"
         >
           <RefreshCw :size="14" :class="{ spinning: refreshing }" />
@@ -450,27 +458,27 @@ onUnmounted(() => {
     <div v-else-if="errorMessage && !data" class="ft-error-box" role="alert">
       <AlertTriangle :size="20" />
       <p>{{ errorMessage }}</p>
-      <button type="button" class="ft-retry-btn" @click="fetchTimingData(true)">重新测算</button>
+      <button type="button" class="ft-retry-btn" @click="fetchTimingData(true)">Recalculate</button>
     </div>
 
     <!-- Opportunity Radar (Discovery Pool + Policy Catalysts) -->
     <section
       v-if="data?.opportunityRadar"
       class="opp-radar-box"
-      aria-label="今日机会雷达：持仓外扩展赛道"
+      aria-label="Daily Opportunity Radar: Extended Watchlist"
     >
       <div class="opp-head">
         <div class="opp-title-group">
           <span class="opp-title">
             <Sparkles :size="14" />
-            今日机会雷达 · 持仓外精选
+            Opportunity Radar · Beyond Core Holdings
           </span>
           <span class="opp-sub">
-            扫描 {{ data.opportunityRadar.allCandidates.length }} 只非持仓赛道 · 匹配 {{ data.opportunityRadar.newsCount }} 条实时快讯
+            Scanned {{ data.opportunityRadar.allCandidates.length }} tracks · Matched {{ data.opportunityRadar.newsCount }} headlines
             <template v-if="data.opportunityRadar.newsSources.length">
               ({{ data.opportunityRadar.newsSources.join('/') }})
             </template>
-            <template v-if="data.opportunityRadar.aiEnhanced"> · AI 政策提炼</template>
+            <template v-if="data.opportunityRadar.aiEnhanced"> · AI Policy Synthesis</template>
           </span>
         </div>
 
@@ -479,7 +487,7 @@ onUnmounted(() => {
           class="opp-toggle-btn"
           @click="showAllDiscovery = !showAllDiscovery"
         >
-          <span>{{ showAllDiscovery ? '收起全部扩展赛道' : `查看全部 ${data.opportunityRadar.allCandidates.length} 只扩展赛道` }}</span>
+          <span>{{ showAllDiscovery ? 'Hide extended tracks' : `View all ${data.opportunityRadar.allCandidates.length} tracks` }}</span>
           <ChevronUp v-if="showAllDiscovery" :size="14" />
           <ChevronDown v-else :size="14" />
         </button>
@@ -497,21 +505,21 @@ onUnmounted(() => {
               <span>{{ pick.benchmarkSymbol }} · {{ pick.category }}</span>
             </div>
             <span class="ft-signal-badge" :class="signalClassMap[pick.signal]">
-              {{ pick.signalLabel }}
+              {{ signalLabelMap[pick.signal] || pick.signalLabel }}
             </span>
           </div>
 
           <div class="opp-metrics-line">
             <div>
-              <small>距高点回撤</small>
+              <small>Drawdown</small>
               <strong class="is-reach">{{ pick.drawdownFromPeakPct.toFixed(1) }}%</strong>
             </div>
             <div>
-              <small>回前高空间</small>
+              <small>Upside to Peak</small>
               <strong :class="{ 'is-odds-high': pick.upsideToPeakPct >= 30 }">+{{ pick.upsideToPeakPct.toFixed(1) }}%</strong>
             </div>
             <div>
-              <small>建议仓位</small>
+              <small>Max Position</small>
               <strong>≤{{ pick.suggestedMaxPositionPct.toFixed(0) }}%</strong>
             </div>
           </div>
@@ -524,7 +532,7 @@ onUnmounted(() => {
           <div class="opp-pick-foot">
             <span class="opp-ref-hint">{{ pick.referenceHint }}</span>
             <button type="button" class="ft-foot-link" @click="emit('openKline', pick.benchmarkSymbol)">
-              <span>看 K 线</span>
+              <span>K-Line</span>
               <ArrowUpRight :size="13" />
             </button>
           </div>
@@ -532,7 +540,7 @@ onUnmounted(() => {
       </div>
 
       <div v-else class="opp-empty-strip">
-        {{ data.opportunityRadar.emptyHint || '今日持仓外暂无显著赔率+企稳共振机会，守好现有 8 只持仓' }}
+        {{ data.opportunityRadar.emptyHint || 'No strong odds + stabilization resonance outside your 8 core holdings today.' }}
       </div>
 
       <!-- Expanded 12-Track Comparison Table -->
@@ -540,12 +548,12 @@ onUnmounted(() => {
         <table class="opp-table">
           <thead>
             <tr>
-              <th>赛道</th>
-              <th>信号</th>
-              <th>距高点回撤</th>
-              <th>回前高空间</th>
-              <th>建议仓位</th>
-              <th>当下政策 / 催化</th>
+              <th>Track</th>
+              <th>Signal</th>
+              <th>Drawdown</th>
+              <th>Upside</th>
+              <th>Max Pos</th>
+              <th>Catalyst / Policy</th>
               <th></th>
             </tr>
           </thead>
@@ -557,7 +565,7 @@ onUnmounted(() => {
               </td>
               <td>
                 <span class="ft-signal-badge" :class="signalClassMap[cand.signal]">
-                  {{ cand.signalLabel }}
+                  {{ signalLabelMap[cand.signal] || cand.signalLabel }}
                 </span>
               </td>
               <td class="num-cell">{{ cand.available ? `${cand.drawdownFromPeakPct.toFixed(1)}%` : '—' }}</td>
@@ -576,7 +584,7 @@ onUnmounted(() => {
                   class="ft-foot-link"
                   @click="emit('openKline', cand.benchmarkSymbol)"
                 >
-                  K线 <ArrowUpRight :size="12" />
+                  K-Line <ArrowUpRight :size="12" />
                 </button>
               </td>
             </tr>
@@ -606,20 +614,20 @@ onUnmounted(() => {
           </div>
 
           <span class="ft-signal-badge" :class="signalClassMap[fund.signal]">
-            {{ fund.signalLabel }}
+            {{ signalLabelMap[fund.signal] || fund.signalLabel }}
           </span>
         </div>
 
         <div v-if="!fund.available" class="ft-card-unavail">
           <AlertTriangle :size="15" />
-          <span>{{ fund.error || '公开行情暂不可用' }}</span>
+          <span>{{ fund.error || 'Public quote feed temporarily unavailable' }}</span>
         </div>
 
         <template v-else>
           <!-- 3-Metric Row -->
           <div class="ft-kpi-row">
             <div class="ft-kpi-box">
-              <span class="kpi-label">距高点回撤</span>
+              <span class="kpi-label">Drawdown</span>
               <strong
                 class="kpi-val"
                 :class="{ 'is-reach': Math.abs(fund.drawdownFromPeakPct) >= fund.buyDrawdownThresholdPct }"
@@ -633,12 +641,12 @@ onUnmounted(() => {
                 ></div>
               </div>
               <span class="kpi-foot">
-                买点 -{{ fund.buyDrawdownThresholdPct.toFixed(0) }}% · {{ fund.peakSourceWindow }}
+                Entry -{{ fund.buyDrawdownThresholdPct.toFixed(0) }}% · {{ fund.peakSourceWindow }}
               </span>
             </div>
 
             <div class="ft-kpi-box">
-              <span class="kpi-label">回前高空间</span>
+              <span class="kpi-label">Upside to Peak</span>
               <strong class="kpi-val" :class="{ 'is-odds-high': fund.upsideToPeakPct >= 30 }">
                 +{{ fund.upsideToPeakPct.toFixed(1) }}%
               </strong>
@@ -648,7 +656,7 @@ onUnmounted(() => {
             </div>
 
             <div class="ft-kpi-box">
-              <span class="kpi-label">较底部已涨</span>
+              <span class="kpi-label">Off Trough</span>
               <strong
                 class="kpi-val"
                 :class="{ 'is-profit-hit': fund.reboundFromTroughPct >= fund.targetProfitMinPct }"
@@ -656,7 +664,7 @@ onUnmounted(() => {
                 +{{ fund.reboundFromTroughPct.toFixed(1) }}%
               </strong>
               <span class="kpi-foot">
-                止盈带 {{ fund.targetProfitMinPct.toFixed(0) }}–{{ fund.targetProfitMaxPct.toFixed(0) }}%
+                TP Band {{ fund.targetProfitMinPct.toFixed(0) }}–{{ fund.targetProfitMaxPct.toFixed(0) }}%
               </span>
             </div>
           </div>
@@ -664,7 +672,7 @@ onUnmounted(() => {
           <!-- Position Ruler + 45D Mini Sparkline + Compact Tech Meta -->
           <div class="ft-visual-strip">
             <div class="ft-ruler-wrap">
-              <div class="ft-ruler-bar" title="当前价格在近1年高低区间中的相对位置">
+              <div class="ft-ruler-bar" title="Current price position within 1Y high-low range">
                 <div class="ruler-zone-buy"></div>
                 <div class="ruler-zone-sell"></div>
                 <div
@@ -673,18 +681,18 @@ onUnmounted(() => {
                 ></div>
               </div>
               <div class="ft-tech-line">
-                <span>分位 {{ fund.percentile1y.toFixed(0) }}%</span>
+                <span>Pct {{ fund.percentile1y.toFixed(0) }}%</span>
                 <span>·</span>
                 <span>MA20 {{ fund.ma20DistPct >= 0 ? '+' : '' }}{{ fund.ma20DistPct.toFixed(1) }}%</span>
                 <span>·</span>
                 <span>RSI {{ fund.rsi14.toFixed(0) }}</span>
                 <template v-if="fund.suggestedMaxPositionPct != null">
                   <span>·</span>
-                  <span>建议仓位 ≤{{ fund.suggestedMaxPositionPct.toFixed(0) }}%</span>
+                  <span>Max Pos ≤{{ fund.suggestedMaxPositionPct.toFixed(0) }}%</span>
                 </template>
                 <template v-if="fund.monthlyCvar95Pct != null && fund.monthlyCvar95Pct < 0">
                   <span>·</span>
-                  <span>月尾险 {{ fund.monthlyCvar95Pct.toFixed(0) }}%</span>
+                  <span>Tail CVaR {{ fund.monthlyCvar95Pct.toFixed(0) }}%</span>
                 </template>
                 <span>·</span>
                 <b>{{ fund.stabilizingStatus }}</b>
@@ -718,7 +726,7 @@ onUnmounted(() => {
 
           <!-- Personal Holding Override Advice (if provided) -->
           <div v-if="fund.personalAdvice" class="ft-personal-callout">
-            <strong>我的持仓</strong>
+            <strong>My Position</strong>
             <span>{{ fund.personalAdvice }}</span>
           </div>
         </template>
@@ -728,11 +736,11 @@ onUnmounted(() => {
           <button type="button" class="ft-foot-btn" @click="openEditModal(fund)">
             <SlidersHorizontal :size="13" />
             <span>
-              {{ hasCustomOverride(fund.fundKey) ? '持仓 / 阈值（已自定义）' : '记录持仓 / 调阈值' }}
+              {{ hasCustomOverride(fund.fundKey) ? 'Holding / Rules (Custom)' : 'Log Holding / Thresholds' }}
             </span>
           </button>
           <button type="button" class="ft-foot-link" @click="emit('openKline', fund.benchmarkSymbol)">
-            <span>看 K 线</span>
+            <span>K-Line</span>
             <ArrowUpRight :size="13" />
           </button>
         </footer>
@@ -740,7 +748,7 @@ onUnmounted(() => {
     </div>
 
     <p v-if="data" class="ft-footnote">
-      数据更新于 {{ data.updatedAt }} · 个人持仓收益率与自定义阈值仅保存在当前浏览器本地，不会上传服务器。
+      Updated {{ data.updatedAt }} · Personal return overrides and custom thresholds are stored locally in your browser and never uploaded.
     </p>
 
     <!-- Native Modal 1: Methodology Explanation -->
@@ -752,35 +760,35 @@ onUnmounted(() => {
     >
       <div class="ft-dialog-panel">
         <div class="ft-dialog-head">
-          <h2 id="ft-info-title">场外基金赔率择时说明</h2>
-          <button type="button" class="ft-dialog-close" autofocus aria-label="关闭弹窗" @click="closeInfoModal">
+          <h2 id="ft-info-title">Fund Timing &amp; Odds Methodology</h2>
+          <button type="button" class="ft-dialog-close" autofocus aria-label="Close modal" @click="closeInfoModal">
             <X :size="16" />
           </button>
         </div>
 
         <div class="ft-info-body">
           <div class="ft-info-block">
-            <strong>1. 三大核心空间指标</strong>
+            <strong>1. Core Payoff Metrics</strong>
             <p>
-              <b>距高点回撤</b>：相对近 6–12 个月阶段高点跌了多少；<b>回前高空间</b>：如果现在买入、涨回前高能赚多少（如跌 30% 对应 +42.9%）；<b>较底部已涨</b>：相对阶段低点已反弹幅度，用来识别 +30%~50% 止盈带和防追短高。
+              <b>Drawdown</b> measures decline from the 6–12M rolling peak. <b>Upside to Peak</b> shows theoretical upside back to that peak (e.g., -30% implies +42.9%). <b>Off Trough</b> tracks rebound from local lows to flag the +30%–50% take-profit band and avoid chasing short-term spikes.
             </p>
           </div>
           <div class="ft-info-block">
-            <strong>2. 企稳与短期偏热过滤</strong>
+            <strong>2. Stabilization &amp; Overheat Filters</strong>
             <p>
-              回撤达标但仍在急跌（近5日急挫或跌破MA20且RSI超卖）划为 <b>左侧分批潜伏</b> 防接飞刀；若大周期回撤达标但短期反弹过快（MA20 ≥ +8% 或 RSI ≥ 65），会提示 <b>等回踩分批</b>。
+              When drawdown qualifies but price is still falling sharply (steep 5D drop or below MA20 with oversold RSI), entries are staged in tranches to avoid catching falling knives. When short-term rebound runs hot (MA20 ≥ +8% or RSI ≥ 65), the model waits for a pullback.
             </p>
           </div>
           <div class="ft-info-block">
-            <strong>3. 波动率自适应 vs 统一 -30% 严格档</strong>
+            <strong>3. Vol-Adaptive vs Strict -30% Mode</strong>
             <p>
-              <b>波动率自适应（推荐）</b>：高波（科创50 -28%、恒科 -28%、越南 -24%、比特币 -30%）、中波（纳指100 -18%、标普500 -14%、黄金 -12%）、低波（红利低波100 -10%）。切到 <b>统一 -30%</b> 则严格按 30% 极端暴跌扫雷。
+              <b>Vol-Adaptive (Recommended)</b> sets asset-aware entry drawdowns: High Vol (STAR 50 -28%, HSTECH -28%, Vietnam -24%, BTC -30%), Med Vol (NDX -18%, SPX -14%, Gold -12%), Low Vol (Dividend Low Vol -10%). <b>Strict -30%</b> enforces a uniform -30% deep-value threshold.
             </p>
           </div>
           <div class="ft-info-block">
-            <strong>4. 场外基金交易纪律</strong>
+            <strong>4. Off-Exchange Execution Discipline</strong>
             <p>
-              场外申赎按收盘净值成交（T+1 / QDII T+2 确认），单笔买入后未满 7 个自然日赎回通常收取 1.5% 惩罚性手续费，建议分 2–3 批布局、达标后阶梯止盈，单笔容忍回撤底线默认 -30%。
+              Off-exchange mutual funds clear at closing NAV (T+1 / QDII T+2). Redemptions under 7 calendar days typically incur a 1.5% penalty fee. Scale in across 2–3 tranches, harvest profits in tiers, and cap single-entry drawdown risk at -30%.
             </p>
           </div>
         </div>
@@ -796,19 +804,19 @@ onUnmounted(() => {
     >
       <form v-if="editingFund" class="ft-dialog-panel" @submit.prevent="submitEditModal">
         <div class="ft-dialog-head">
-          <h2 id="ft-edit-title">{{ editingFund.name }} · 持仓与阈值</h2>
-          <button type="button" class="ft-dialog-close" aria-label="关闭弹窗" @click="closeEditModal">
+          <h2 id="ft-edit-title">{{ editingFund.name }} · Holding &amp; Rules</h2>
+          <button type="button" class="ft-dialog-close" aria-label="Close modal" @click="closeEditModal">
             <X :size="16" />
           </button>
         </div>
 
         <p class="ft-dialog-sub">
-          填写你的实际持仓收益率或单独覆盖阈值（留空则沿用当前模式默认值）。
+          Enter your actual holding return or override default thresholds (leave blank to inherit active mode defaults).
         </p>
 
         <div class="ft-form-grid">
           <label class="ft-field is-full">
-            <span>当前持仓收益率 (%)，例如 +34.5 或 -18.2</span>
+            <span>Current Holding Return (%), e.g. +34.5 or -18.2</span>
             <input
               v-model="editForm.holdingReturnPct"
               type="number"
@@ -816,64 +824,64 @@ onUnmounted(() => {
               min="-95"
               max="500"
               autofocus
-              placeholder="留空表示未持有或仅看指数客观信号"
+              placeholder="Leave blank if unheld or checking objective signals only"
             />
           </label>
 
           <label class="ft-field">
-            <span>自定义买入回撤线 (%)</span>
+            <span>Custom Buy Drawdown (%)</span>
             <input
               v-model="editForm.buyDrawdownPct"
               type="number"
               step="1"
               min="3"
               max="70"
-              :placeholder="`默认 ${editingFund.buyDrawdownThresholdPct}%`"
+              :placeholder="`Default ${editingFund.buyDrawdownThresholdPct}%`"
             />
           </label>
 
           <label class="ft-field">
-            <span>最大容忍回撤 (%)</span>
+            <span>Max Tolerated Drawdown (%)</span>
             <input
               v-model="editForm.maxToleratedDrawdownPct"
               type="number"
               step="1"
               min="5"
               max="80"
-              :placeholder="`默认 ${editingFund.maxToleratedDrawdownPct}%`"
+              :placeholder="`Default ${editingFund.maxToleratedDrawdownPct}%`"
             />
           </label>
 
           <label class="ft-field">
-            <span>止盈目标下限 (%)</span>
+            <span>Take-Profit Min (%)</span>
             <input
               v-model="editForm.targetProfitMinPct"
               type="number"
               step="1"
               min="5"
               max="200"
-              :placeholder="`默认 ${editingFund.targetProfitMinPct}%`"
+              :placeholder="`Default ${editingFund.targetProfitMinPct}%`"
             />
           </label>
 
           <label class="ft-field">
-            <span>止盈目标上限 (%)</span>
+            <span>Take-Profit Max (%)</span>
             <input
               v-model="editForm.targetProfitMaxPct"
               type="number"
               step="1"
               min="10"
               max="300"
-              :placeholder="`默认 ${editingFund.targetProfitMaxPct}%`"
+              :placeholder="`Default ${editingFund.targetProfitMaxPct}%`"
             />
           </label>
         </div>
 
         <div class="ft-dialog-foot">
-          <button type="button" class="ft-ghost-btn" @click="resetSingleOverride">恢复默认</button>
+          <button type="button" class="ft-ghost-btn" @click="resetSingleOverride">Reset Defaults</button>
           <div class="ft-foot-right">
-            <button type="button" class="ft-ghost-btn" @click="closeEditModal">取消</button>
-            <button type="submit" class="ft-submit-btn">保存并重算</button>
+            <button type="button" class="ft-ghost-btn" @click="closeEditModal">Cancel</button>
+            <button type="submit" class="ft-submit-btn">Save &amp; Recalculate</button>
           </div>
         </div>
       </form>

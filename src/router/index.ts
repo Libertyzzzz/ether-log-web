@@ -251,6 +251,12 @@ const router = createRouter({
       meta: { page: 'trip' }
     },
     {
+      path: '/kitchen',
+      name: 'kitchen',
+      component: App,
+      meta: { page: 'kitchen' }
+    },
+    {
       path: '/assessment',
       redirect: '/trip'
     },
@@ -274,7 +280,7 @@ router.beforeEach((to, _from, next) => {
   const requiredPermission = to.meta?.permission as string | string[] | undefined
 
   if (requiresAuth && !hasAuthToken()) {
-    window.dispatchEvent(new CustomEvent('auth:need-login', { detail: { message: '请先登录后再访问该页面' } }))
+    window.dispatchEvent(new CustomEvent('auth:need-login', { detail: { message: 'Please sign in to access this page.' } }))
     return next({ path: '/' })
   }
 

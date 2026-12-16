@@ -63,56 +63,56 @@ const checkinForm = reactive<XhsCheckinCreateRequest>({
 })
 
 const assetOptions: ReadonlyArray<{ key: XhsAssetKey; label: string }> = [
-  { key: 'ALL', label: '全市场' },
-  { key: 'US', label: '美股科技' },
-  { key: 'GOLD', label: '黄金' },
-  { key: 'CRYPTO', label: '比特币' },
-  { key: 'CN', label: 'A股科技' },
-  { key: 'HK', label: '恒生科技' },
+  { key: 'ALL', label: 'Broad Market' },
+  { key: 'US', label: 'US Tech' },
+  { key: 'GOLD', label: 'Gold' },
+  { key: 'CRYPTO', label: 'Bitcoin' },
+  { key: 'CN', label: 'CN Tech' },
+  { key: 'HK', label: 'HK Tech' },
 ]
 
 const heatScaleOptions: ReadonlyArray<{ level: number; label: string }> = [
-  { level: 1, label: '冰点割肉' },
-  { level: 2, label: '偏冷观望' },
-  { level: 3, label: '理性讨论' },
-  { level: 4, label: '博主力推' },
-  { level: 5, label: '跨界刷屏' },
+  { level: 1, label: 'Capitulation' },
+  { level: 2, label: 'Cautious Cold' },
+  { level: 3, label: 'Rational Debate' },
+  { level: 4, label: 'KOL Hype' },
+  { level: 5, label: 'Viral Mania' },
 ]
 
 const presetTags: readonly string[] = [
-  '颜值博主晒收益',
-  '身边人问开户',
-  '热搜刷屏买金',
-  '评论区全在骂',
-  '无人问津',
+  'Influencers flexing P&L',
+  'Friends asking to open accounts',
+  'Gold fever trending',
+  'Capitulation in comments',
+  'Zero retail buzz',
 ]
 
-const zoneToneMap: Record<XhsZone, { slug: string; color: string; shortAction: string }> = {
-  '冰点冷清': { slug: 'cold', color: '#059669', shortAction: '冰点左侧机会' },
-  '理性温和': { slug: 'mild', color: '#0284c7', shortAction: '按纪律持有' },
-  '破圈升温': { slug: 'warm', color: '#d97706', shortAction: '局部过热 · 忌追高' },
-  '擦鞋童警报': { slug: 'hot', color: '#e11d48', shortAction: '情绪见顶 · 分批止盈' },
+const zoneToneMap: Record<XhsZone, { slug: string; color: string; label: string; shortAction: string }> = {
+  '冰点冷清': { slug: 'cold', color: '#059669', label: 'Freezing Calm', shortAction: 'Left-side value zone' },
+  '理性温和': { slug: 'mild', color: '#0284c7', label: 'Rational & Mild', shortAction: 'Hold with discipline' },
+  '破圈升温': { slug: 'warm', color: '#d97706', label: 'Heating Up', shortAction: 'Local froth · Do not chase' },
+  '擦鞋童警报': { slug: 'hot', color: '#e11d48', label: 'Shoeshine Alert', shortAction: 'Euphoria peak · Trim into strength' },
 }
 
 const dimensionShortNameMap: Record<XhsDimensionBreakdown['key'], string> = {
-  etf_premium: 'ETF 溢价',
-  market_stretch: '趋势超买',
-  social_buzz: '全网热搜',
-  global_sentiment: '全球贪婪',
+  etf_premium: 'ETF Premium',
+  market_stretch: 'Trend Stretch',
+  social_buzz: 'Social Buzz',
+  global_sentiment: 'Global Greed',
 }
 
 const polarityLabelMap: Record<XhsPolarity, string> = {
-  euphoria: '狂热',
-  neutral: '热议',
-  panic: '退潮',
+  euphoria: 'Euphoria',
+  neutral: 'Active',
+  panic: 'Cooling',
 }
 
 const platformShortMap: Record<XhsHotTopic['platform'], string> = {
-  '微博热搜': '微博',
-  '百度热搜': '百度',
-  '头条热榜': '头条',
+  '微博热搜': 'Weibo',
+  '百度热搜': 'Baidu',
+  '头条热榜': 'Toutiao',
   'Google US': 'Google',
-  'Google 财经': 'G财经',
+  'Google 财经': 'G-Fin',
   'Hacker News': 'HN',
   CoinGecko: 'CG',
 }
@@ -181,9 +181,9 @@ const headerSignalText = computed(() => {
   const hottest = ov.assets[0]
   if (!hottest) return currentTone.value.shortAction
   if (hottest.etfPremiumPct !== null && hottest.etfPremiumPct !== undefined) {
-    return `${hottest.name} 溢价 ${hottest.etfPremiumPct >= 0 ? '+' : ''}${hottest.etfPremiumPct.toFixed(1)}% · ${currentTone.value.shortAction}`
+    return `${hottest.name} Prem ${hottest.etfPremiumPct >= 0 ? '+' : ''}${hottest.etfPremiumPct.toFixed(1)}% · ${currentTone.value.shortAction}`
   }
-  return `${hottest.name} ${hottest.score.toFixed(0)}分 · ${currentTone.value.shortAction}`
+  return `${hottest.name} ${hottest.score.toFixed(0)}pts · ${currentTone.value.shortAction}`
 })
 
 const activeHeatMeta = computed(
@@ -210,17 +210,17 @@ function getDimShortName(dim: XhsDimensionBreakdown): string {
 function getDimShortMetric(dim: XhsDimensionBreakdown): string {
   if (dim.key === 'etf_premium') {
     const m = dim.detail.match(/峰值\s*([^\s]+)\s*([+-]?\d+\.\d+%)/)
-    if (m) return `峰值 ${m[2]}`
+    if (m) return `Peak ${m[2]}`
     const avg = dim.detail.match(/均溢价\s*([+-]?\d+\.\d+%)/)
-    return avg ? `均 ${avg[1]}` : '溢价追踪'
+    return avg ? `Avg ${avg[1]}` : 'Premium'
   }
   if (dim.key === 'market_stretch') {
     const m = dim.detail.match(/MA20\s*([+-]?\d+\.\d+%)/)
-    return m ? `MA20 ${m[1]}` : '动量偏离'
+    return m ? `MA20 ${m[1]}` : 'Stretch'
   }
   if (dim.key === 'social_buzz') {
     const m = dim.detail.match(/命中\s*(\d+)\s*条/)
-    return m ? `热搜 ${m[1]} 条` : '热搜冷静'
+    return m ? `${m[1]} hits` : 'Calm'
   }
   const fng = dim.detail.match(/CNN F&G\s*(\d+)/)
   return fng ? `CNN ${fng[1]}` : dim.source
@@ -228,7 +228,7 @@ function getDimShortMetric(dim: XhsDimensionBreakdown): string {
 
 function getAssetPrimaryMetric(asset: XhsAssetHeat): string {
   if (asset.etfPremiumPct !== null && asset.etfPremiumPct !== undefined) {
-    return `溢价 ${asset.etfPremiumPct >= 0 ? '+' : ''}${asset.etfPremiumPct.toFixed(1)}%`
+    return `Prem ${asset.etfPremiumPct >= 0 ? '+' : ''}${asset.etfPremiumPct.toFixed(1)}%`
   }
   if (asset.assetKey === 'CRYPTO') {
     const fngDriver = asset.drivers.find((d) => d.includes('F&G'))
@@ -237,7 +237,7 @@ function getAssetPrimaryMetric(asset: XhsAssetHeat): string {
   if (asset.momentumStretchPct !== null && asset.momentumStretchPct !== undefined) {
     return `MA20 ${asset.momentumStretchPct >= 0 ? '+' : ''}${asset.momentumStretchPct.toFixed(1)}%`
   }
-  return asset.drivers[0] || '实时追踪'
+  return asset.drivers[0] || 'Live feed'
 }
 
 function renderRadarChart() {
@@ -286,7 +286,7 @@ function renderRadarChart() {
         lineStyle: { width: 2, color: accent },
         itemStyle: { color: accent },
         areaStyle: { color: accent, opacity: 0.18 },
-        data: [{ value: values, name: '四维情绪结构' }],
+        data: [{ value: values, name: '4-Axis Sentiment Structure' }],
       },
     ],
   }
@@ -331,13 +331,13 @@ function renderTrendChart() {
         if (!pt) return ''
         const lines = [
           `<div style="font-weight:700;margin-bottom:3px;">${escapeHtml(pt.date)}</div>`,
-          `<div>综合指数：<b>${pt.compositeScore.toFixed(1)}</b></div>`,
-          `<div style="color:#cbd5e1;">客观底座：${pt.objectiveScore.toFixed(1)}</div>`,
+          `<div>Composite Index: <b>${pt.compositeScore.toFixed(1)}</b></div>`,
+          `<div style="color:#cbd5e1;">Objective Base: ${pt.objectiveScore.toFixed(1)}</div>`,
         ]
         if (pt.checkinScore !== null && pt.checkinScore !== undefined) {
           lines.push(
             `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.12);color:#fda4af;">`
-              + `风向标 (${pt.checkinScore.toFixed(0)}分)：${escapeHtml(pt.checkinNote || '')}</div>`,
+              + `Signal Check-in (${pt.checkinScore.toFixed(0)}): ${escapeHtml(pt.checkinNote || '')}</div>`,
           )
         }
         return lines.join('')
@@ -349,7 +349,7 @@ function renderTrendChart() {
       itemWidth: 12,
       itemHeight: 7,
       textStyle: { color: '#64748b', fontSize: 11 },
-      data: ['综合指数', '客观底座', '风向标打卡'],
+      data: ['Composite', 'Objective Base', 'Check-ins'],
     },
     xAxis: {
       type: 'category',
@@ -369,7 +369,7 @@ function renderTrendChart() {
     },
     series: [
       {
-        name: '综合指数',
+        name: 'Composite',
         type: 'line',
         data: compSeries,
         smooth: 0.32,
@@ -393,12 +393,12 @@ function renderTrendChart() {
           silent: true,
           symbol: 'none',
           lineStyle: { type: 'dashed', width: 1, color: 'rgba(225, 29, 72, 0.32)' },
-          label: { show: true, position: 'insideEndTop', formatter: '75 警报线', color: '#e11d48', fontSize: 10 },
+          label: { show: true, position: 'insideEndTop', formatter: '75 Alert Line', color: '#e11d48', fontSize: 10 },
           data: [{ yAxis: 75 }],
         },
       },
       {
-        name: '客观底座',
+        name: 'Objective Base',
         type: 'line',
         data: objSeries,
         smooth: 0.32,
@@ -407,7 +407,7 @@ function renderTrendChart() {
         itemStyle: { color: '#94a3b8' },
       },
       {
-        name: '风向标打卡',
+        name: 'Check-ins',
         type: 'scatter',
         data: checkinMarkers,
         symbol: 'diamond',
@@ -475,7 +475,7 @@ function toggleTag(tag: string) {
   } else if (checkinForm.tags.length < 5) {
     checkinForm.tags.push(tag)
   } else {
-    toast('最多选择 5 个标签', 'info')
+    toast('Select up to 5 tags', 'info')
   }
 }
 
@@ -492,7 +492,7 @@ async function loadOverview(force = false) {
     renderRadarChart()
     renderTrendChart()
   } catch (err: any) {
-    errorMessage.value = err?.message || '小红书破圈情绪雷达加载失败'
+    errorMessage.value = err?.message || 'Failed to load retail sentiment radar'
   } finally {
     loading.value = false
     refreshing.value = false
@@ -507,7 +507,7 @@ async function handleSubmitCheckin() {
   }
   const cleanObs = checkinForm.observation.trim()
   if (cleanObs.length < 2) {
-    toast('请填写至少 2 个字的观察笔记', 'info')
+    toast('Please enter at least 2 characters for observation notes', 'info')
     return
   }
   submitting.value = true
@@ -522,10 +522,10 @@ async function handleSubmitCheckin() {
     checkinForm.tags = []
     closeCheckinModal()
     feedTab.value = 'checkins'
-    toast('风向标已记录，综合指数已重新校准', 'success')
+    toast('Check-in logged and composite index recalibrated', 'success')
     await loadOverview(true)
   } catch (err: any) {
-    toast(err?.message || '打卡提交失败', 'error')
+    toast(err?.message || 'Failed to submit check-in', 'error')
   } finally {
     submitting.value = false
   }
@@ -539,10 +539,10 @@ async function handleDeleteCheckin(id: number) {
   deletingId.value = id
   try {
     await deleteXhsCheckin(id)
-    toast('已移除该条记录', 'info')
+    toast('Check-in removed', 'info')
     await loadOverview(true)
   } catch (err: any) {
-    toast(err?.message || '删除失败', 'error')
+    toast(err?.message || 'Delete failed', 'error')
   } finally {
     deletingId.value = null
   }
@@ -580,7 +580,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="xhs-cockpit" aria-label="小红书破圈情绪雷达">
+  <section class="xhs-cockpit" aria-label="Retail Breakout Sentiment Radar">
     <div v-if="loading && !overview" class="xhs-skeleton">
       <div class="sk-card sk-top"></div>
       <div class="sk-card sk-strip"></div>
@@ -590,7 +590,7 @@ onUnmounted(() => {
     <div v-else-if="errorMessage && !overview" class="studio-card xhs-error" role="alert">
       <AlertTriangle :size="20" />
       <p>{{ errorMessage }}</p>
-      <button type="button" class="primary-pill-btn" @click="loadOverview(true)">重试连接</button>
+      <button type="button" class="primary-pill-btn" @click="loadOverview(true)">Retry Connection</button>
     </div>
 
     <template v-else-if="overview">
@@ -599,7 +599,7 @@ onUnmounted(() => {
         <div class="bar-left">
           <span class="bar-title">
             <Flame :size="15" />
-            小红书破圈指数
+            Retail Breakout Index
           </span>
           <span class="signal-pill" :class="`zone-${currentTone.slug}`">
             {{ headerSignalText }}
@@ -614,8 +614,8 @@ onUnmounted(() => {
           <button
             type="button"
             class="icon-btn"
-            title="测算逻辑与完整决策建议"
-            aria-label="查看测算逻辑与完整决策建议"
+            title="Methodology and contrarian decision guide"
+            aria-label="View methodology and contrarian decision guide"
             @click="openInfoModal"
           >
             <Info :size="14" />
@@ -624,15 +624,15 @@ onUnmounted(() => {
             type="button"
             class="icon-btn"
             :disabled="refreshing"
-            title="刷新实时因子"
-            aria-label="刷新实时因子"
+            title="Refresh live factors"
+            aria-label="Refresh live factors"
             @click="loadOverview(true)"
           >
             <RefreshCw :size="14" :class="{ spinning: refreshing }" />
           </button>
           <button type="button" class="primary-pill-btn" @click="openCheckinModal()">
             <Plus :size="14" />
-            <span>记录风向标</span>
+            <span>Log Signal</span>
           </button>
         </div>
       </header>
@@ -646,7 +646,7 @@ onUnmounted(() => {
               class="gauge-svg"
               viewBox="0 0 240 160"
               role="img"
-              :aria-label="`小红书指数 ${compositeScore.toFixed(1)} 分，处于${currentZone}`"
+              :aria-label="`Retail Breakout Index ${compositeScore.toFixed(1)}, Zone: ${currentTone.label}`"
             >
               <defs>
                 <linearGradient id="xhsGaugeArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -699,19 +699,19 @@ onUnmounted(() => {
 
             <div class="gauge-center">
               <strong class="gauge-value">{{ compositeScore.toFixed(1) }}</strong>
-              <span class="zone-badge" :class="`zone-${currentTone.slug}`">{{ currentZone }}</span>
+              <span class="zone-badge" :class="`zone-${currentTone.slug}`">{{ currentTone.label }}</span>
             </div>
           </div>
 
           <div class="gauge-caption">
-            <span>客观 {{ overview.objectiveScore.toFixed(1) }}</span>
+            <span>Objective {{ overview.objectiveScore.toFixed(1) }}</span>
             <span class="dot-sep">·</span>
             <span>
-              主观
+              Subjective
               {{
                 overview.subjectiveScore !== null && overview.subjectiveScore !== undefined
                   ? `${overview.subjectiveScore.toFixed(1)} (${Math.round(overview.subjectiveWeight * 100)}%)`
-                  : '未打卡'
+                  : 'None'
               }}
             </span>
           </div>
@@ -727,7 +727,7 @@ onUnmounted(() => {
               v-for="dim in overview.dimensions"
               :key="dim.key"
               class="mini-dim-tile"
-              :title="`${dim.label}（权重 ${Math.round(dim.weight * 100)}%）：${dim.detail}`"
+              :title="`${getDimShortName(dim)} (${Math.round(dim.weight * 100)}% weight): ${dim.detail}`"
             >
               <div class="mini-dim-top">
                 <span class="mini-dim-name">{{ getDimShortName(dim) }}</span>
@@ -741,14 +741,14 @@ onUnmounted(() => {
       </div>
 
       <!-- Layer 2: 5-Asset Minimal Thermal Strip (3 visual anchors per card) -->
-      <section class="asset-strip" aria-label="五大资产温度">
+      <section class="asset-strip" aria-label="Five-Asset Heat Strip">
         <button
           v-for="asset in overview.assets"
           :key="asset.assetKey"
           type="button"
           class="asset-kpi"
           :class="`zone-${getZoneSlug(asset.zone)}`"
-          :title="`${asset.name}：${asset.drivers.join(' · ')}（点击记录风向标）`"
+          :title="`${asset.name}: ${asset.drivers.join(' · ')} (click to log check-in)`"
           @click="openCheckinModal(asset.assetKey)"
         >
           <div class="asset-kpi-top">
@@ -775,15 +775,15 @@ onUnmounted(() => {
           <div class="subcard-head">
             <div class="subcard-title">
               <Activity :size="15" />
-              <h3>近 45 日情绪轨迹</h3>
+              <h3>45-Day Sentiment Trajectory</h3>
             </div>
-            <span class="subcard-meta">更新于 {{ overview.updatedAt.slice(5, 16) }}</span>
+            <span class="subcard-meta">Updated {{ overview.updatedAt.slice(5, 16) }}</span>
           </div>
           <div ref="trendChartRef" class="trend-echarts"></div>
         </article>
 
         <aside class="studio-card feed-card">
-          <div class="feed-tabs" role="tablist" aria-label="热搜与风向标切换">
+          <div class="feed-tabs" role="tablist" aria-label="Hot topics and check-ins">
             <button
               type="button"
               role="tab"
@@ -792,7 +792,7 @@ onUnmounted(() => {
               :class="{ active: feedTab === 'topics' }"
               @click="feedTab = 'topics'"
             >
-              热搜捕获 ({{ overview.hotTopics.length }})
+              Buzz Tracker ({{ overview.hotTopics.length }})
             </button>
             <button
               type="button"
@@ -802,19 +802,19 @@ onUnmounted(() => {
               :class="{ active: feedTab === 'checkins' }"
               @click="feedTab = 'checkins'"
             >
-              风向标 ({{ overview.checkins.length }})
+              Check-ins ({{ overview.checkins.length }})
             </button>
           </div>
 
           <div v-if="feedTab === 'topics'" class="feed-body">
-            <div class="region-filter" role="group" aria-label="热搜区域筛选">
+            <div class="region-filter" role="group" aria-label="Hot topic region filter">
               <button
                 type="button"
                 class="region-btn"
                 :class="{ active: topicRegion === 'ALL' }"
                 @click="topicRegion = 'ALL'"
               >
-                全部
+                All
               </button>
               <button
                 type="button"
@@ -822,7 +822,7 @@ onUnmounted(() => {
                 :class="{ active: topicRegion === 'CN' }"
                 @click="topicRegion = 'CN'"
               >
-                国内
+                China
               </button>
               <button
                 type="button"
@@ -830,7 +830,7 @@ onUnmounted(() => {
                 :class="{ active: topicRegion === 'GLOBAL' }"
                 @click="topicRegion = 'GLOBAL'"
               >
-                海外
+                Global
               </button>
             </div>
 
@@ -851,7 +851,7 @@ onUnmounted(() => {
               </div>
             </div>
             <div v-else class="feed-empty">
-              <span>该区域主流热搜暂无金融刷屏 · 处于冷静期</span>
+              <span>No viral finance topics in this region · Market sentiment is calm</span>
             </div>
           </div>
 
@@ -867,7 +867,7 @@ onUnmounted(() => {
                     type="button"
                     class="ck-del-btn"
                     :disabled="deletingId === ck.id"
-                    aria-label="删除打卡"
+                    aria-label="Delete check-in"
                     @click="handleDeleteCheckin(ck.id)"
                   >
                     <Trash2 :size="12" />
@@ -877,10 +877,10 @@ onUnmounted(() => {
               </div>
             </div>
             <div v-else class="feed-empty">
-              <span>暂无主观打卡</span>
+              <span>No subjective check-ins yet</span>
               <button type="button" class="mini-trigger-btn" @click="openCheckinModal()">
                 <Plus :size="12" />
-                <span>记一条</span>
+                <span>Log One</span>
               </button>
             </div>
           </div>
@@ -897,11 +897,11 @@ onUnmounted(() => {
     >
       <div class="dialog-panel">
         <div class="dialog-head">
-          <h1 id="xhs-checkin-title">记录小红书风向标</h1>
+          <h1 id="xhs-checkin-title">Log Retail Sentiment Signal</h1>
           <button
             type="button"
             class="dialog-close-btn"
-            aria-label="关闭窗口"
+            aria-label="Close modal"
             @click="closeCheckinModal"
           >
             <X :size="16" />
@@ -910,7 +910,7 @@ onUnmounted(() => {
 
         <form class="dialog-form" @submit.prevent="handleSubmitCheckin">
           <div class="form-group">
-            <span class="form-label">观察标的</span>
+            <span class="form-label">Target Asset</span>
             <div class="pill-wrap">
               <button
                 v-for="opt in assetOptions"
@@ -927,7 +927,7 @@ onUnmounted(() => {
 
           <div class="form-group">
             <div class="slider-top">
-              <label class="form-label" for="xhs-dialog-slider">体感破圈烈度</label>
+              <label class="form-label" for="xhs-dialog-slider">Perceived Retail Heat</label>
               <span class="lvl-pill" :class="`lvl-${checkinForm.heatLevel}`">
                 Lv.{{ checkinForm.heatLevel }} · {{ activeHeatMeta.label }}
               </span>
@@ -941,7 +941,7 @@ onUnmounted(() => {
               max="5"
               step="1"
               :style="{ '--control-value': String(checkinForm.heatLevel) }"
-              :aria-valuetext="`等级 ${checkinForm.heatLevel}，${activeHeatMeta.label}`"
+              :aria-valuetext="`Level ${checkinForm.heatLevel}, ${activeHeatMeta.label}`"
             />
             <div class="scale-labels">
               <button
@@ -958,7 +958,7 @@ onUnmounted(() => {
           </div>
 
           <div class="form-group">
-            <span class="form-label">特征标签（可选）</span>
+            <span class="form-label">Tags (optional)</span>
             <div class="pill-wrap">
               <button
                 v-for="tag in presetTags"
@@ -974,7 +974,7 @@ onUnmounted(() => {
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="xhs-dialog-note">观察笔记</label>
+            <label class="form-label" for="xhs-dialog-note">Observation Note</label>
             <textarea
               id="xhs-dialog-note"
               v-model="checkinForm.observation"
@@ -982,19 +982,19 @@ onUnmounted(() => {
               rows="3"
               maxlength="280"
               autofocus
-              placeholder="例如：今天刷小红书发现好多穿搭号在讨论囤金条 / 晒纳指收益…"
+              placeholder="e.g. Lifestyle creators posting Nasdaq returns or gold bar haul reels..."
             ></textarea>
           </div>
 
           <div class="dialog-foot">
-            <button type="button" class="ghost-btn" @click="closeCheckinModal">取消</button>
+            <button type="button" class="ghost-btn" @click="closeCheckinModal">Cancel</button>
             <button
               v-if="isLoggedIn"
               type="submit"
               class="submit-btn"
               :disabled="submitting || checkinForm.observation.trim().length < 2"
             >
-              {{ submitting ? '保存中…' : '保存并校准指数' }}
+              {{ submitting ? 'Saving…' : 'Save &amp; Recalibrate' }}
             </button>
             <button
               v-else
@@ -1003,7 +1003,7 @@ onUnmounted(() => {
               @click="closeCheckinModal(); emit('openLogin')"
             >
               <Lock :size="13" />
-              <span>去登录</span>
+              <span>Sign In</span>
             </button>
           </div>
         </form>
@@ -1019,12 +1019,12 @@ onUnmounted(() => {
     >
       <div v-if="overview" class="dialog-panel">
         <div class="dialog-head">
-          <h1 id="xhs-info-title">测算逻辑与决策参考</h1>
+          <h1 id="xhs-info-title">Methodology &amp; Contrarian Playbook</h1>
           <button
             type="button"
             class="dialog-close-btn"
             autofocus
-            aria-label="关闭窗口"
+            aria-label="Close modal"
             @click="closeInfoModal"
           >
             <X :size="16" />
@@ -1033,27 +1033,27 @@ onUnmounted(() => {
 
         <div class="info-sections">
           <div class="info-block">
-            <span class="info-k">当前逆向姿态（{{ overview.zone }}）</span>
+            <span class="info-k">Current Posture ({{ currentTone.label }})</span>
             <p class="info-v">{{ overview.contrarianAction }}</p>
           </div>
 
           <div class="info-block">
-            <span class="info-k">SWCS 安睡联动建议</span>
+            <span class="info-k">SWCS Allocation Guidance</span>
             <p class="info-v">{{ overview.swcsHint }}</p>
           </div>
 
           <div class="info-block">
-            <span class="info-k">客观 4 维度构成</span>
+            <span class="info-k">4 Objective Dimensions</span>
             <ul class="info-dim-list">
               <li v-for="d in overview.dimensions" :key="d.key">
-                <strong>{{ d.label }}（{{ Math.round(d.weight * 100) }}%）</strong>
+                <strong>{{ getDimShortName(d) }} ({{ Math.round(d.weight * 100) }}%)</strong>
                 <span>{{ d.detail }}</span>
               </li>
             </ul>
           </div>
 
           <p class="info-footnote">
-            主观风向标打卡采用 3 天半衰期指数衰减，最高占综合指数 20% 权重。实时数据源：{{ overview.sources.join(' · ') }}。
+            Subjective check-ins decay exponentially with a 3-day half-life (capped at 20% composite weight). Sources: {{ overview.sources.join(' · ') }}.
           </p>
         </div>
       </div>

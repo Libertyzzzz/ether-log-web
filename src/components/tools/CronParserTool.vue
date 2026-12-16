@@ -12,7 +12,7 @@ const copiedType = ref<'raw' | 'spring' | null>(null)
 const parseResult = computed(() => parseCronExpression(expression.value, mode.value))
 const nextRuns = computed(() => getNextCronRuns(expression.value, mode.value, 10, new Date()))
 
-const WEEKDAYS_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+const WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0')
@@ -24,12 +24,12 @@ function formatRunDate(d: Date): string {
 
 function formatRelative(d: Date): string {
   const diffSec = Math.max(0, Math.round((d.getTime() - Date.now()) / 1000))
-  if (diffSec < 60) return `${diffSec}秒后`
+  if (diffSec < 60) return `in ${diffSec}s`
   const diffMin = Math.round(diffSec / 60)
-  if (diffMin < 60) return `${diffMin}分钟后`
+  if (diffMin < 60) return `in ${diffMin}m`
   const diffHour = Math.round(diffMin / 60)
-  if (diffHour < 48) return `${diffHour}小时后`
-  return `${Math.round(diffHour / 24)}天后`
+  if (diffHour < 48) return `in ${diffHour}h`
+  return `in ${Math.round(diffHour / 24)}d`
 }
 
 const springSixExpr = computed(() => {
@@ -50,12 +50,12 @@ async function copyText(type: 'raw' | 'spring') {
   try {
     await navigator.clipboard.writeText(text)
     copiedType.value = type
-    toast(type === 'raw' ? '已复制' : '已复制 @Scheduled', 'success')
+    toast(type === 'raw' ? 'Copied' : 'Copied @Scheduled', 'success')
     setTimeout(() => {
       if (copiedType.value === type) copiedType.value = null
     }, 1600)
   } catch {
-    toast('复制失败', 'error')
+    toast('Copy failed', 'error')
   }
 }
 
@@ -71,17 +71,17 @@ const activeFieldTip = computed(() => {
     <!-- Crontab.guru-inspired Minimalist Centerpiece -->
     <section class="cp-stage-card">
       <div class="cp-top-bar">
-        <div class="cp-modes" role="tablist" aria-label="模式">
-          <button type="button" class="cp-mode" :class="{ active: mode === 'auto' }" @click="mode = 'auto'">自动</button>
-          <button type="button" class="cp-mode" :class="{ active: mode === 'unix5' }" @click="mode = 'unix5'">5位</button>
-          <button type="button" class="cp-mode" :class="{ active: mode === 'spring6' }" @click="mode = 'spring6'">6位</button>
+        <div class="cp-modes" role="tablist" aria-label="Cron format mode">
+          <button type="button" class="cp-mode" :class="{ active: mode === 'auto' }" @click="mode = 'auto'">Auto</button>
+          <button type="button" class="cp-mode" :class="{ active: mode === 'unix5' }" @click="mode = 'unix5'">5-field</button>
+          <button type="button" class="cp-mode" :class="{ active: mode === 'spring6' }" @click="mode = 'spring6'">6-field</button>
         </div>
 
         <div class="cp-actions">
           <button type="button" class="cp-act" @click="copyText('raw')">
             <Check v-if="copiedType === 'raw'" :size="13" />
             <Copy v-else :size="13" />
-            <span>复制</span>
+            <span>Copy</span>
           </button>
           <button type="button" class="cp-act primary" @click="copyText('spring')">
             <Check v-if="copiedType === 'spring'" :size="13" />
@@ -92,7 +92,7 @@ const activeFieldTip = computed(() => {
       </div>
 
       <!-- Bold Centered Translation -->
-      <h2 v-if="parseResult.valid" class="cp-human-hero">“{{ parseResult.summaryZh }}”</h2>
+      <h2 v-if="parseResult.valid" class="cp-human-hero">“{{ parseResult.summaryText }}”</h2>
       <h2 v-else class="cp-human-hero err">{{ parseResult.error }}</h2>
 
       <!-- Giant Monospace Input -->
@@ -103,10 +103,10 @@ const activeFieldTip = computed(() => {
           type="text"
           spellcheck="false"
           autocomplete="off"
-          aria-label="Cron 表达式"
+          aria-label="Cron expression"
           placeholder="30 9 * * 1-5"
         />
-        <span class="cp-mode-badge">{{ parseResult.resolvedMode === 'spring6' ? '6位' : '5位' }}</span>
+        <span class="cp-mode-badge">{{ parseResult.resolvedMode === 'spring6' ? '6-field' : '5-field' }}</span>
       </div>
 
       <!-- Horizontal Interactive Field Tokens -->
@@ -125,14 +125,14 @@ const activeFieldTip = computed(() => {
       </div>
 
       <p v-if="activeFieldTip" class="cp-inline-hint">
-        {{ activeFieldTip.label }}：{{ activeFieldTip.humanText }}（范围 {{ activeFieldTip.rangeText }}）
+        {{ activeFieldTip.label }}: {{ activeFieldTip.humanText }} (Range: {{ activeFieldTip.rangeText }})
       </p>
     </section>
 
     <!-- Bottom 2 Columns: Quick Presets & Next 10 Executions -->
     <div class="cp-bottom-grid">
       <section class="cp-panel">
-        <h3>常用示例</h3>
+        <h3>Common Presets</h3>
         <div class="cp-presets-grid">
           <button
             v-for="preset in CRON_PRESETS"
@@ -149,16 +149,16 @@ const activeFieldTip = computed(() => {
       </section>
 
       <section class="cp-panel">
-        <h3>未来 10 次触发</h3>
+        <h3>Next 10 Scheduled Runs</h3>
         <ol v-if="nextRuns.length" class="cp-runs">
           <li v-for="(runDate, idx) in nextRuns" :key="runDate.getTime()">
             <span class="cp-idx">{{ String(idx + 1).padStart(2, '0') }}</span>
             <span class="cp-time">{{ formatRunDate(runDate) }}</span>
-            <span class="cp-wd">{{ WEEKDAYS_CN[runDate.getDay()] }}</span>
+            <span class="cp-wd">{{ WEEKDAYS_EN[runDate.getDay()] }}</span>
             <span class="cp-rel">{{ formatRelative(runDate) }}</span>
           </li>
         </ol>
-        <div v-else class="cp-empty">无匹配触发时间</div>
+        <div v-else class="cp-empty">No matching upcoming runs</div>
       </section>
     </div>
   </div>

@@ -10,7 +10,7 @@ export function getArticleCategory(article: ArticleListItem | ArticleDetail | nu
 }
 
 export function getArticleSummary(article: ArticleListItem) {
-  return article.summary || article.subtitle || '暂无摘要'
+  return article.summary || article.subtitle || 'No summary yet'
 }
 
 const ESTIMATED_CONTENT_MULTIPLIER = 7

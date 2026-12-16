@@ -136,7 +136,7 @@ async function executeRefreshOnce(): Promise<void> {
     console.warn('[auth] apiLogout during refresh-failure failed', e)
   } finally {
     try {
-      window.dispatchEvent(new CustomEvent('auth:expired', { detail: { message: '登录已过期' } }))
+      window.dispatchEvent(new CustomEvent('auth:expired', { detail: { message: 'Session expired' } }))
     } catch (e) {
       // ignore
     }
@@ -325,7 +325,7 @@ export function useAuth() {
 
   async function login(email: string, password: string): Promise<boolean> {
     if (!email || !password) {
-      loginError.value = '请输入邮箱和密码后再尝试登录。'
+      loginError.value = 'Please enter your email and password.'
       return false
     }
     isLoggingIn.value = true
@@ -355,15 +355,15 @@ export function useAuth() {
       return true
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 401) {
-        loginError.value = '账号或密码错误，请重新检查。'
+        loginError.value = 'Invalid email or password.'
       } else if (axios.isAxiosError(error) && error.response?.status === 403) {
-        loginError.value = '登录请求被后端权限配置拦截，请确认登录接口已放行并检查 CSRF 配置。'
+        loginError.value = 'Sign-in request was blocked by server permissions or CSRF configuration.'
       } else if (axios.isAxiosError(error) && error.response?.data?.message) {
         loginError.value = error.response.data.message
       } else if (error instanceof Error) {
         loginError.value = error.message
       } else {
-        loginError.value = '登录接口暂不可用，请确认后端服务和代理配置是否正常。'
+        loginError.value = 'Sign-in service is temporarily unavailable.'
       }
       return false
     } finally {
@@ -426,7 +426,7 @@ export function useAuth() {
     } finally {
       clearLoginState()
       try {
-        window.dispatchEvent(new CustomEvent('auth:logged-out', { detail: { message: '用户已退出登录' } }))
+        window.dispatchEvent(new CustomEvent('auth:logged-out', { detail: { message: 'Signed out' } }))
       } catch (e) {
         // ignore
       }
@@ -451,7 +451,7 @@ export function useAuth() {
     silent = false
   ): Promise<boolean> {
     if (!isLoggedIn.value || !loginUser.value.id) {
-      if (!silent) loginError.value = '请登录后再修改个人信息'
+      if (!silent) loginError.value = 'Please sign in before updating your profile.'
       return false
     }
 
@@ -469,10 +469,10 @@ export function useAuth() {
         await fetchUserProfile()
         return true
       }
-      if (!silent) loginError.value = '信息更新失败'
+      if (!silent) loginError.value = 'Failed to update profile.'
       return false
     } catch {
-      if (!silent) loginError.value = '网络异常，无法保存个人信息'
+      if (!silent) loginError.value = 'Network error. Unable to save profile.'
       return false
     }
   }

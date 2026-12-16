@@ -25,7 +25,7 @@ function mapComments(vos: BackendCommentVO[] | null | undefined): CommentItem[] 
   if (!vos || !Array.isArray(vos)) return []
   return vos.map((v) => ({
     id: v.id,
-    author: v.nickname || '匿名用户',
+    author: v.nickname || 'Guest',
     nickname: v.nickname || undefined,
     avatar: v.avatarUrl || undefined,
     articleTitle: v.articleTitle || undefined,
@@ -101,7 +101,7 @@ export function useComments() {
       error.value =
         axios.isAxiosError(err) && err.response?.data?.message
           ? err.response.data.message
-          : '评论接口暂时不可用，请稍后重试。'
+          : 'Comments are temporarily unavailable. Please try again later.'
       comments.value = []
     } finally {
       isLoading.value = false
@@ -118,7 +118,7 @@ export function useComments() {
       error.value =
         axios.isAxiosError(err) && err.response?.data?.message
           ? err.response.data.message
-          : '评论管理接口暂时不可用，请稍后重试。'
+          : 'Comment moderation is temporarily unavailable. Please try again later.'
       pendingComments.value = []
     } finally {
       isLoadingPending.value = false
@@ -132,7 +132,7 @@ export function useComments() {
       error.value =
         axios.isAxiosError(err) && err.response?.data?.message
           ? err.response.data.message
-          : '操作失败，请稍后重试。'
+          : 'Action failed. Please try again later.'
       return false
     }
   }
@@ -145,7 +145,7 @@ export function useComments() {
       error.value =
         axios.isAxiosError(err) && err.response?.data?.message
           ? err.response.data.message
-          : '删除失败，请稍后重试。'
+          : 'Delete failed. Please try again later.'
       return false
     }
   }
@@ -193,7 +193,7 @@ export function useComments() {
       error.value =
         axios.isAxiosError(err) && err.response?.data?.message
           ? err.response.data.message
-          : '提交失败，请稍后重试。'
+          : 'Submit failed. Please try again later.'
       return false
     }
   }

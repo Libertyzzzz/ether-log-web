@@ -55,7 +55,7 @@ async function parsePdfFile(file: File): Promise<PdfItem | null> {
       bytes,
     }
   } catch {
-    toast(`无法读取 ${file.name}（可能已加密或损坏）`, 'error')
+    toast(`Could not read ${file.name} (it may be encrypted or corrupted)`, 'error')
     return null
   }
 }
@@ -63,7 +63,7 @@ async function parsePdfFile(file: File): Promise<PdfItem | null> {
 async function handleFiles(fileList: FileList | File[]) {
   const arr = Array.from(fileList).filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))
   if (!arr.length) {
-    toast('请选择 .pdf 格式文件', 'info')
+    toast('Please select a .pdf file', 'info')
     return
   }
 
@@ -113,13 +113,13 @@ async function loadDemoPdfs() {
       { id: nextPdfId++, name: 'Report_A.pdf', sizeBytes: b1.byteLength, pageCount: 2, bytes: b1 },
       { id: nextPdfId++, name: 'Appendix_B.pdf', sizeBytes: b2.byteLength, pageCount: 3, bytes: b2 },
     ]
-    toast('已生成 2 份示例 PDF', 'info')
+    toast('Generated 2 sample PDFs', 'info')
   } else {
     const b = await createSamplePdfBytes('NEXTIFY Multi-Page Doc', 6, [0.15, 0.39, 0.92])
     splitDoc.value = { id: nextPdfId++, name: 'Sample_6Pages.pdf', sizeBytes: b.byteLength, pageCount: 6, bytes: b }
     selectedPages.value = [1, 2, 3]
     rangeInput.value = '1-3'
-    toast('已加载 6 页示例 PDF', 'info')
+    toast('Loaded 6-page sample PDF', 'info')
   }
 }
 
@@ -150,9 +150,9 @@ async function exportMergedPdf() {
     }
     const bytes = await outDoc.save()
     triggerPdfDownload(bytes, `nextify-merged-${Date.now()}.pdf`)
-    toast(`已合并 ${totalMergePages.value} 页并导出`, 'success')
+    toast(`Merged ${totalMergePages.value} pages and exported`, 'success')
   } catch {
-    toast('合并失败，请检查文件完整性', 'error')
+    toast('Merge failed. Please verify the PDF files.', 'error')
   } finally {
     isProcessing.value = false
   }
@@ -233,9 +233,9 @@ async function exportSplitPdf() {
     copied.forEach((p) => outDoc.addPage(p))
     const bytes = await outDoc.save()
     triggerPdfDownload(bytes, `nextify-split-${Date.now()}.pdf`)
-    toast(`已提取 ${selectedPages.value.length} 页`, 'success')
+    toast(`Extracted ${selectedPages.value.length} page${selectedPages.value.length > 1 ? 's' : ''}`, 'success')
   } catch {
-    toast('提取页面失败', 'error')
+    toast('Failed to extract pages', 'error')
   } finally {
     isProcessing.value = false
   }
@@ -246,14 +246,14 @@ async function exportSplitPdf() {
   <div class="ps-wrap">
     <!-- Top Mode Switcher -->
     <div class="ps-topbar">
-      <div class="ps-tabs" role="tablist" aria-label="PDF 模式">
-        <button type="button" class="ps-tab" :class="{ active: mode === 'merge' }" @click="mode = 'merge'">合并 PDF</button>
-        <button type="button" class="ps-tab" :class="{ active: mode === 'split' }" @click="mode = 'split'">拆分 / 提取</button>
+      <div class="ps-tabs" role="tablist" aria-label="PDF mode">
+        <button type="button" class="ps-tab" :class="{ active: mode === 'merge' }" @click="mode = 'merge'">Merge PDF</button>
+        <button type="button" class="ps-tab" :class="{ active: mode === 'split' }" @click="mode = 'split'">Split / Extract</button>
       </div>
 
       <button type="button" class="ps-demo-btn" @click="loadDemoPdfs">
         <Sparkles :size="14" />
-        <span>生成示例 PDF</span>
+        <span>Load Sample PDFs</span>
       </button>
     </div>
 
@@ -269,20 +269,20 @@ async function exportSplitPdf() {
       <input ref="fileInputRef" type="file" :multiple="mode === 'merge'" accept=".pdf,application/pdf" hidden @change="onFileChange" />
       <Upload :size="24" class="ps-upload-ico" />
       <div class="ps-drop-text">
-        <strong>{{ mode === 'merge' ? '拖入多份 PDF 按顺序合并' : '拖入单份 PDF 选择页码提取' }}</strong>
-        <span>纯本地无损处理 · 文档不上传任何服务器</span>
+        <strong>{{ mode === 'merge' ? 'Drop multiple PDFs to reorder and merge' : 'Drop a PDF to select and extract pages' }}</strong>
+        <span>Lossless client-side processing · Documents are never uploaded</span>
       </div>
     </div>
 
     <!-- Merge Workspace -->
     <section v-if="mode === 'merge' && mergeList.length" class="ps-panel">
       <div class="ps-panel-head">
-        <span>共 {{ mergeList.length }} 份文档 · {{ totalMergePages }} 页</span>
+        <span>{{ mergeList.length }} file{{ mergeList.length > 1 ? 's' : '' }} · {{ totalMergePages }} pages</span>
         <div class="ps-head-actions">
-          <button type="button" class="ps-btn-ghost" @click="mergeList = []">清空</button>
+          <button type="button" class="ps-btn-ghost" @click="mergeList = []">Clear</button>
           <button type="button" class="ps-btn-pri" :disabled="mergeList.length < 2 || isProcessing" @click="exportMergedPdf">
             <Download :size="14" />
-            <span>{{ isProcessing ? '处理中...' : '合并下载 PDF' }}</span>
+            <span>{{ isProcessing ? 'Merging...' : 'Merge & Download PDF' }}</span>
           </button>
         </div>
       </div>
@@ -292,12 +292,12 @@ async function exportSplitPdf() {
           <FileText :size="16" class="ps-file-ico" />
           <div class="ps-item-meta">
             <strong>{{ item.name }}</strong>
-            <span>{{ item.pageCount }} 页 · {{ formatSize(item.sizeBytes) }}</span>
+            <span>{{ item.pageCount }} pages · {{ formatSize(item.sizeBytes) }}</span>
           </div>
           <div class="ps-item-ops">
-            <button type="button" :disabled="idx === 0" title="上移" @click="moveMergeItem(idx, -1)"><ArrowUp :size="13" /></button>
-            <button type="button" :disabled="idx === mergeList.length - 1" title="下移" @click="moveMergeItem(idx, 1)"><ArrowDown :size="13" /></button>
-            <button type="button" class="danger" title="移除" @click="removeMergeItem(item.id)"><Trash2 :size="13" /></button>
+            <button type="button" :disabled="idx === 0" title="Move up" @click="moveMergeItem(idx, -1)"><ArrowUp :size="13" /></button>
+            <button type="button" :disabled="idx === mergeList.length - 1" title="Move down" @click="moveMergeItem(idx, 1)"><ArrowDown :size="13" /></button>
+            <button type="button" class="danger" title="Remove" @click="removeMergeItem(item.id)"><Trash2 :size="13" /></button>
           </div>
         </div>
       </div>
@@ -306,11 +306,11 @@ async function exportSplitPdf() {
     <!-- Split Workspace -->
     <section v-if="mode === 'split' && splitDoc" class="ps-panel">
       <div class="ps-panel-head">
-        <span>{{ splitDoc.name }}（{{ splitDoc.pageCount }} 页 · 已选 {{ selectedPages.length }} 页）</span>
+        <span>{{ splitDoc.name }} ({{ splitDoc.pageCount }} pages · {{ selectedPages.length }} selected)</span>
         <div class="ps-head-actions">
           <button type="button" class="ps-btn-pri" :disabled="!selectedPages.length || isProcessing" @click="exportSplitPdf">
             <Download :size="14" />
-            <span>{{ isProcessing ? '提取中...' : '提取所选页 PDF' }}</span>
+            <span>{{ isProcessing ? 'Extracting...' : 'Extract Selected Pages' }}</span>
           </button>
         </div>
       </div>
@@ -319,14 +319,14 @@ async function exportSplitPdf() {
         <input
           v-model="rangeInput"
           type="text"
-          placeholder="输入页码范围，如 1-3, 5"
+          placeholder="Enter page ranges, e.g. 1-3, 5"
           @input="applyRangeInput"
         />
         <div class="ps-quick-pills">
-          <button type="button" @click="quickSelectPages('all')">全选</button>
-          <button type="button" @click="quickSelectPages('odd')">奇数页</button>
-          <button type="button" @click="quickSelectPages('even')">偶数页</button>
-          <button type="button" @click="quickSelectPages('none')">清空</button>
+          <button type="button" @click="quickSelectPages('all')">All</button>
+          <button type="button" @click="quickSelectPages('odd')">Odd</button>
+          <button type="button" @click="quickSelectPages('even')">Even</button>
+          <button type="button" @click="quickSelectPages('none')">Clear</button>
         </div>
       </div>
 

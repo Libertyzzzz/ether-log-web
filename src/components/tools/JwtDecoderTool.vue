@@ -6,7 +6,7 @@ import { toast } from '../../utils/toast'
 const DEMO_HEADER = { alg: 'HS256', typ: 'JWT' }
 const DEMO_PAYLOAD = {
   sub: 'user_2026',
-  name: 'Cassian',
+  name: 'Alex Morgan',
   role: 'ADMIN',
   iss: 'https://nextifyos.com',
   iat: 1797080000,
@@ -78,7 +78,7 @@ const decoded = computed(() => {
   if (!segments.value.hasThreeParts) {
     return {
       valid: false,
-      error: 'JWT 应包含由点号分隔的 3 段（Header.Payload.Signature）',
+      error: 'A JWT must have 3 dot-separated segments (Header.Payload.Signature)',
       header: null as Record<string, unknown> | null,
       payload: null as Record<string, unknown> | null,
     }
@@ -90,7 +90,7 @@ const decoded = computed(() => {
   } catch {
     return {
       valid: false,
-      error: 'Base64URL 解码或 JSON 解析失败，请检查 Token 格式',
+      error: 'Base64URL decoding or JSON parsing failed. Please check the token format.',
       header: null,
       payload: null,
     }
@@ -107,13 +107,13 @@ function formatEpochSec(sec: unknown): string {
 const expirationInfo = computed(() => {
   const exp = decoded.value.payload?.exp
   if (typeof exp !== 'number' || !Number.isFinite(exp)) {
-    return { status: 'none' as const, label: '未设过期时间' }
+    return { status: 'none' as const, label: 'No expiration claim' }
   }
   const nowSec = Math.floor(Date.now() / 1000)
   if (exp < nowSec) {
-    return { status: 'expired' as const, label: `已过期 (${formatEpochSec(exp)})` }
+    return { status: 'expired' as const, label: `Expired (${formatEpochSec(exp)})` }
   }
-  return { status: 'active' as const, label: `有效至 ${formatEpochSec(exp)}` }
+  return { status: 'active' as const, label: `Valid until ${formatEpochSec(exp)}` }
 })
 
 const timeClaims = computed(() => {
@@ -163,12 +163,12 @@ async function copyJson(part: 'header' | 'payload') {
   try {
     await navigator.clipboard.writeText(JSON.stringify(obj, null, 2))
     copiedPart.value = part
-    toast('已复制 JSON', 'success')
+    toast('Copied JSON', 'success')
     setTimeout(() => {
       if (copiedPart.value === part) copiedPart.value = null
     }, 1500)
   } catch {
-    toast('复制失败', 'error')
+    toast('Copy failed', 'error')
   }
 }
 
@@ -188,8 +188,8 @@ onMounted(() => {
       <div class="jwt-head">
         <span>Encoded JWT</span>
         <div class="jwt-head-actions">
-          <button type="button" @click="buildSignedDemoToken">示例</button>
-          <button type="button" @click="rawToken = ''">清空</button>
+          <button type="button" @click="buildSignedDemoToken">Sample</button>
+          <button type="button" @click="rawToken = ''">Clear</button>
         </div>
       </div>
 
@@ -197,7 +197,7 @@ onMounted(() => {
         v-model="rawToken"
         rows="8"
         spellcheck="false"
-        placeholder="粘贴 eyJhbGciOi..."
+        placeholder="Paste JWT starting with eyJhbGciOi..."
         class="jwt-textarea"
       />
 
@@ -212,16 +212,16 @@ onMounted(() => {
 
       <!-- HS256 Secret Verification -->
       <div class="jwt-verify-bar">
-        <input v-model="secretKey" type="text" placeholder="输入 HS256 Secret 密钥验签..." />
+        <input v-model="secretKey" type="text" placeholder="Enter HS256 secret to verify signature..." />
         <span v-if="verifyState === 'valid'" class="jwt-v-badge ok">
           <CheckCircle2 :size="14" />
-          <span>签名有效</span>
+          <span>Signature Verified</span>
         </span>
         <span v-else-if="verifyState === 'invalid'" class="jwt-v-badge err">
           <ShieldAlert :size="14" />
-          <span>签名不匹配</span>
+          <span>Invalid Signature</span>
         </span>
-        <span v-else-if="verifyState === 'unsupported'" class="jwt-v-badge muted">仅支持 HS256 本地验签</span>
+        <span v-else-if="verifyState === 'unsupported'" class="jwt-v-badge muted">Local verification supports HS256 only</span>
       </div>
     </section>
 
@@ -250,7 +250,7 @@ onMounted(() => {
             <button type="button" class="jwt-copy-btn" @click="copyJson('header')">
               <Check v-if="copiedPart === 'header'" :size="13" />
               <Copy v-else :size="13" />
-              <span>复制</span>
+              <span>Copy</span>
             </button>
           </div>
           <pre>{{ JSON.stringify(decoded.header, null, 2) }}</pre>
@@ -263,7 +263,7 @@ onMounted(() => {
             <button type="button" class="jwt-copy-btn" @click="copyJson('payload')">
               <Check v-if="copiedPart === 'payload'" :size="13" />
               <Copy v-else :size="13" />
-              <span>复制</span>
+              <span>Copy</span>
             </button>
           </div>
           <pre>{{ JSON.stringify(decoded.payload, null, 2) }}</pre>

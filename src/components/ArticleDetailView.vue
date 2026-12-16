@@ -56,13 +56,13 @@ const resolvedOgImage = computed(() => {
 const publishedIso = computed(() => toIso8601(props.article.createTime))
 const modifiedIso = computed(() => toIso8601(props.article.updateTime || props.article.createTime))
 const seoTitle = computed(() =>
-  props.article.title ? `${props.article.title} — NEXTIFY Blog` : 'NEXTIFY Blog',
+  props.article.title ? `${props.article.title} — NEXTIFY Notes` : 'NEXTIFY Notes',
 )
 const seoDescription = computed(
   () =>
     props.article.summary ||
     props.article.subtitle ||
-    '阅读来自 NEXTIFY Blog 的技术写作与工程实践文章。',
+    'Read engineering notes and technical essays on NEXTIFY Notes.',
 )
 const canonicalUrl = computed(() =>
   props.article.id ? `${SITE_URL}/post/${props.article.id}` : `${SITE_URL}/blog`,
@@ -96,8 +96,8 @@ const articleJsonLd = computed(() => {
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: '首页', item: `${SITE_URL}/` },
-          { '@type': 'ListItem', position: 2, name: '博客', item: `${SITE_URL}/blog` },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Notes', item: `${SITE_URL}/blog` },
           { '@type': 'ListItem', position: 3, name: props.article.title, item: url },
         ],
       },
@@ -248,10 +248,10 @@ onMounted(() => {
       <!-- 左侧导航栏 -->
       <aside class="article-sidebar">
 
-        <!-- 返回按钮 -->
+        <!-- Back button -->
         <button class="sidebar-back" type="button" @click="$emit('close')">
           <ArrowLeft :size="14" />
-          <span>返回列表</span>
+          <span>Back to Notes</span>
         </button>
 
         <!-- 文章元信息 -->
@@ -285,11 +285,11 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- 阅读进度 -->
+        <!-- Reading progress -->
         <div class="sidebar-progress-wrap">
           <div class="sidebar-progress-label">
             <BookOpen :size="11" />
-            <span>阅读进度</span>
+            <span>Progress</span>
             <span class="sidebar-progress-pct">{{ readProgress }}%</span>
           </div>
           <div class="sidebar-progress-bar">
@@ -297,7 +297,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- AI 助手：阅读页入口（打开全局抽屉，自动带入文章上下文） -->
+        <!-- AI Assistant entry -->
         <button
           type="button"
           class="sidebar-ai-card"
@@ -305,21 +305,21 @@ onMounted(() => {
             title: article.title,
             content: (selectedArticle?.content || article.summary || '').slice(0, 1500),
           })"
-          title="让 AI 帮你解读这篇文章"
+          title="Ask AI to explain or summarize this note"
         >
           <span class="sidebar-ai-icon">
             <Sparkles :size="13" />
           </span>
           <span class="sidebar-ai-text">
-            <span class="sidebar-ai-title">AI 助手</span>
-            <span class="sidebar-ai-sub">解读这篇文章 / 摘要 / 问答</span>
+            <span class="sidebar-ai-title">Ask AI</span>
+            <span class="sidebar-ai-sub">Summarize / Translate / Q&amp;A</span>
           </span>
           <ArrowRight :size="11" class="sidebar-ai-arrow" />
         </button>
 
-        <!-- 目录 -->
+        <!-- Table of contents -->
         <nav v-if="headings.length" class="sidebar-toc">
-          <p class="sidebar-toc-label">目录</p>
+          <p class="sidebar-toc-label">On This Page</p>
           <ul>
             <li
               v-for="h in headings"
@@ -332,27 +332,27 @@ onMounted(() => {
           </ul>
         </nav>
 
-        <!-- 操作按钮 -->
+        <!-- Admin actions -->
         <div v-if="showActions" class="sidebar-actions">
           <button type="button" class="sidebar-action-btn edit" @click="$emit('edit', article)">
             <Edit3 :size="13" />
-            <span>编辑文章</span>
+            <span>Edit</span>
           </button>
           <button type="button" class="sidebar-action-btn danger" @click="$emit('delete', article.id)">
             <Trash2 :size="13" />
-            <span>删除</span>
+            <span>Delete</span>
           </button>
         </div>
       </aside>
 
-      <!-- 右侧正文区域 -->
+      <!-- Main content column -->
       <main class="article-main">
 
-        <!-- 面包屑导航行（内容流，不 sticky，不突兀） -->
+        <!-- Breadcrumb -->
         <div class="article-breadcrumb">
           <button class="breadcrumb-back" type="button" @click="$emit('close')">
             <ArrowLeft :size="13" />
-            <span>返回</span>
+            <span>Back</span>
           </button>
           <span class="breadcrumb-sep">/</span>
           <span class="breadcrumb-site">NEXTIFY</span>
@@ -361,10 +361,10 @@ onMounted(() => {
           <div class="breadcrumb-spacer"></div>
           <div v-if="showActions" class="breadcrumb-actions">
             <button type="button" class="breadcrumb-action-btn" @click="$emit('edit', article)">
-              <Edit3 :size="12" />编辑
+              <Edit3 :size="12" />Edit
             </button>
             <button type="button" class="breadcrumb-action-btn danger" @click="$emit('delete', article.id)">
-              <Trash2 :size="12" />删除
+              <Trash2 :size="12" />Delete
             </button>
           </div>
         </div>
@@ -410,10 +410,10 @@ onMounted(() => {
           v-html="processedContent"
         ></div>
         <div v-else class="article-body article-plain">
-          {{ selectedArticle?.content || '文章正文为空。' }}
+          {{ selectedArticle?.content || 'Article body is empty.' }}
         </div>
 
-        <!-- 评论区 -->
+        <!-- Comments -->
         <CommentSection
           v-if="article.id"
           :article-id="article.id"
@@ -423,14 +423,14 @@ onMounted(() => {
           variant="inline"
         />
 
-        <nav v-if="previousArticle || nextArticle" class="article-neighbors" aria-label="文章前后导航">
+        <nav v-if="previousArticle || nextArticle" class="article-neighbors" aria-label="Article navigation">
           <button
             v-if="previousArticle"
             class="neighbor-card"
             type="button"
             @click="$emit('openArticle', previousArticle)"
           >
-            <span><ArrowLeft :size="14" />上一篇</span>
+            <span><ArrowLeft :size="14" />Previous</span>
             <strong>{{ previousArticle.title }}</strong>
           </button>
           <span v-else class="neighbor-card placeholder"></span>
@@ -441,7 +441,7 @@ onMounted(() => {
             type="button"
             @click="$emit('openArticle', nextArticle)"
           >
-            <span>下一篇<ArrowRight :size="14" /></span>
+            <span>Next<ArrowRight :size="14" /></span>
             <strong>{{ nextArticle.title }}</strong>
           </button>
           <span v-else class="neighbor-card placeholder"></span>
