@@ -3,9 +3,10 @@ import { useHead } from '@unhead/vue'
 import { getToolBySlug, TOOLS_CATALOG } from '../components/tools/toolsCatalog'
 
 const SITE_URL = 'https://nextifyos.com'
-const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.png`
+const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.jpg`
+const KITCHEN_OG_IMAGE = `${SITE_URL}/og-kitchen.jpg`
 const DEFAULT_DESC =
-  'Free local-first browser utilities (Excel/CSV merge, PDF studio, image compression, developer tools) and hotel-anchored travel planning by NEXTIFY.'
+  'Engineering notes, privacy-first browser utilities (Excel/CSV merge, PDF studio, image compression), and hotel-anchored travel planning by NEXTIFY.'
 
 interface RouteSeoMeta {
   title: string
@@ -16,7 +17,7 @@ interface RouteSeoMeta {
 
 const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
   home: {
-    title: 'NEXTIFY — Privacy-First Browser Tools & Smart Travel Planner',
+    title: 'NEXTIFY — Engineering Notes, Browser Tools & Travel Planner',
     description: DEFAULT_DESC,
     path: '/',
   },
@@ -186,11 +187,22 @@ export function useRouteSeo(
     }
 
     if (page === 'kitchen') {
+      const title = '私房小馆 · 今日点菜'
+      const description = '在线浏览今日私房菜单，一键下单并实时推送通知。'
       return {
-        title: '私房小馆 · 点菜小站',
+        title,
         meta: [
-          { name: 'description', content: 'Private kitchen menu and ordering H5 app.' },
+          { name: 'description', content: description },
           { name: 'robots', content: 'noindex, nofollow' },
+          { property: 'og:title', content: title },
+          { property: 'og:description', content: description },
+          { property: 'og:url', content: `${SITE_URL}/kitchen` },
+          { property: 'og:image', content: KITCHEN_OG_IMAGE },
+          { property: 'og:type', content: 'website' },
+          { name: 'twitter:card', content: 'summary_large_image' },
+          { name: 'twitter:title', content: title },
+          { name: 'twitter:description', content: description },
+          { name: 'twitter:image', content: KITCHEN_OG_IMAGE },
         ],
       }
     }

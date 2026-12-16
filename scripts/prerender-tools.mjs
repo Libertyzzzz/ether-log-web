@@ -51,12 +51,33 @@ function buildPrerenderedHtml(baseHtml, opts) {
     /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/,
     `<meta name="twitter:description" content="${safeDesc}" />`,
   )
+  if (opts.ogImage) {
+    const safeOgImage = escapeHtml(opts.ogImage)
+    html = html.replace(
+      /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:image" content="${safeOgImage}" />`,
+    )
+    html = html.replace(
+      /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/,
+      `<meta name="twitter:image" content="${safeOgImage}" />`,
+    )
+  }
+  if (opts.ogLocale) {
+    const safeOgLocale = escapeHtml(opts.ogLocale)
+    html = html.replace(
+      /<meta\s+property="og:locale"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:locale" content="${safeOgLocale}" />`,
+    )
+  }
 
   const extraHeadTags = [
-    `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
+    !opts.robots?.includes('noindex')
+      ? `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`
+      : '',
+    opts.robots ? `<meta name="robots" content="${escapeHtml(opts.robots)}" />` : '',
     safeKeywords ? `<meta name="keywords" content="${safeKeywords}" />` : '',
     `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
-    `<script type="application/ld+json">${escapeJsonLd(opts.jsonLd)}</script>`,
+    opts.jsonLd ? `<script type="application/ld+json">${escapeJsonLd(opts.jsonLd)}</script>` : '',
   ]
     .filter(Boolean)
     .join('\n    ')
@@ -272,6 +293,23 @@ function main() {
     })
     writeRouteHtml(page.routePath, html)
   }
+
+  const kitchenDesc = '在线浏览今日私房菜单，一键下单并实时推送通知。'
+  const kitchenHtml = buildPrerenderedHtml(baseHtml, {
+    routePath: '/kitchen',
+    title: '私房小馆 · 今日点菜',
+    description: kitchenDesc,
+    ogImage: `${SITE_URL}/og-kitchen.jpg`,
+    ogLocale: 'zh_CN',
+    robots: 'noindex, nofollow',
+    semanticBody: `
+      <main data-seo-prerender="true">
+        <h1>私房小馆 · 今日点菜</h1>
+        <p>${escapeHtml(kitchenDesc)}</p>
+      </main>
+    `,
+  })
+  writeRouteHtml('/kitchen', kitchenHtml)
 }
 
 main()

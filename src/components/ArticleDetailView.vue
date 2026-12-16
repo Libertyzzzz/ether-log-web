@@ -31,7 +31,7 @@ defineEmits<{
 
 // --- SEO Meta Tags ---
 const SITE_URL = 'https://nextifyos.com'
-const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.png`
+const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.jpg`
 
 function toIso8601(raw?: string | null): string | undefined {
   const s = raw?.trim()

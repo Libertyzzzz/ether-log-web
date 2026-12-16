@@ -480,14 +480,14 @@ onUnmounted(() => {
           Think<span class="pf-dot-sep">·</span><span class="pf-underline">Build</span><span class="pf-dot-sep">·</span>Evolve
         </h1>
         <p class="pf-hero-desc pf-reveal">
-          Privacy-first browser utilities, hotel-anchored travel planning, and independent software crafted with care.
+          Engineering notes, privacy-first browser utilities, and smart travel planning — crafted independently.
         </p>
         <div class="pf-hero-actions pf-reveal">
+          <button class="pf-btn pf-btn-outline" type="button" @click="$emit('navigate', 'blog')">
+            Read Notes
+          </button>
           <button class="pf-btn pf-btn-outline" type="button" @click="$emit('navigate', 'tools')">
             Explore Tools
-          </button>
-          <button class="pf-btn pf-btn-outline" type="button" @click="$emit('openAssessment')">
-            Plan a Trip
           </button>
         </div>
       </div>
