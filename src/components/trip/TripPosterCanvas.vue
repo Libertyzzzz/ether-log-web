@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import QRCode from 'qrcode'
 import type { TripPlanVO, TripThemeId } from './tripTypes'
 
 defineProps<{
@@ -8,6 +10,24 @@ defineProps<{
   nightsCount: number
   weatherTip: string
 }>()
+
+const TRIP_REFERRAL_URL = 'https://nextifyos.com/trip'
+const qrDataUrl = ref('')
+
+onMounted(async () => {
+  try {
+    qrDataUrl.value = await QRCode.toDataURL(TRIP_REFERRAL_URL, {
+      width: 120,
+      margin: 1,
+      color: {
+        dark: '#1e1812',
+        light: '#ffffff',
+      },
+    })
+  } catch {
+    qrDataUrl.value = ''
+  }
+})
 </script>
 
 <template>
@@ -39,7 +59,7 @@ defineProps<{
           <strong class="b-val">
             {{ plan.anchorHotel?.name || plan.stayArea }}
             <span v-if="plan.anchorHotel?.predictedPricePerNight" class="b-sub">
-              (~${{ plan.anchorHotel.predictedPricePerNight }}/night · {{ plan.anchorHotel.nights }} nights)
+              (~{{ plan.currency === 'CNY' || plan.region === 'cn' ? '¥' : '$' }}{{ plan.anchorHotel.predictedPricePerNight }}/night · {{ plan.anchorHotel.nights }} nights)
             </span>
           </strong>
         </div>
@@ -130,10 +150,22 @@ defineProps<{
       </div>
     </section>
 
-    <!-- Editorial Brand Footer -->
+    <!-- Editorial Brand Referral Footer -->
     <footer class="poster-foot">
-      <strong class="p-foot-brand">NEXTIFY Trip · nextifyos.com/trip</strong>
-      <span class="p-foot-note">Prices &amp; live availability subject to booking platforms</span>
+      <div class="p-foot-left">
+        <div class="p-foot-brand-row">
+          <strong class="p-foot-brand">NEXTIFY Trip</strong>
+          <span class="p-foot-url">nextifyos.com/trip</span>
+        </div>
+        <span class="p-foot-cta">
+          {{ plan.currency === 'CNY' || plan.region === 'cn'
+            ? '扫码免费定制你的酒店锚定顺路行程 · 价格以预订平台为准'
+            : 'Scan to plan your own hotel-anchored route free · Prices subject to booking platforms' }}
+        </span>
+      </div>
+      <div v-if="qrDataUrl" class="p-foot-qr" aria-hidden="true">
+        <img :src="qrDataUrl" alt="nextifyos.com/trip QR" />
+      </div>
     </footer>
   </article>
 </template>
@@ -588,18 +620,69 @@ defineProps<{
 /* Footer */
 .poster-foot {
   margin-top: 14px;
-  padding-top: 10px;
+  padding-top: 12px;
   border-top: 1px dashed var(--p-border);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   font-size: 11px;
   color: var(--p-muted);
+}
+
+.p-foot-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.p-foot-brand-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .p-foot-brand {
   font-weight: 800;
   color: var(--p-ink);
+}
+
+.p-foot-url {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--p-accent);
+  background: var(--p-accent-soft);
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.01em;
+}
+
+.p-foot-cta {
+  font-size: 10px;
+  color: var(--p-muted);
+  line-height: 1.45;
+}
+
+.p-foot-qr {
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid var(--p-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.p-foot-qr img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 4px;
 }
 
 @container (max-width: 520px) {
@@ -650,9 +733,9 @@ defineProps<{
   }
 
   .poster-foot {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
   }
 }
 </style>

@@ -33,6 +33,8 @@ export interface TripHotelVO {
   ctripUrl?: string | null
   googleMapsUrl?: string | null
   bookingUrl?: string | null
+  region?: 'cn' | 'global' | null
+  currency?: 'CNY' | 'USD' | null
 }
 
 export interface TripHotelSearchVO {
@@ -44,6 +46,8 @@ export interface TripHotelSearchVO {
   seasonTone: PriceLevelTone | string
   priceNote: string
   hotels: TripHotelVO[]
+  region?: 'cn' | 'global' | null
+  currency?: 'CNY' | 'USD' | null
 }
 
 export interface TripPlanRequest {
@@ -107,6 +111,8 @@ export interface TripPlanVO {
   stayArea: string
   bestTips: string
   weatherSource?: string
+  region?: 'cn' | 'global' | null
+  currency?: 'CNY' | 'USD' | null
   cached?: boolean
   generatedAt?: string
   remainingQuota?: number

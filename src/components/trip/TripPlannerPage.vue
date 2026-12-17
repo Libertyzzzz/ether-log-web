@@ -442,7 +442,24 @@ async function generateWithHotelFields(
   }
 }
 
-function getGoogleMapsUrl(destination: string, spotName: string): string {
+function isCnRegion(region?: string | null, currency?: string | null): boolean {
+  return region === 'cn' || currency === 'CNY'
+}
+
+function currencySymbol(currency?: string | null, region?: string | null): string {
+  return isCnRegion(region, currency) ? '¥' : '$'
+}
+
+function getSpotMapUrl(
+  destination: string,
+  spotName: string,
+  region?: string | null,
+  currency?: string | null,
+): string {
+  if (isCnRegion(region, currency)) {
+    const q = `${destination} ${spotName}`.trim()
+    return `https://uri.amap.com/search?keyword=${encodeURIComponent(q)}`
+  }
   const q = `${spotName}, ${destination}`.trim()
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 }
@@ -693,11 +710,12 @@ async function loadSharedTrip(shareId: string) {
 async function copyAsPlainText() {
   const p = currentPlan.value
   if (!p) return
+  const sym = currencySymbol(p.currency, p.region)
   const lines: string[] = [
     `[${p.destination} · ${p.days}D/${p.nights || Math.max(1, p.days - 1)}N Route Journal]`,
     p.tagline,
     p.anchorHotel?.name
-      ? `Anchor Hotel: ${p.anchorHotel.name} (~$${p.anchorHotel.predictedPricePerNight}/night × ${p.anchorHotel.nights} nights)`
+      ? `Anchor Hotel: ${p.anchorHotel.name} (~${sym}${p.anchorHotel.predictedPricePerNight}/night × ${p.anchorHotel.nights} nights)`
       : `Stay Area: ${p.stayArea}`,
     `Est. Budget: ${p.budgetSummary}`,
     '',
@@ -1169,7 +1187,7 @@ onUnmounted(() => {
           <div class="hotel-price-block">
             <div class="price-main-row">
               <div>
-                <span class="price-currency">$</span>
+                <span class="price-currency">{{ currencySymbol(hotel.currency, hotel.region) }}</span>
                 <strong class="price-num">{{ hotel.predictedPricePerNight }}</strong>
                 <span class="price-unit">/night est.</span>
               </div>
@@ -1178,27 +1196,27 @@ onUnmounted(() => {
               </span>
             </div>
             <div class="price-total-note">
-              Est. {{ hotel.nights }}-night stay total: <strong>${{ hotel.totalHotelCost }}</strong>
+              Est. {{ hotel.nights }}-night stay total: <strong>{{ currencySymbol(hotel.currency, hotel.region) }}{{ hotel.totalHotelCost }}</strong>
             </div>
           </div>
 
           <div class="hotel-card-actions">
             <div class="hotel-ext-links">
               <a
-                v-if="hotel.googleMapsUrl || hotel.amapUrl"
-                :href="hotel.googleMapsUrl || hotel.amapUrl || undefined"
+                v-if="isCnRegion(hotel.region, hotel.currency) ? hotel.amapUrl : (hotel.googleMapsUrl || hotel.amapUrl)"
+                :href="(isCnRegion(hotel.region, hotel.currency) ? hotel.amapUrl : (hotel.googleMapsUrl || hotel.amapUrl)) || undefined"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <MapPin :size="12" /> Google Maps
+                <MapPin :size="12" /> {{ isCnRegion(hotel.region, hotel.currency) ? 'Amap' : 'Google Maps' }}
               </a>
               <a
-                v-if="hotel.bookingUrl || hotel.ctripUrl"
-                :href="hotel.bookingUrl || hotel.ctripUrl || undefined"
+                v-if="isCnRegion(hotel.region, hotel.currency) ? hotel.ctripUrl : (hotel.bookingUrl || hotel.ctripUrl)"
+                :href="(isCnRegion(hotel.region, hotel.currency) ? hotel.ctripUrl : (hotel.bookingUrl || hotel.ctripUrl)) || undefined"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <ExternalLink :size="12" /> Booking.com
+                <ExternalLink :size="12" /> {{ isCnRegion(hotel.region, hotel.currency) ? 'Ctrip' : 'Booking.com' }}
               </a>
             </div>
             <button
@@ -1324,7 +1342,7 @@ onUnmounted(() => {
             <div class="metric-rail-val">
               <strong>{{ currentPlan.anchorHotel?.name || currentPlan.stayArea }}</strong>
               <span v-if="currentPlan.anchorHotel?.predictedPricePerNight" class="metric-sub-price">
-                ${{ currentPlan.anchorHotel.predictedPricePerNight }} × {{ currentPlan.anchorHotel.nights }}N
+                {{ currencySymbol(currentPlan.currency, currentPlan.region) }}{{ currentPlan.anchorHotel.predictedPricePerNight }} × {{ currentPlan.anchorHotel.nights }}N
               </span>
             </div>
           </div>
@@ -1511,12 +1529,12 @@ onUnmounted(() => {
                 </button>
                 <a
                   class="clean-nav-btn"
-                  :href="getGoogleMapsUrl(currentPlan.destination, stop.name)"
+                  :href="getSpotMapUrl(currentPlan.destination, stop.name, currentPlan.region, currentPlan.currency)"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <Navigation :size="12" />
-                  <span>Google Maps</span>
+                  <span>{{ isCnRegion(currentPlan.region, currentPlan.currency) ? 'Amap' : 'Google Maps' }}</span>
                 </a>
               </div>
             </div>
