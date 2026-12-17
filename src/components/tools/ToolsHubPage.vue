@@ -235,7 +235,9 @@ function openTool(slug: ToolSlug) {
         <span>Explore more:</span>
         <a href="/trip" @click.prevent="emit('navigate', 'trip')">NEXTIFY Trip ↗</a>
         <span class="th-dot" aria-hidden="true">·</span>
-        <a href="/blog" @click.prevent="emit('navigate', 'blog')">Engineering Notes ↗</a>
+        <a href="/notes" @click.prevent="emit('navigate', 'blog')">Engineering Notes ↗</a>
+        <span class="th-dot" aria-hidden="true">·</span>
+        <a href="/shred" @click.prevent="emit('navigate', 'shred')">Stress Shredder ↗</a>
       </footer>
     </div>
   </main>

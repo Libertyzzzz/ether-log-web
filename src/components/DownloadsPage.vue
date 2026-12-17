@@ -181,6 +181,8 @@ function resetFilters() {
         <a href="/tools" @click.prevent="emit('navigate', 'tools')">NEXTIFY Tools ↗</a>
         <span class="rs-dot" aria-hidden="true">·</span>
         <a href="/trip" @click.prevent="emit('navigate', 'trip')">NEXTIFY Trip ↗</a>
+        <span class="rs-dot" aria-hidden="true">·</span>
+        <a href="/shred" @click.prevent="emit('navigate', 'shred')">Stress Shredder ↗</a>
       </footer>
     </div>
   </main>

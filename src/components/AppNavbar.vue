@@ -3,7 +3,6 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   User, LogOut, FlaskConical, House, FileText,
-  Twitter, Linkedin, Github,
   Settings, Search, Sparkles, MapPin
 } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
@@ -59,12 +58,13 @@ const emit = defineEmits<{
 }>()
 
 const isPortfolioHome = computed(() => route.name === 'home')
-const isTripPage = computed(() => route.name === 'trip' || route.name === 'trip-share')
+const isTripPage = computed(() => route.name === 'trip' || route.name === 'trip-share' || route.name === 'trip-guide')
 const isBlogContext = computed(() => {
   const name = String(route.name)
   const blogPageNames = ['blog', 'blog-guestbook', 'blog-post-detail', 'post-detail', 'profile', 'publish', 'publish-edit']
   return blogPageNames.includes(name) || name.startsWith('dashboard') || name.startsWith('system')
 })
+const isNotesHubContext = computed(() => isBlogContext.value || route.name === 'quant-lab')
 
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -228,41 +228,46 @@ onUnmounted(() => {
 
         <div class="portfolio-links">
           <a
-            href="/"
-            :class="{ active: route.name === 'home' }"
-            @click.prevent="$emit('navigate', 'home')"
-          >Home</a>
+            href="/trip"
+            :class="{ active: isTripPage }"
+            @click.prevent="$emit('navigate', 'trip')"
+          >Trip</a>
           <a
             href="/tools"
             :class="{ active: route.name === 'tools' || route.name === 'tool-detail' }"
             @click.prevent="$emit('navigate', 'tools')"
           >Tools</a>
           <a
-            href="/trip"
-            :class="{ active: route.name === 'trip' || route.name === 'trip-share' }"
-            @click.prevent="$emit('navigate', 'trip')"
-          >Trip</a>
+            href="/resources"
+            :class="{ active: route.name === 'resources' }"
+            @click.prevent="$emit('navigate', 'resources')"
+          >Resources</a>
           <a
-            href="/blog"
-            :class="{ active: isBlogContext }"
+            href="/notes"
+            :class="{ active: isNotesHubContext }"
             @click.prevent="$emit('navigate', 'blog')"
-          >Notes</a>
-          <a
-            href="/quant-lab"
-            :class="{ active: route.name === 'quant-lab' }"
-            @click.prevent="$emit('navigate', 'quant-lab')"
-          >Quant</a>
-          <a
-            href="/blog/guestbook"
-            :class="{ active: route.name === 'blog-guestbook' }"
-            @click.prevent="$emit('navigate', 'guestbook')"
-          >Guestbook</a>
+          >Notes (CN)</a>
+
+          <template v-if="isNotesHubContext">
+            <a
+              href="/quant-lab"
+              :class="{ active: route.name === 'quant-lab' }"
+              @click.prevent="$emit('navigate', 'quant-lab')"
+            >Quant</a>
+            <a
+              href="/notes/guestbook"
+              :class="{ active: route.name === 'blog-guestbook' }"
+              @click.prevent="$emit('navigate', 'guestbook')"
+            >Guestbook</a>
+          </template>
 
           <button v-if="isBlogContext" class="portfolio-search-btn" type="button" title="Search" @click="$emit('openSearch')">
             <Search :size="15" />
             <span class="portfolio-search-placeholder">Search notes...</span>
           </button>
+        </div>
 
+        <div class="portfolio-actions">
           <button
             type="button"
             class="nav-ai-toggle"
@@ -272,9 +277,7 @@ onUnmounted(() => {
             <Sparkles :size="14" class="nav-ai-icon" />
             <span class="nav-ai-label">Ask AI</span>
           </button>
-        </div>
 
-        <div class="portfolio-actions">
           <!-- 登录用户在前台博客中的个人主页入口 -->
           <button
             v-if="isLoggedIn && isBlogContext"
@@ -300,28 +303,6 @@ onUnmounted(() => {
             <Settings :size="15" />
             Admin
           </button>
-
-          <!-- 未登录，或普通用户在非博客页面展示社交媒体图标 -->
-          <template v-if="!isBlogContext && !canAccessAdmin">
-            <a class="portfolio-social" href="https://x.com" target="_blank" rel="noopener noreferrer" title="X">
-              <Twitter :size="16" />
-            </a>
-            <a class="portfolio-social" href="https://linkedin.com" target="_blank" rel="noopener noreferrer" title="LinkedIn">
-              <Linkedin :size="16" />
-            </a>
-            <a class="portfolio-social" href="https://github.com" target="_blank" rel="noopener noreferrer" title="GitHub">
-              <Github :size="16" />
-            </a>
-          </template>
-
-          <a
-            class="portfolio-main-action"
-            href="/resources"
-            :class="{ active: route.name === 'resources' }"
-            @click.prevent="$emit('navigate', 'resources')"
-          >
-            Resources
-          </a>
 
           <div class="portfolio-status-wrap">
             <button

@@ -25,6 +25,7 @@ const TripGuidePage = defineAsyncComponent(() => import('./components/trip/TripG
 const ToolsHubPage = defineAsyncComponent(() => import('./components/tools/ToolsHubPage.vue'))
 const ToolDetailPage = defineAsyncComponent(() => import('./components/tools/ToolDetailPage.vue'))
 const KitchenPage = defineAsyncComponent(() => import('./components/kitchen/KitchenPage.vue'))
+const StressShredderPage = defineAsyncComponent(() => import('./components/shred/StressShredderPage.vue'))
 const LoginModal = defineAsyncComponent(() => import('./components/LoginModal.vue'))
 const SearchModal = defineAsyncComponent(() => import('./components/SearchModal.vue'))
 const PublishModal = defineAsyncComponent(() => import('./components/PublishModal.vue'))
@@ -1014,6 +1015,7 @@ function navigateToSection(sectionId: string) {
     : (sectionId === 'assessment' || sectionId === 'trip') ? 'trip'
     : sectionId === 'guestbook' ? 'blog-guestbook'
     : (sectionId === 'downloads' || sectionId === 'resources') ? 'resources'
+    : (sectionId === 'shred' || sectionId === 'relax') ? 'shred'
     : sectionId
 
   const isSamePage = route.name === targetSection
@@ -1501,6 +1503,10 @@ onUnmounted(() => {
             v-if="currentPage === 'resources'"
             @navigate="navigateToSection"
           />
+          <StressShredderPage
+            v-if="currentPage === 'shred'"
+            @navigate="navigateToSection"
+          />
           <KitchenPage
             v-if="currentPage === 'kitchen'"
             :is-logged-in="isLoggedIn"
@@ -1523,7 +1529,7 @@ onUnmounted(() => {
           </section>
           <ContactSection v-if="false" />
           <AppFooter
-            v-if="['home', 'blog', 'guestbook', 'quant-lab', 'trip', 'tools', 'tool-detail', 'resources', 'privacy', 'terms', 'refund'].includes(currentPage)"
+            v-if="['home', 'blog', 'guestbook', 'quant-lab', 'trip', 'tools', 'tool-detail', 'resources', 'shred', 'privacy', 'terms', 'refund'].includes(currentPage)"
             @navigate="navigateToSection"
           />
         </div>

@@ -65,7 +65,7 @@ const seoDescription = computed(
     'Read engineering notes and technical essays on NEXTIFY Notes.',
 )
 const canonicalUrl = computed(() =>
-  props.article.id ? `${SITE_URL}/post/${props.article.id}` : `${SITE_URL}/blog`,
+  props.article.id ? `${SITE_URL}/post/${props.article.id}` : `${SITE_URL}/notes`,
 )
 const articleJsonLd = computed(() => {
   if (!props.article.id || !props.article.title) return ''
@@ -97,7 +97,7 @@ const articleJsonLd = computed(() => {
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-          { '@type': 'ListItem', position: 2, name: 'Notes', item: `${SITE_URL}/blog` },
+          { '@type': 'ListItem', position: 2, name: 'Notes', item: `${SITE_URL}/notes` },
           { '@type': 'ListItem', position: 3, name: props.article.title, item: url },
         ],
       },

@@ -359,7 +359,20 @@ function main() {
         <main data-seo-prerender="true">
           <h1>Resources — Curated Web Directory</h1>
           <p>Hand-picked websites for builders and everyday work across AI &amp; Research, Developer &amp; Cloud, Design &amp; Visuals, Productivity &amp; Docs, Tech &amp; Reading, and Everyday Utilities.</p>
-          <p><a href="/tools">NEXTIFY Tools</a> · <a href="/trip">NEXTIFY Trip</a> · <a href="/blog">Engineering Notes</a></p>
+          <p><a href="/tools">NEXTIFY Tools</a> · <a href="/trip">NEXTIFY Trip</a> · <a href="/notes">Engineering Notes</a></p>
+        </main>
+      `,
+    },
+    {
+      routePath: '/shred',
+      title: 'Stress Shredder — Type & Destroy Your Stress | NEXTIFY',
+      description: 'Type what is stressing you out and shred, smash, or dissolve it into stardust — 100% browser-local with synthesized sound effects.',
+      keywords: ['Stress Shredder', 'stress relief game', 'type and destroy', 'browser mini game', 'NEXTIFY'],
+      bodyHtml: `
+        <main data-seo-prerender="true">
+          <h1>Stress Shredder</h1>
+          <p>Write down whatever is weighing on you, choose Shred, Smash, or Stardust, and watch it vanish — 100% local in your browser with synthesized Web Audio sound effects.</p>
+          <p><a href="/tools">NEXTIFY Tools</a> · <a href="/trip">NEXTIFY Trip</a> · <a href="/resources">Resources</a></p>
         </main>
       `,
     },
@@ -439,6 +452,92 @@ function main() {
     `,
   })
   writeRouteHtml('/kitchen', kitchenHtml)
+
+  const homeDesc =
+    'Plan non-backtracking city itineraries anchored around your hotel with NEXTIFY Trip, or use 10 free 100% browser-local tools with zero file uploads.'
+  const featuredGuideLinks = [
+    { slug: 'tokyo-3-day-itinerary', label: 'Tokyo 3-Day Itinerary Without Backtracking' },
+    { slug: 'kyoto-3-day-itinerary', label: 'Kyoto 3-Day Itinerary Without Bus Crowds' },
+    { slug: 'paris-3-day-itinerary', label: 'Paris 3-Day Itinerary Along the Seine' },
+    { slug: 'new-york-3-day-itinerary', label: 'New York 3-Day Neighborhood Itinerary' },
+  ]
+  const featuredToolSlugs = new Set([
+    'excel-merge',
+    'pdf-studio',
+    'image-compress',
+    'qr-studio',
+    'jwt-decoder',
+    'fund-calc',
+  ])
+  const homeTools = catalog.filter((item) => featuredToolSlugs.has(item.slug))
+
+  const homeHtml = buildPrerenderedHtml(baseHtml, {
+    routePath: '/',
+    title: 'NEXTIFY — Hotel-First Travel Planner & Privacy-First Browser Tools',
+    description: homeDesc,
+    keywords: [
+      'NEXTIFY',
+      'NEXTIFY Trip',
+      'NEXTIFY Tools',
+      'hotel-first itinerary planner',
+      'local browser tools',
+      'privacy-first web utilities',
+    ],
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebSite',
+          name: 'NEXTIFY',
+          url: `${SITE_URL}/`,
+          description: homeDesc,
+          inLanguage: 'en',
+        },
+        {
+          '@type': 'Organization',
+          name: 'NEXTIFY',
+          url: `${SITE_URL}/`,
+        },
+      ],
+    },
+    semanticBody: `
+      <main data-seo-prerender="true">
+        <h1>Hotel-first travel planning &amp; local browser tools.</h1>
+        <p>${escapeHtml(homeDesc)}</p>
+        <nav aria-label="Primary sections">
+          <a href="/trip">Start Planning a Trip</a> ·
+          <a href="/tools">Try 10 Free Tools</a> ·
+          <a href="/resources">Resources</a> ·
+          <a href="/shred">Stress Shredder</a> ·
+          <a href="/notes">Engineering Notes (ZH)</a>
+        </nav>
+        <section>
+          <h2>Featured NEXTIFY Trip City Guides</h2>
+          <ul>
+            ${featuredGuideLinks
+              .map(
+                (g) =>
+                  `<li><a href="/trip/guides/${escapeHtml(g.slug)}">${escapeHtml(g.label)}</a></li>`,
+              )
+              .join('\n            ')}
+          </ul>
+        </section>
+        <section>
+          <h2>100% Local Browser Tools (Zero Uploads)</h2>
+          <ul>
+            ${homeTools
+              .map(
+                (t) =>
+                  `<li><a href="/tools/${escapeHtml(t.slug)}">${escapeHtml(t.name)}</a> — ${escapeHtml(t.tagline)}</li>`,
+              )
+              .join('\n            ')}
+          </ul>
+        </section>
+      </main>
+    `,
+  })
+  fs.writeFileSync(DIST_INDEX, homeHtml, 'utf8')
+  console.log('[prerender-tools] generated dist/index.html')
 }
 
 main()

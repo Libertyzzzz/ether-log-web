@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, ChevronDown } from 'lucide-vue-next'
+import { ArrowLeft, Check, ChevronDown, ShieldCheck } from 'lucide-vue-next'
 import { getToolBySlug, TOOLS_CATALOG, type ToolSlug } from './toolsCatalog'
 
 const props = defineProps<{
@@ -97,8 +97,38 @@ function switchTool(slug: ToolSlug) {
           <component :is="activeComponent" />
         </section>
 
-        <!-- Quiet Collapsed-by-Default FAQ Drawer -->
-        <details class="td-faq-drawer">
+        <!-- Compact SEO & Zero-Upload Privacy Explanation -->
+        <section class="td-seo-card" aria-label="How it works and privacy">
+          <div class="td-seo-col">
+            <h2>About {{ currentTool.name }}</h2>
+            <p>{{ currentTool.description }}</p>
+            <ul class="td-seo-features">
+              <li v-for="feat in currentTool.features" :key="feat">
+                <Check :size="14" class="td-check-ico" />
+                <span>{{ feat }}</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="td-seo-col td-seo-privacy">
+            <span class="td-privacy-badge">
+              <ShieldCheck :size="14" />
+              <span>Zero-Upload Local Processing</span>
+            </span>
+            <h3>How it works in your browser</h3>
+            <p>
+              All parsing, transformation, and file export run strictly on your own device with zero server uploads, no account sign-up, and no watermarks.
+            </p>
+            <ol class="td-steps-list">
+              <li>Add your file or paste input directly into the workbench above.</li>
+              <li>Adjust formatting, merge order, or output options locally.</li>
+              <li>Download or copy your clean result immediately.</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- Scannable FAQ Drawer -->
+        <details class="td-faq-drawer" open>
           <summary>
             <span>FAQ &amp; Notes</span>
             <ChevronDown :size="15" class="td-faq-chevron" />
@@ -229,6 +259,91 @@ function switchTool(slug: ToolSlug) {
 
 .td-switch-pill.all-link {
   border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.td-seo-card {
+  margin-top: 1.25rem;
+  padding: 1.35rem 1.4rem;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 2rem;
+}
+
+.td-seo-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.td-seo-col h2,
+.td-seo-col h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.td-seo-col p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.62;
+  color: #475569;
+}
+
+.td-seo-features {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.42rem;
+}
+
+.td-seo-features li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: #334155;
+  font-weight: 500;
+}
+
+.td-check-ico {
+  color: #10b981;
+  flex-shrink: 0;
+}
+
+.td-privacy-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.1);
+  color: #047857;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.td-steps-list {
+  margin: 0.15rem 0 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.38rem;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #475569;
+}
+
+@media (max-width: 768px) {
+  .td-seo-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.1rem;
+  }
 }
 
 .td-faq-drawer {

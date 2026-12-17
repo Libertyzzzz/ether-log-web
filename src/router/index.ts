@@ -13,16 +13,24 @@ const router = createRouter({
       meta: { page: 'home' }
     },
     {
-      path: '/blog',
+      path: '/notes',
       name: 'blog',
       component: App,
       meta: { page: 'blog' }
     },
     {
-      path: '/blog/guestbook',
+      path: '/notes/guestbook',
       name: 'blog-guestbook',
       component: App,
       meta: { page: 'guestbook' }
+    },
+    {
+      path: '/blog',
+      redirect: '/notes'
+    },
+    {
+      path: '/blog/guestbook',
+      redirect: '/notes/guestbook'
     },
     {
       path: '/resources',
@@ -36,11 +44,11 @@ const router = createRouter({
     },
     {
       path: '/posts',
-      redirect: '/blog'
+      redirect: '/notes'
     },
     {
       path: '/guestbook',
-      redirect: '/blog/guestbook'
+      redirect: '/notes/guestbook'
     },
     {
       path: '/profile',
@@ -201,10 +209,14 @@ const router = createRouter({
       meta: { page: 'post-detail' }
     },
     {
-      path: '/blog/post/:articleSlug',
+      path: '/notes/post/:articleSlug',
       name: 'blog-post-detail',
       component: App,
       meta: { page: 'post-detail' }
+    },
+    {
+      path: '/blog/post/:articleSlug',
+      redirect: (to) => `/notes/post/${to.params.articleSlug}`
     },
     {
       path: '/quant-lab',
@@ -265,6 +277,16 @@ const router = createRouter({
       name: 'kitchen',
       component: App,
       meta: { page: 'kitchen' }
+    },
+    {
+      path: '/shred',
+      name: 'shred',
+      component: App,
+      meta: { page: 'shred' }
+    },
+    {
+      path: '/relax',
+      redirect: '/shred'
     },
     {
       path: '/assessment',

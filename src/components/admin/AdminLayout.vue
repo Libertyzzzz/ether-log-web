@@ -345,7 +345,7 @@ function navigateTo(path: string) {
         </div>
 
         <div class="admin-footer-actions">
-          <button class="admin-footer-btn" type="button" @click="navigateTo('/blog')">
+          <button class="admin-footer-btn" type="button" @click="navigateTo('/notes')">
             <ArrowUpLeft :size="14" />
             <span>返回前台</span>
           </button>

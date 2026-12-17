@@ -25,7 +25,7 @@ const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
   blog: {
     title: 'Engineering Notes (CN) — NEXTIFY',
     description: 'Engineering notes and architecture deep-dives on Vue 3, Spring Boot, AI Agents, RAG retrieval, and web performance.',
-    path: '/blog',
+    path: '/notes',
   },
   'quant-lab': {
     title: 'Quant Lab — NEXTIFY',
@@ -45,12 +45,17 @@ const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
   guestbook: {
     title: 'Guestbook — NEXTIFY',
     description: 'Leave a note, share product feedback, or get in touch on NEXTIFY.',
-    path: '/blog/guestbook',
+    path: '/notes/guestbook',
   },
   resources: {
     title: 'Resources — Curated Web Directory | NEXTIFY',
     description: 'A hand-picked directory of the best AI, developer, design, productivity, and everyday websites for builders.',
     path: '/resources',
+  },
+  shred: {
+    title: 'Stress Shredder — Type & Destroy Your Stress | NEXTIFY',
+    description: 'Type what is stressing you out and shred, smash, or dissolve it into stardust — 100% browser-local with synthesized sound effects.',
+    path: '/shred',
   },
   privacy: {
     title: 'Privacy Policy — NEXTIFY',

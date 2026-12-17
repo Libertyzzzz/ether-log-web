@@ -579,11 +579,11 @@ export function useAIAssistant() {
 
     if (path === '/' || path.startsWith('/#')) key = 'home'
     else if (
-      (path.startsWith('/post/') || path.includes('/blog/post/') || path.includes('/blog/posts/')) &&
+      (path.startsWith('/post/') || path.includes('/notes/post/') || path.includes('/blog/post/') || path.includes('/blog/posts/')) &&
       !path.includes('/publish')
     )
       key = 'post-detail'
-    else if (path.includes('/post') || path.includes('/category') || path.includes('/tag'))
+    else if (path.startsWith('/notes') || path.includes('/post') || path.includes('/category') || path.includes('/tag'))
       key = 'post-list'
     else if (path.includes('/publish')) key = 'publish'
     else if (path.includes('/about')) key = 'about'

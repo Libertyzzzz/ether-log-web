@@ -25,7 +25,7 @@ const emit = defineEmits<{
           <span class="footer-col-title">Products</span>
           <ul class="footer-link-list">
             <li>
-              <a href="/blog" @click.prevent="emit('navigate', 'blog')">Notes</a>
+              <a href="/notes" @click.prevent="emit('navigate', 'blog')">Notes</a>
             </li>
             <li>
               <a href="/tools" @click.prevent="emit('navigate', 'tools')">NEXTIFY Tools</a>
@@ -35,6 +35,9 @@ const emit = defineEmits<{
             </li>
             <li>
               <a href="/resources" @click.prevent="emit('navigate', 'resources')">Resources</a>
+            </li>
+            <li>
+              <a href="/shred" @click.prevent="emit('navigate', 'shred')">Stress Shredder</a>
             </li>
           </ul>
         </div>
