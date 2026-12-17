@@ -314,8 +314,13 @@ onUnmounted(() => {
             </a>
           </template>
 
-          <a class="portfolio-main-action" href="/downloads" @click.prevent="$emit('navigate', 'downloads')">
-            Download
+          <a
+            class="portfolio-main-action"
+            href="/resources"
+            :class="{ active: route.name === 'resources' }"
+            @click.prevent="$emit('navigate', 'resources')"
+          >
+            Resources
           </a>
 
           <div class="portfolio-status-wrap">

@@ -1,390 +1,578 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { ArrowRight, ArrowUpRight, FileText, Sparkles, FlaskConical, Search, Package, Coffee, Code2 } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
+import { ArrowUpRight, Search, X } from 'lucide-vue-next'
+import {
+  RESOURCE_CATEGORIES,
+  RESOURCES_CATALOG,
+  type ResourceCategoryKey,
+} from '../data/resourcesCatalog'
 
-type IconType = typeof FileText
+const emit = defineEmits<{
+  navigate: [section: string]
+}>()
 
-type DownloadItem = {
-  key: string
-  title: string
-  desc: string
-  meta: string
-  category: string
-  icon: IconType
-  href: string
-  tone: 'yellow' | 'blue' | 'pink' | 'green' | 'gray'
-}
+const searchQuery = ref('')
+const activeCategory = ref<'all' | ResourceCategoryKey>('all')
 
-const items = ref<DownloadItem[]>([
-  {
-    key: 'resume',
-    title: 'Resume',
-    desc: 'Latest resume PDF - one page',
-    meta: 'PDF - 124 KB',
-    category: 'Personal',
-    icon: FileText,
-    href: '#',
-    tone: 'yellow'
-  },
-  {
-    key: 'writing-templates',
-    title: 'Writing Templates',
-    desc: 'Obsidian / Notion writing template pack',
-    meta: 'Markdown - 8 files',
-    category: 'Writing',
-    icon: Sparkles,
-    href: '#',
-    tone: 'blue'
-  },
-  {
-    key: 'quant-toolkit',
-    title: 'Quant Toolkit',
-    desc: 'Quant strategy code snippets - Python',
-    meta: 'Python - 2.4 MB',
-    category: 'Quant',
-    icon: FlaskConical,
-    href: '#',
-    tone: 'pink'
-  },
-  {
-    key: 'prompt-library',
-    title: 'Prompt Library',
-    desc: 'AI assistant prompt collection',
-    meta: 'JSON - 56 KB',
-    category: 'AI',
-    icon: Search,
-    href: '#',
-    tone: 'green'
-  },
-  {
-    key: 'dotfiles',
-    title: 'Dotfiles',
-    desc: 'Neovim / Zsh / Tmux config',
-    meta: 'Git repo',
-    category: 'Dev',
-    icon: Code2,
-    href: '#',
-    tone: 'gray'
-  },
-  {
-    key: 'project-starters',
-    title: 'Project Starters',
-    desc: 'Next.js / Vue / FastAPI scaffolding',
-    meta: '3 repos',
-    category: 'Dev',
-    icon: Package,
-    href: '#',
-    tone: 'yellow'
-  },
-  {
-    key: 'reading-list',
-    title: 'Reading List',
-    desc: 'Books - tech / design / philosophy',
-    meta: 'Markdown - 1 file',
-    category: 'Personal',
-    icon: Coffee,
-    href: '#',
-    tone: 'blue'
-  },
-  {
-    key: 'aether-dataset',
-    title: 'Aether Dataset',
-    desc: 'Valuation public dataset - desensitized',
-    meta: 'CSV - 1.8 MB',
-    category: 'Aether',
-    icon: FlaskConical,
-    href: '#',
-    tone: 'pink'
+const categoryLabelMap = computed(() => {
+  const map: Record<ResourceCategoryKey, string> = {
+    ai: 'AI & Research',
+    dev: 'Developer & Cloud',
+    design: 'Design & Visuals',
+    productivity: 'Productivity & Docs',
+    reading: 'Tech & Reading',
+    everyday: 'Everyday Utilities',
   }
-])
-
-const categories = computed(() => {
-  const set = new Set(items.value.map((i) => i.category))
-  return ['All', ...Array.from(set)]
+  for (const cat of RESOURCE_CATEGORIES) {
+    map[cat.key] = cat.label
+  }
+  return map
 })
 
-const activeCategory = ref('All')
+const categoryCounts = computed(() => {
+  const counts: Record<'all' | ResourceCategoryKey, number> = {
+    all: RESOURCES_CATALOG.length,
+    ai: 0,
+    dev: 0,
+    design: 0,
+    productivity: 0,
+    reading: 0,
+    everyday: 0,
+  }
+  for (const item of RESOURCES_CATALOG) {
+    counts[item.category] += 1
+  }
+  return counts
+})
 
 const filteredItems = computed(() => {
-  if (activeCategory.value === 'All') return items.value
-  return items.value.filter((i) => i.category === activeCategory.value)
+  const q = searchQuery.value.trim().toLowerCase()
+  return RESOURCES_CATALOG.filter((item) => {
+    if (activeCategory.value !== 'all' && item.category !== activeCategory.value) {
+      return false
+    }
+    if (!q) return true
+    const haystack = [
+      item.name,
+      item.domain,
+      item.description,
+      categoryLabelMap.value[item.category],
+      item.pricing,
+      ...item.keywords,
+    ]
+      .join(' ')
+      .toLowerCase()
+    return haystack.includes(q)
+  })
 })
+
+const isFiltered = computed(
+  () => searchQuery.value.trim().length > 0 || activeCategory.value !== 'all',
+)
+
+function resetFilters() {
+  searchQuery.value = ''
+  activeCategory.value = 'all'
+}
 </script>
 
 <template>
-  <main class="dl-page">
-    <section class="dl-hero">
-      <span class="dl-eyebrow">Resource Hub</span>
-      <h1>Things you can<br />take with you.</h1>
-      <p class="dl-sub">Toolkits, templates, code, resume - if you are building something, maybe this helps. All free.</p>
-    </section>
+  <main class="rs-page">
+    <div class="rs-ambient" aria-hidden="true"></div>
 
-    <nav class="dl-filter">
-      <button
-        v-for="cat in categories"
-        :key="cat"
-        type="button"
-        class="dl-filter-btn"
-        :class="{ 'is-active': activeCategory === cat }"
-        @click="activeCategory = cat"
-      >
-        {{ cat }}
-      </button>
-    </nav>
+    <div class="rs-container">
+      <header class="rs-hero">
+        <span class="rs-kicker">CURATED DIRECTORY</span>
+        <h1>Resources</h1>
+        <p class="rs-sub">
+          Hand-picked websites for builders and everyday work — searchable, fast, zero clutter.
+        </p>
 
-    <section class="dl-grid">
-      <a
-        v-for="item in filteredItems"
-        :key="item.key"
-        class="dl-card"
-        :class="'tone-' + item.tone"
-        :href="item.href"
-        target="_blank"
-        rel="noopener"
-      >
-        <div class="dl-card-icon">
-          <component :is="item.icon" :size="24" />
+        <div class="rs-controls">
+          <div class="rs-search">
+            <Search :size="15" class="rs-search-icon" />
+            <input
+              v-model="searchQuery"
+              type="search"
+              placeholder="Search sites, categories, or keywords..."
+              aria-label="Search curated resources"
+            />
+            <button
+              v-if="searchQuery.trim()"
+              type="button"
+              class="rs-clear-btn"
+              aria-label="Clear search"
+              @click="searchQuery = ''"
+            >
+              <X :size="14" />
+            </button>
+          </div>
+
+          <div class="rs-cats" role="tablist" aria-label="Resource categories">
+            <button
+              type="button"
+              class="rs-cat-pill"
+              :class="{ active: activeCategory === 'all' }"
+              @click="activeCategory = 'all'"
+            >
+              <span>All</span>
+              <span class="rs-cat-count">{{ categoryCounts.all }}</span>
+            </button>
+            <button
+              v-for="cat in RESOURCE_CATEGORIES"
+              :key="cat.key"
+              type="button"
+              class="rs-cat-pill"
+              :class="{ active: activeCategory === cat.key }"
+              @click="activeCategory = cat.key"
+            >
+              <span>{{ cat.label }}</span>
+              <span class="rs-cat-count">{{ categoryCounts[cat.key] }}</span>
+            </button>
+          </div>
+
+          <p v-if="isFiltered" class="rs-result-meta">
+            Showing {{ filteredItems.length }} of {{ RESOURCES_CATALOG.length }} websites
+          </p>
         </div>
-        <div class="dl-card-body">
-          <span class="dl-card-tag">{{ item.category }}</span>
-          <h3>{{ item.title }}</h3>
-          <p>{{ item.desc }}</p>
-          <span class="dl-card-meta">{{ item.meta }}</span>
-        </div>
-        <span class="dl-card-arrow"><ArrowUpRight :size="16" /></span>
-      </a>
-    </section>
+      </header>
 
-    <section class="dl-cta">
-      <h2>Can't find what<br />you need?</h2>
-      <p>Email me what tools or templates you want, I might have one.</p>
-      <a href="mailto:hello@nextifyos.com" class="dl-cta-btn">
-        Say hello <ArrowRight :size="15" />
-      </a>
-    </section>
+      <section aria-label="Curated websites directory">
+        <div v-if="filteredItems.length" class="rs-grid">
+          <a
+            v-for="item in filteredItems"
+            :key="item.id"
+            :href="item.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rs-card"
+          >
+            <div class="rs-card-top">
+              <span class="rs-monogram" :class="`accent-${item.accent}`" aria-hidden="true">
+                {{ item.monogram }}
+              </span>
+              <span class="rs-pricing">{{ item.pricing }}</span>
+            </div>
+
+            <div class="rs-card-body">
+              <div class="rs-card-title-row">
+                <h2>{{ item.name }}</h2>
+                <ArrowUpRight :size="15" class="rs-card-arrow" />
+              </div>
+              <p>{{ item.description }}</p>
+            </div>
+
+            <div class="rs-card-foot">
+              <span class="rs-domain">{{ item.domain }}</span>
+              <span class="rs-cat-tag">{{ categoryLabelMap[item.category] }}</span>
+            </div>
+          </a>
+        </div>
+
+        <div v-else class="rs-empty">
+          <p>No websites matched your search.</p>
+          <button type="button" class="rs-reset-btn" @click="resetFilters">Reset filters</button>
+        </div>
+      </section>
+
+      <footer class="rs-bottom-strip">
+        <a href="mailto:hello@nextifyos.com?subject=Suggest%20a%20Resource">Suggest a site ↗</a>
+        <span class="rs-dot" aria-hidden="true">·</span>
+        <a href="/tools" @click.prevent="emit('navigate', 'tools')">NEXTIFY Tools ↗</a>
+        <span class="rs-dot" aria-hidden="true">·</span>
+        <a href="/trip" @click.prevent="emit('navigate', 'trip')">NEXTIFY Trip ↗</a>
+      </footer>
+    </div>
   </main>
 </template>
 
 <style scoped>
-.dl-page {
-  max-width: 1110px;
-  margin: 0 auto;
-  padding: 6rem 1.25rem 4rem;
-  box-sizing: border-box;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  color: #111111;
-}
-
-.dl-hero {
-  max-width: 720px;
-  margin-bottom: 3rem;
-}
-
-.dl-eyebrow {
-  display: inline-block;
-  padding: 0.3rem 0.9rem;
-  background: #FDF800;
-  color: #111111;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border-radius: 999px;
-  margin-bottom: 1.5rem;
-}
-
-.dl-hero h1 {
-  margin: 0;
-  font-size: clamp(2.8rem, 7vw, 5.5rem);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-}
-
-.dl-sub {
-  margin: 1.2rem 0 0;
-  color: rgba(0, 0, 0, 0.55);
-  font-size: 1.05rem;
-  line-height: 1.7;
-  max-width: 560px;
-}
-
-.dl-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 2.5rem;
-}
-
-.dl-filter-btn {
-  padding: 0.45rem 1.2rem;
-  border-radius: 999px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  background: #ffffff;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: rgba(0, 0, 0, 0.6);
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
-}
-
-.dl-filter-btn:hover {
-  border-color: #111111;
-  color: #111111;
-}
-
-.dl-filter-btn.is-active {
-  background: #FDF800;
-  border-color: #FDF800;
-  color: #111111;
-}
-
-.dl-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-  margin-bottom: 5rem;
-}
-
-.dl-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  padding: 1.5rem;
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 16px;
-  text-decoration: none;
-  color: #111111;
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+.rs-page {
   position: relative;
+  min-height: 82vh;
+  background: #ffffff;
+  padding: calc(64px + 2.75rem) 1.25rem 4rem;
+  color: #0f172a;
   overflow: hidden;
 }
 
-.dl-card:hover {
-  transform: translateY(-4px);
-  border-color: #111111;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.1);
+.rs-ambient {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 720px;
+  height: 360px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.04) 45%, transparent 70%);
+  pointer-events: none;
 }
 
-.dl-card:hover .dl-card-arrow {
-  top: 1rem;
-  right: 1rem;
-  opacity: 1;
+.rs-container {
+  position: relative;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
 }
 
-.dl-card-icon {
+.rs-hero {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.rs-kicker {
+  display: inline-block;
+  padding: 0.24rem 0.72rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #2563eb;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.rs-hero h1 {
+  margin: 0;
+  font-size: clamp(1.95rem, 3.8vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0b1120;
+}
+
+.rs-sub {
+  margin: 0;
+  max-width: 560px;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: #64748b;
+}
+
+.rs-controls {
+  margin-top: 0.5rem;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.rs-search {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+}
+
+.rs-search-icon {
+  position: absolute;
+  left: 0.95rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.rs-search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.62rem 2.3rem 0.62rem 2.4rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.86rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rs-search input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+.rs-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.rs-clear-btn {
+  position: absolute;
+  right: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.rs-clear-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.rs-cats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.rs-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.rs-cat-pill:hover {
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.rs-cat-pill.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.rs-cat-count {
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.68;
+}
+
+.rs-result-meta {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.rs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.rs-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 1.15rem 1.2rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.rs-card:hover {
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
+}
+
+.rs-card:hover .rs-card-arrow {
+  color: #2563eb;
+  transform: translate(2px, -2px);
+}
+
+.rs-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rs-monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   flex-shrink: 0;
 }
 
-.tone-yellow .dl-card-icon { background: #FDF800; color: #111111; }
-.tone-blue .dl-card-icon   { background: #C9E8FF; color: #0a4c7e; }
-.tone-pink .dl-card-icon   { background: #FFD6EC; color: #7a1a4e; }
-.tone-green .dl-card-icon  { background: #D4F0D0; color: #2d6a2a; }
-.tone-gray .dl-card-icon   { background: #EDEDED; color: #333333; }
+.accent-blue { background: #eff6ff; color: #1d4ed8; }
+.accent-indigo { background: #eef2ff; color: #4338ca; }
+.accent-emerald { background: #ecfdf5; color: #047857; }
+.accent-amber { background: #fffbeb; color: #b45309; }
+.accent-rose { background: #fff1f2; color: #be123c; }
+.accent-slate { background: #f1f5f9; color: #334155; }
 
-.dl-card-body {
+.rs-pricing {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.rs-card-body {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  min-width: 0;
+  flex: 1;
 }
 
-.dl-card-tag {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(0, 0, 0, 0.4);
+.rs-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
-.dl-card-body h3 {
+.rs-card-title-row h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+  color: #0f172a;
 }
 
-.dl-card-body p {
+.rs-card-arrow {
+  color: #94a3b8;
+  flex-shrink: 0;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.rs-card-body p {
   margin: 0;
-  font-size: 0.88rem;
-  color: rgba(0, 0, 0, 0.55);
+  font-size: 0.83rem;
   line-height: 1.55;
+  color: #64748b;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-.dl-card-meta {
+.rs-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.rs-domain {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.72rem;
+  color: #475569;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rs-cat-tag {
+  font-size: 0.7rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: rgba(0, 0, 0, 0.35);
-  margin-top: 0.25rem;
+  color: #94a3b8;
+  white-space: nowrap;
 }
 
-.dl-card-arrow {
-  position: absolute;
-  top: 1.5rem;
-  right: 1.5rem;
-  color: rgba(0, 0, 0, 0.3);
-  opacity: 0;
-  transition: opacity 0.25s ease, top 0.25s ease, right 0.25s ease;
-}
-
-.dl-cta {
+.rs-empty {
+  text-align: center;
+  padding: 3rem 1.25rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 16px;
+  color: #64748b;
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
-  padding: 4rem 1rem;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  gap: 0.9rem;
 }
 
-.dl-cta h2 {
-  margin: 0 0 0.75rem;
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.rs-empty p {
+  margin: 0;
+  font-size: 0.92rem;
 }
 
-.dl-cta p {
-  margin: 0 0 1.5rem;
-  color: rgba(0, 0, 0, 0.5);
-  font-size: 0.95rem;
-}
-
-.dl-cta-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.75rem 1.6rem;
-  background: #111111;
-  color: #ffffff;
-  text-decoration: none;
+.rs-reset-btn {
+  padding: 0.48rem 1.05rem;
   border-radius: 999px;
-  font-size: 0.88rem;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.8rem;
   font-weight: 600;
-  transition: transform 0.2s, background 0.2s;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.dl-cta-btn:hover {
-  transform: translateY(-2px);
-  background: #333333;
+.rs-reset-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
 }
 
-@media (max-width: 960px) {
-  .dl-grid { grid-template-columns: repeat(3, 1fr); }
+.rs-bottom-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.65rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f1f5f9;
+  font-size: 0.82rem;
 }
-@media (max-width: 700px) {
-  .dl-grid { grid-template-columns: repeat(2, 1fr); }
-  .dl-page { padding: 4rem 1.25rem 3rem; }
+
+.rs-bottom-strip a {
+  color: #475569;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.15s ease;
 }
-@media (max-width: 460px) {
-  .dl-grid { grid-template-columns: 1fr; }
+
+.rs-bottom-strip a:hover {
+  color: #2563eb;
+}
+
+.rs-dot {
+  color: #cbd5e1;
+}
+
+@media (max-width: 900px) {
+  .rs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 580px) {
+  .rs-page {
+    padding: calc(64px + 1.8rem) 1rem 3rem;
+  }
+
+  .rs-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

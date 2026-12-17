@@ -1013,6 +1013,7 @@ function navigateToSection(sectionId: string) {
     sectionId === 'posts' ? 'blog'
     : (sectionId === 'assessment' || sectionId === 'trip') ? 'trip'
     : sectionId === 'guestbook' ? 'blog-guestbook'
+    : (sectionId === 'downloads' || sectionId === 'resources') ? 'resources'
     : sectionId
 
   const isSamePage = route.name === targetSection
@@ -1497,7 +1498,8 @@ onUnmounted(() => {
             @navigate="navigateToSection"
           />
           <DownloadsPage
-            v-if="currentPage === 'downloads'"
+            v-if="currentPage === 'resources'"
+            @navigate="navigateToSection"
           />
           <KitchenPage
             v-if="currentPage === 'kitchen'"
@@ -1521,9 +1523,8 @@ onUnmounted(() => {
           </section>
           <ContactSection v-if="false" />
           <AppFooter
-            v-if="['home', 'blog', 'guestbook', 'quant-lab', 'trip', 'tools', 'tool-detail', 'downloads', 'privacy', 'terms', 'refund'].includes(currentPage)"
+            v-if="['home', 'blog', 'guestbook', 'quant-lab', 'trip', 'tools', 'tool-detail', 'resources', 'privacy', 'terms', 'refund'].includes(currentPage)"
             @navigate="navigateToSection"
-            @open-ai-assistant="openAIAssistant"
           />
         </div>
       </Transition>

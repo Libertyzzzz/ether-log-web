@@ -3,7 +3,6 @@ import BrandLogo from './BrandLogo.vue'
 
 const emit = defineEmits<{
   navigate: [section: string]
-  openAiAssistant: []
 }>()
 </script>
 
@@ -17,9 +16,8 @@ const emit = defineEmits<{
             <BrandLogo variant="wordmark" size="md" />
           </a>
           <p class="footer-desc">
-            Independent software studio crafting privacy-first browser utilities, smart travel planning, and engineering notes.
+            Privacy-first browser tools, smart travel planning, and engineering notes.
           </p>
-          <span class="footer-studio-badge">Independent Software Studio</span>
         </div>
 
         <!-- Product Links -->
@@ -27,60 +25,29 @@ const emit = defineEmits<{
           <span class="footer-col-title">Products</span>
           <ul class="footer-link-list">
             <li>
+              <a href="/blog" @click.prevent="emit('navigate', 'blog')">Notes</a>
+            </li>
+            <li>
               <a href="/tools" @click.prevent="emit('navigate', 'tools')">NEXTIFY Tools</a>
             </li>
             <li>
               <a href="/trip" @click.prevent="emit('navigate', 'trip')">NEXTIFY Trip</a>
             </li>
             <li>
-              <button type="button" class="footer-link-btn" @click="emit('openAiAssistant')">Ask AI</button>
-            </li>
-            <li>
-              <a href="/downloads" @click.prevent="emit('navigate', 'downloads')">Downloads</a>
+              <a href="/resources" @click.prevent="emit('navigate', 'resources')">Resources</a>
             </li>
           </ul>
         </div>
 
-        <!-- Content Links -->
+        <!-- Contact Links -->
         <div class="footer-col">
-          <span class="footer-col-title">Resources</span>
+          <span class="footer-col-title">Contact</span>
           <ul class="footer-link-list">
             <li>
-              <a href="/" @click.prevent="emit('navigate', 'home')">Home</a>
-            </li>
-            <li>
-              <a href="/blog" @click.prevent="emit('navigate', 'blog')">Notes (CN)</a>
-            </li>
-            <li>
-              <a href="/quant-lab" @click.prevent="emit('navigate', 'quant-lab')">Quant Lab</a>
-            </li>
-            <li>
-              <a href="/blog/guestbook" @click.prevent="emit('navigate', 'guestbook')">Guestbook</a>
-            </li>
-            <li>
-              <a href="/rss">RSS Feed</a>
-            </li>
-          </ul>
-        </div>
-
-        <!-- Connect Links -->
-        <div class="footer-col">
-          <span class="footer-col-title">Connect</span>
-          <ul class="footer-link-list">
-            <li>
-              <a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a>
-            </li>
-            <li>
-              <a href="https://x.com" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
-            </li>
-            <li>
-              <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+              <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a>
             </li>
             <li>
               <a href="mailto:support@nextifyos.com">support@nextifyos.com</a>
-            </li>
-            <li>
-              <a href="mailto:hello@nextifyos.com">hello@nextifyos.com</a>
             </li>
           </ul>
         </div>
@@ -105,7 +72,7 @@ const emit = defineEmits<{
 .footer-wrap {
   background: #f8fafc;
   border-top: 1px solid rgba(15, 23, 42, 0.08);
-  padding: 3.25rem 0 2.25rem;
+  padding: 2.5rem 0 1.85rem;
 }
 
 .footer-inner {
@@ -116,9 +83,9 @@ const emit = defineEmits<{
 
 .footer-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 0.9fr) minmax(0, 1fr);
   gap: 2.5rem;
-  padding-bottom: 2.5rem;
+  padding-bottom: 2rem;
 }
 
 .footer-brand {
@@ -135,23 +102,10 @@ const emit = defineEmits<{
 
 .footer-desc {
   max-width: 24rem;
-  margin: 0.85rem 0 1rem;
+  margin: 0.75rem 0 0;
   color: #64748b;
   font-size: 0.84rem;
   line-height: 1.7;
-}
-
-.footer-studio-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.04);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  color: #475569;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
 }
 
 .footer-col {
@@ -176,24 +130,17 @@ const emit = defineEmits<{
   gap: 0.58rem;
 }
 
-.footer-link-list a,
-.footer-link-btn {
+.footer-link-list a {
   display: inline-flex;
   align-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
   color: #64748b;
-  font: inherit;
   font-size: 0.82rem;
   font-weight: 500;
   text-decoration: none;
-  cursor: pointer;
   transition: color 0.18s ease;
 }
 
-.footer-link-list a:hover,
-.footer-link-btn:hover {
+.footer-link-list a:hover {
   color: #0f172a;
 }
 
@@ -256,8 +203,8 @@ const emit = defineEmits<{
   }
 
   .footer-grid {
-    grid-template-columns: 1.18fr 0.78fr 1.16fr;
-    gap: 1.15rem 0.65rem;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 1.15rem 1rem;
     padding-bottom: 1.2rem;
   }
 
@@ -288,10 +235,6 @@ const emit = defineEmits<{
     max-width: 100%;
   }
 
-  .footer-studio-badge {
-    display: none;
-  }
-
   .footer-col {
     gap: 0.45rem;
   }
@@ -305,8 +248,7 @@ const emit = defineEmits<{
     gap: 0.28rem;
   }
 
-  .footer-link-list a,
-  .footer-link-btn {
+  .footer-link-list a {
     min-height: 24px;
     font-size: 0.69rem;
     line-height: 1.35;

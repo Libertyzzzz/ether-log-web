@@ -25,10 +25,14 @@ const router = createRouter({
       meta: { page: 'guestbook' }
     },
     {
-      path: '/downloads',
-      name: 'downloads',
+      path: '/resources',
+      name: 'resources',
       component: App,
-      meta: { page: 'downloads' }
+      meta: { page: 'resources' }
+    },
+    {
+      path: '/downloads',
+      redirect: '/resources'
     },
     {
       path: '/posts',

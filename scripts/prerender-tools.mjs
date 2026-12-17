@@ -351,6 +351,19 @@ function main() {
 
   const staticPages = [
     {
+      routePath: '/resources',
+      title: 'Resources — Curated Web Directory | NEXTIFY',
+      description: 'A hand-picked directory of the best AI, developer, design, productivity, and everyday websites for builders.',
+      keywords: ['Resources', 'Web Directory', 'Builder Tools', 'AI Websites', 'NEXTIFY'],
+      bodyHtml: `
+        <main data-seo-prerender="true">
+          <h1>Resources — Curated Web Directory</h1>
+          <p>Hand-picked websites for builders and everyday work across AI &amp; Research, Developer &amp; Cloud, Design &amp; Visuals, Productivity &amp; Docs, Tech &amp; Reading, and Everyday Utilities.</p>
+          <p><a href="/tools">NEXTIFY Tools</a> · <a href="/trip">NEXTIFY Trip</a> · <a href="/blog">Engineering Notes</a></p>
+        </main>
+      `,
+    },
+    {
       routePath: '/privacy',
       title: 'Privacy Policy — NEXTIFY',
       description: 'How NEXTIFY handles browser-local data, AI requests, and secure Merchant of Record checkout privacy.',

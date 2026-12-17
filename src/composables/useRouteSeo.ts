@@ -47,10 +47,10 @@ const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
     description: 'Leave a note, share product feedback, or get in touch on NEXTIFY.',
     path: '/blog/guestbook',
   },
-  downloads: {
-    title: 'Downloads — NEXTIFY',
-    description: 'Utilities, builds, and downloadable resources shared by NEXTIFY.',
-    path: '/downloads',
+  resources: {
+    title: 'Resources — Curated Web Directory | NEXTIFY',
+    description: 'A hand-picked directory of the best AI, developer, design, productivity, and everyday websites for builders.',
+    path: '/resources',
   },
   privacy: {
     title: 'Privacy Policy — NEXTIFY',
