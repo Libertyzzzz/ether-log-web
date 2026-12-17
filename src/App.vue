@@ -21,6 +21,7 @@ const LegalPage = defineAsyncComponent(() => import('./components/LegalPage.vue'
 const ProfilePage = defineAsyncComponent(() => import('./components/ProfilePage.vue'))
 const QuantLabPage = defineAsyncComponent(() => import('./components/QuantLabPage.vue'))
 const TripPlannerPage = defineAsyncComponent(() => import('./components/trip/TripPlannerPage.vue'))
+const TripGuidePage = defineAsyncComponent(() => import('./components/trip/TripGuidePage.vue'))
 const ToolsHubPage = defineAsyncComponent(() => import('./components/tools/ToolsHubPage.vue'))
 const ToolDetailPage = defineAsyncComponent(() => import('./components/tools/ToolDetailPage.vue'))
 const KitchenPage = defineAsyncComponent(() => import('./components/kitchen/KitchenPage.vue'))
@@ -294,7 +295,8 @@ const isMissingArticle = computed(
 )
 const effectiveSeoPage = computed(() => (isMissingArticle.value ? 'not-found' : currentPage.value))
 const currentToolSlug = computed(() => (typeof route.params.toolSlug === 'string' ? route.params.toolSlug : ''))
-useRouteSeo(effectiveSeoPage, isArticleDetailOpen, currentToolSlug)
+const currentTripGuideSlug = computed(() => (typeof route.params.guideSlug === 'string' ? route.params.guideSlug : ''))
+useRouteSeo(effectiveSeoPage, isArticleDetailOpen, currentToolSlug, currentTripGuideSlug)
 const isAdminConsolePage = computed(
   () => currentPage.value.startsWith('dashboard') || currentPage.value.startsWith('system')
 )
@@ -1480,6 +1482,10 @@ onUnmounted(() => {
           />
           <TripPlannerPage
             v-if="currentPage === 'trip'"
+          />
+          <TripGuidePage
+            v-if="currentPage === 'trip-guide'"
+            :guide-slug="currentTripGuideSlug"
           />
           <ToolsHubPage
             v-if="currentPage === 'tools'"

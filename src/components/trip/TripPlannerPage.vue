@@ -54,6 +54,7 @@ import {
   PACE_OPTIONS,
   POSTER_THEMES,
 } from './tripPresets'
+import { FEATURED_TRIP_GUIDE_SLUGS, TRIP_GUIDES_CATALOG } from './tripGuidesCatalog'
 import type {
   SavedTripRecord,
   TripHotelSearchVO,
@@ -845,11 +846,45 @@ watch(isLoggedIn, () => {
   void refreshQuota()
 })
 
+const featuredGuides = computed(() =>
+  TRIP_GUIDES_CATALOG.filter((g) => FEATURED_TRIP_GUIDE_SLUGS.includes(g.slug)),
+)
+const compactMoreGuides = computed(() =>
+  TRIP_GUIDES_CATALOG.filter((g) => !FEATURED_TRIP_GUIDE_SLUGS.includes(g.slug)),
+)
+
+function applyQueryPrefill() {
+  const qCity = typeof route.query.city === 'string' ? route.query.city.trim() : ''
+  const qDaysRaw = typeof route.query.days === 'string' ? Number(route.query.days) : NaN
+  const qHotel = typeof route.query.hotel === 'string' ? route.query.hotel.trim() : ''
+  if (qCity) {
+    form.destination = qCity.slice(0, 40)
+  }
+  if (Number.isFinite(qDaysRaw) && qDaysRaw >= 1 && qDaysRaw <= 7) {
+    form.days = Math.round(qDaysRaw)
+  }
+  if (qHotel) {
+    showBookedHotelInput.value = true
+    customBookedHotel.value = qHotel.slice(0, 60)
+  }
+}
+
+watch(
+  () => route.query,
+  () => {
+    if (step.value === 'start') {
+      applyQueryPrefill()
+    }
+  },
+)
+
 onMounted(async () => {
   loadHistory()
   const shareId = typeof route.params.shareId === 'string' ? route.params.shareId.trim() : ''
   if (shareId) {
     void loadSharedTrip(shareId)
+  } else {
+    applyQueryPrefill()
   }
   await refreshQuota()
 })
@@ -1030,6 +1065,41 @@ onUnmounted(() => {
             </div>
             <div class="city-tile-price">{{ item.priceHint }}</div>
           </button>
+        </div>
+      </div>
+
+      <!-- Ready-Made Hotel-Anchored City Guides (All 18 Static Routes) -->
+      <div class="guides-showcase">
+        <div class="inspiration-head">
+          <span>Ready-Made Hotel-Anchored Guides · Read Full Routes</span>
+          <span class="guides-count-mini">{{ TRIP_GUIDES_CATALOG.length }} Curated Cities</span>
+        </div>
+
+        <div class="inspiration-grid">
+          <RouterLink
+            v-for="g in featuredGuides"
+            :key="g.slug"
+            :to="`/trip/guides/${g.slug}`"
+            class="city-tile guide-preview-card"
+          >
+            <div class="city-tile-top">
+              <strong>{{ g.city }} · {{ g.days }}D</strong>
+              <span>{{ g.country }}</span>
+            </div>
+            <div class="guide-card-base">{{ g.bestBaseArea }}</div>
+            <div class="city-tile-price">{{ g.dailyBudget }}</div>
+          </RouterLink>
+        </div>
+
+        <div class="guides-pill-row">
+          <RouterLink
+            v-for="g in compactMoreGuides"
+            :key="g.slug"
+            :to="`/trip/guides/${g.slug}`"
+            class="guide-pill-link"
+          >
+            {{ g.city }} {{ g.days }}D
+          </RouterLink>
         </div>
       </div>
 
@@ -2120,6 +2190,65 @@ onUnmounted(() => {
   font-size: 0.78rem;
   font-weight: 700;
   opacity: 0.9;
+}
+
+.guides-showcase {
+  margin-top: 1.9rem;
+}
+
+.guides-count-mini {
+  font-size: 0.74rem;
+  color: #9f5d1e;
+}
+
+.guide-preview-card {
+  display: block;
+  text-decoration: none;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.guide-preview-card .city-tile-top span {
+  color: #64748b;
+  opacity: 1;
+}
+
+.guide-card-base {
+  margin-top: 0.3rem;
+  font-size: 0.75rem;
+  color: #475569;
+  font-weight: 500;
+}
+
+.guide-preview-card .city-tile-price {
+  color: #9f5d1e;
+  opacity: 1;
+}
+
+.guides-pill-row {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.guide-pill-link {
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.guide-pill-link:hover {
+  border-color: #0f172a;
+  color: #0f172a;
+  background: #f8fafc;
 }
 
 .start-history {
@@ -3613,6 +3742,10 @@ onUnmounted(() => {
 
   .inspiration-section {
     margin-top: 1.75rem;
+  }
+
+  .guides-showcase {
+    margin-top: 1.45rem;
   }
 
   .inspiration-grid {

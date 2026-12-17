@@ -7,6 +7,8 @@ const ROOT_DIR = path.resolve(__dirname, '..')
 const DIST_DIR = path.join(ROOT_DIR, 'dist')
 const DIST_INDEX = path.join(DIST_DIR, 'index.html')
 const CATALOG_PATH = path.join(ROOT_DIR, 'src', 'components', 'tools', 'toolsCatalog.json')
+const TRIP_GUIDES_ASIA_PATH = path.join(ROOT_DIR, 'src', 'components', 'trip', 'tripGuidesAsia.json')
+const TRIP_GUIDES_WEST_PATH = path.join(ROOT_DIR, 'src', 'components', 'trip', 'tripGuidesWest.json')
 
 const SITE_URL = 'https://nextifyos.com'
 
@@ -102,6 +104,10 @@ function main() {
   }
   const baseHtml = fs.readFileSync(DIST_INDEX, 'utf8')
   const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'))
+  const tripGuides = [
+    ...JSON.parse(fs.readFileSync(TRIP_GUIDES_ASIA_PATH, 'utf8')),
+    ...JSON.parse(fs.readFileSync(TRIP_GUIDES_WEST_PATH, 'utf8')),
+  ]
 
   const hubDesc =
     '10 free local-first browser utilities: Excel/CSV merger, PDF merge & split, image WebP compressor, custom QR studio, quote card maker, JWT decoder, Cron parser & more.'
@@ -178,10 +184,120 @@ function main() {
           <li>Anchor routes around your chosen hotel so daily stops stay grouped by district</li>
           <li>Export high-resolution itinerary posters in 3 visual themes with zero watermarks</li>
         </ul>
+        <h2>Popular Pre-Built City Itinerary Guides</h2>
+        <ul>
+          ${tripGuides
+            .map(
+              (g) =>
+                `<li><a href="/trip/guides/${escapeHtml(g.slug)}">${escapeHtml(g.title)}</a> — ${escapeHtml(g.bestBaseArea)} (${escapeHtml(g.dailyBudget)})</li>`,
+            )
+            .join('\n          ')}
+        </ul>
       </main>
     `,
   })
   writeRouteHtml('/trip', tripHtml)
+
+  for (const guide of tripGuides) {
+    const routePath = `/trip/guides/${guide.slug}`
+    const guideHtml = buildPrerenderedHtml(baseHtml, {
+      routePath,
+      title: guide.seoTitle,
+      description: guide.seoDescription,
+      keywords: guide.keywords,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'TouristTrip',
+            name: guide.title,
+            description: guide.seoDescription,
+            url: `${SITE_URL}${routePath}`,
+            touristType: 'Independent Travelers',
+            itinerary: {
+              '@type': 'ItemList',
+              numberOfItems: guide.itinerary.length,
+              itemListElement: guide.itinerary.map((day, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: `Day ${day.day}: ${day.title} (${day.area})`,
+              })),
+            },
+          },
+          {
+            '@type': 'FAQPage',
+            mainEntity: guide.faqs.map((faq) => ({
+              '@type': 'Question',
+              name: faq.q,
+              acceptedAnswer: { '@type': 'Answer', text: faq.a },
+            })),
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+              { '@type': 'ListItem', position: 2, name: 'NEXTIFY Trip', item: `${SITE_URL}/trip` },
+              { '@type': 'ListItem', position: 3, name: guide.title, item: `${SITE_URL}${routePath}` },
+            ],
+          },
+        ],
+      },
+      semanticBody: `
+        <main data-seo-prerender="true">
+          <nav><a href="/trip">Back to NEXTIFY Trip Planner</a></nav>
+          <h1>${escapeHtml(guide.title)}</h1>
+          <p>${escapeHtml(guide.heroSummary)}</p>
+          <p>Recommended Base: ${escapeHtml(guide.bestBaseArea)} | Est. Daily Budget: ${escapeHtml(guide.dailyBudget)} | Best Season: ${escapeHtml(guide.bestSeason)} | Transit: ${escapeHtml(guide.transitTip)}</p>
+          <section>
+            <h2>Recommended Anchor Hotels in ${escapeHtml(guide.city)}</h2>
+            <ul>
+              ${guide.anchorHotels
+                .map(
+                  (h) =>
+                    `<li><strong>${escapeHtml(h.name)}</strong> (${escapeHtml(h.tier)} · ${escapeHtml(h.district)} · ${escapeHtml(h.priceRange)}) — ${escapeHtml(h.reason)}</li>`,
+                )
+                .join('')}
+            </ul>
+          </section>
+          <section>
+            <h2>Day-by-Day Itinerary</h2>
+            ${guide.itinerary
+              .map(
+                (day) => `
+              <h3>Day ${day.day}: ${escapeHtml(day.title)} (${escapeHtml(day.area)})</h3>
+              <p>${escapeHtml(day.summary)}</p>
+              <ul>
+                ${day.stops
+                  .map(
+                    (stop) =>
+                      `<li><strong>${escapeHtml(stop.period)} — ${escapeHtml(stop.name)}</strong>: ${escapeHtml(stop.highlight)} (${escapeHtml(stop.transport)}; Food: ${escapeHtml(stop.foodTip)}; ${escapeHtml(stop.estimatedCost)})</li>`,
+                  )
+                  .join('')}
+              </ul>`,
+              )
+              .join('')}
+          </section>
+          <section>
+            <h2>Local Pitfalls</h2>
+            <ul>${guide.pitfalls.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>
+          </section>
+          <section>
+            <h2>FAQ</h2>
+            ${guide.faqs.map((faq) => `<h3>${escapeHtml(faq.q)}</h3><p>${escapeHtml(faq.a)}</p>`).join('')}
+          </section>
+          <section>
+            <h2>Related City Guides</h2>
+            <ul>
+              ${guide.relatedSlugs
+                .map((relSlug) => `<li><a href="/trip/guides/${escapeHtml(relSlug)}">${escapeHtml(relSlug)}</a></li>`)
+                .join('')}
+            </ul>
+          </section>
+        </main>
+      `,
+    })
+    writeRouteHtml(routePath, guideHtml)
+  }
 
   for (const tool of catalog) {
     const routePath = `/tools/${tool.slug}`

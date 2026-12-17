@@ -1,6 +1,7 @@
 import { computed, type ComputedRef } from 'vue'
 import { useHead } from '@unhead/vue'
 import { getToolBySlug, TOOLS_CATALOG } from '../components/tools/toolsCatalog'
+import { getTripGuideBySlug } from '../components/trip/tripGuidesCatalog'
 
 const SITE_URL = 'https://nextifyos.com'
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.jpg`
@@ -72,6 +73,7 @@ export function useRouteSeo(
   currentPage: ComputedRef<string>,
   isArticleDetailOpen: ComputedRef<boolean>,
   toolSlug?: ComputedRef<string>,
+  tripGuideSlug?: ComputedRef<string>,
 ) {
   const homeJsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -183,6 +185,77 @@ export function useRouteSeo(
           { name: 'twitter:image', content: DEFAULT_OG_IMAGE },
         ],
         script: [{ type: 'application/ld+json' as const, innerHTML: toolJsonLd }],
+      }
+    }
+
+    if (page === 'trip-guide') {
+      const guide = getTripGuideBySlug(tripGuideSlug?.value || '')
+      if (!guide) {
+        return {
+          title: 'City Guide Not Found — NEXTIFY Trip',
+          meta: [
+            { name: 'description', content: 'The requested city itinerary guide could not be found. Plan any custom route in NEXTIFY Trip.' },
+            { name: 'robots', content: 'noindex, nofollow' },
+          ],
+        }
+      }
+      const canonicalUrl = `${SITE_URL}/trip/guides/${guide.slug}`
+      const guideJsonLd = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'TouristTrip',
+            name: guide.title,
+            description: guide.seoDescription,
+            url: canonicalUrl,
+            touristType: 'Independent Travelers',
+            itinerary: {
+              '@type': 'ItemList',
+              numberOfItems: guide.itinerary.length,
+              itemListElement: guide.itinerary.map((day, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: `Day ${day.day}: ${day.title} (${day.area})`,
+              })),
+            },
+          },
+          {
+            '@type': 'FAQPage',
+            mainEntity: guide.faqs.map((faq) => ({
+              '@type': 'Question',
+              name: faq.q,
+              acceptedAnswer: { '@type': 'Answer', text: faq.a },
+            })),
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+              { '@type': 'ListItem', position: 2, name: 'NEXTIFY Trip', item: `${SITE_URL}/trip` },
+              { '@type': 'ListItem', position: 3, name: guide.title, item: canonicalUrl },
+            ],
+          },
+        ],
+      }).replace(/</g, '\\u003C')
+
+      return {
+        title: guide.seoTitle,
+        link: [{ rel: 'canonical' as const, href: canonicalUrl }],
+        meta: [
+          { name: 'description', content: guide.seoDescription },
+          { name: 'keywords', content: guide.keywords.join(', ') },
+          { name: 'robots', content: 'index, follow' },
+          { property: 'og:title', content: guide.seoTitle },
+          { property: 'og:description', content: guide.seoDescription },
+          { property: 'og:url', content: canonicalUrl },
+          { property: 'og:image', content: DEFAULT_OG_IMAGE },
+          { property: 'og:type', content: 'article' },
+          { name: 'twitter:card', content: 'summary_large_image' },
+          { name: 'twitter:title', content: guide.seoTitle },
+          { name: 'twitter:description', content: guide.seoDescription },
+          { name: 'twitter:image', content: DEFAULT_OG_IMAGE },
+        ],
+        script: [{ type: 'application/ld+json' as const, innerHTML: guideJsonLd }],
       }
     }
 

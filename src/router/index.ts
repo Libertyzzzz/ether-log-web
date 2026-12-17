@@ -251,6 +251,12 @@ const router = createRouter({
       meta: { page: 'trip' }
     },
     {
+      path: '/trip/guides/:guideSlug',
+      name: 'trip-guide',
+      component: App,
+      meta: { page: 'trip-guide' }
+    },
+    {
       path: '/kitchen',
       name: 'kitchen',
       component: App,
