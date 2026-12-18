@@ -62,7 +62,7 @@ const FEATURED_GUIDES: readonly FeaturedGuideCard[] = [
     slug: 'tokyo-3-day-itinerary',
     title: 'Tokyo · 3 Days',
     area: 'Shinjuku / Ginza',
-    summary: 'East & West rail loops without cross-town backtracking.',
+    summary: 'East & West rail loops—zero cross-town detours.',
   },
   {
     slug: 'kyoto-3-day-itinerary',
@@ -80,7 +80,7 @@ const FEATURED_GUIDES: readonly FeaturedGuideCard[] = [
     slug: 'new-york-3-day-itinerary',
     title: 'New York · 3 Days',
     area: 'Midtown / SoHo',
-    summary: 'Neighborhood-clustered Manhattan & Brooklyn days.',
+    summary: 'Walkable Manhattan & Brooklyn days, one neighborhood at a time.',
   },
 ]
 
@@ -119,10 +119,10 @@ function openTool(slug: ToolSlug) {
     <!-- Section 1: Above-the-Fold Hero -->
     <section class="hm-hero">
       <div class="hm-container hm-hero-inner">
-        <span class="hm-kicker">NEXTIFY · PRIVACY-FIRST WEB STUDIO</span>
-        <h1>Hotel-first travel planning &amp; local browser tools.</h1>
+        <span class="hm-kicker">NEXTIFY · INDEPENDENT WEB STUDIO</span>
+        <h1>Thoughtful web tools for travel &amp; everyday work.</h1>
         <p class="hm-hero-sub">
-          Build non-backtracking city routes anchored to your hotel, or process sensitive spreadsheets, PDFs, and images 100% locally in your browser.
+          Map effortless city itineraries starting from your hotel, or process spreadsheets, PDFs, and images 100% locally—no uploads, no sign-up.
         </p>
         <div class="hm-hero-actions">
           <a
@@ -138,7 +138,7 @@ function openTool(slug: ToolSlug) {
             class="hm-btn hm-btn-outline"
             @click.prevent="emit('navigate', 'tools')"
           >
-            <span>Try 10 Free Tools</span>
+            <span>Try More Free Tools</span>
           </a>
         </div>
       </div>
@@ -153,7 +153,7 @@ function openTool(slug: ToolSlug) {
               <MapPin :size="13" />
               <span>NEXTIFY TRIP</span>
             </span>
-            <h2 id="hm-trip-heading">Plan around your hotel, never backtrack</h2>
+            <h2 id="hm-trip-heading">Every day planned around your hotel</h2>
           </div>
           <a href="/trip" class="hm-sec-link" @click.prevent="emit('navigate', 'trip')">
             <span>Open Trip Planner</span>
@@ -164,15 +164,15 @@ function openTool(slug: ToolSlug) {
         <ol class="hm-steps-strip">
           <li>
             <span class="hm-step-num">1</span>
-            <span>Pick Anchor Hotel</span>
+            <span>Set your hotel</span>
           </li>
           <li>
             <span class="hm-step-num">2</span>
-            <span>Cluster Stops by District</span>
+            <span>Group nearby spots</span>
           </li>
           <li>
             <span class="hm-step-num">3</span>
-            <span>Export Clean Poster</span>
+            <span>Export shareable card</span>
           </li>
         </ol>
 

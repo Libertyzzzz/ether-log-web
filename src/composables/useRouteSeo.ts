@@ -7,7 +7,7 @@ const SITE_URL = 'https://nextifyos.com'
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.jpg`
 const KITCHEN_OG_IMAGE = `${SITE_URL}/og-kitchen.jpg`
 const DEFAULT_DESC =
-  'Engineering notes, privacy-first browser utilities (Excel/CSV merge, PDF studio, image compression), and hotel-anchored travel planning by NEXTIFY.'
+  'Map effortless city itineraries starting from your hotel, or process spreadsheets, PDFs, and images 100% locally—no uploads, no sign-up.'
 
 interface RouteSeoMeta {
   title: string
@@ -18,7 +18,7 @@ interface RouteSeoMeta {
 
 const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
   home: {
-    title: 'NEXTIFY — Engineering Notes, Browser Tools & Travel Planner',
+    title: 'NEXTIFY — Thoughtful Web Tools for Travel & Everyday Work',
     description: DEFAULT_DESC,
     path: '/',
   },

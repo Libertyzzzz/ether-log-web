@@ -24,6 +24,8 @@
       "/relax/*",
       "/Notes",
       "/Notes/*",
+      "/post/*",
+      "/notes/post/*",
       "/api/*",
       "/v2/*",
       "/rss",

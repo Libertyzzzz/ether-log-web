@@ -493,9 +493,9 @@ function main() {
   writeRouteHtml('/kitchen', kitchenHtml)
 
   const homeDesc =
-    'Plan non-backtracking city itineraries anchored around your hotel with NEXTIFY Trip, or use 10 free 100% browser-local tools with zero file uploads.'
+    'Map effortless city itineraries starting from your hotel, or process spreadsheets, PDFs, and images 100% locally—no uploads, no sign-up.'
   const featuredGuideLinks = [
-    { slug: 'tokyo-3-day-itinerary', label: 'Tokyo 3-Day Itinerary Without Backtracking' },
+    { slug: 'tokyo-3-day-itinerary', label: 'Tokyo 3-Day Itinerary — Zero Cross-Town Detours' },
     { slug: 'kyoto-3-day-itinerary', label: 'Kyoto 3-Day Itinerary Without Bus Crowds' },
     { slug: 'paris-3-day-itinerary', label: 'Paris 3-Day Itinerary Along the Seine' },
     { slug: 'new-york-3-day-itinerary', label: 'New York 3-Day Neighborhood Itinerary' },
@@ -512,7 +512,7 @@ function main() {
 
   const homeHtml = buildPrerenderedHtml(baseHtml, {
     routePath: '/',
-    title: 'NEXTIFY — Hotel-First Travel Planner & Privacy-First Browser Tools',
+    title: 'NEXTIFY — Thoughtful Web Tools for Travel & Everyday Work',
     description: homeDesc,
     keywords: [
       'NEXTIFY',
@@ -541,11 +541,11 @@ function main() {
     },
     semanticBody: `
       <main data-seo-prerender="true">
-        <h1>Hotel-first travel planning &amp; local browser tools.</h1>
+        <h1>Thoughtful web tools for travel &amp; everyday work.</h1>
         <p>${escapeHtml(homeDesc)}</p>
         <nav aria-label="Primary sections">
           <a href="/trip">Start Planning a Trip</a> ·
-          <a href="/tools">Try 10 Free Tools</a> ·
+          <a href="/tools">Try More Free Tools</a> ·
           <a href="/resources">Resources</a> ·
           <a href="/notes">Engineering Notes (ZH)</a>
         </nav>

@@ -8,6 +8,18 @@ interface WorkerEnv {
   QUANT_ORIGIN_BASE_URL?: string;
 }
 
+interface ArticleApiPayload {
+  code?: number;
+  data?: {
+    title?: string;
+    summary?: string;
+    subtitle?: string;
+    coverImg?: string;
+  } | null;
+}
+
+const SITE_URL = 'https://nextifyos.com';
+const ID_SALT = 28473;
 const PROXY_PREFIXES = ['/api/', '/v2/'];
 const PROXY_EXACT = new Set(['/rss', '/rss.xml', '/sitemap.xml']);
 
@@ -51,6 +63,149 @@ function shouldProxy(pathname: string): boolean {
   return PROXY_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
+function resolveOriginBase(pathname: string, env: WorkerEnv): string {
+  const quantOrigin = env.QUANT_ORIGIN_BASE_URL?.trim();
+  const rawOrigin =
+    pathname.startsWith('/api/quant/') && quantOrigin
+      ? quantOrigin
+      : env.ORIGIN_BASE_URL?.trim() || 'https://origin.nextifyos.com';
+  return rawOrigin.replace(/\/+$/, '');
+}
+
+function parseArticleIdFromSlug(articleSlug: string): number | null {
+  const raw = decodeURIComponent(articleSlug || '').trim();
+  if (!raw) return null;
+  const firstPart = raw.split('-')[0].trim();
+  if (!firstPart) return null;
+
+  if (/^\d+$/.test(firstPart)) {
+    const numericId = Number(firstPart);
+    return Number.isSafeInteger(numericId) && numericId > 0 ? numericId : null;
+  }
+  if (!/^[0-9a-z]+$/i.test(firstPart)) return null;
+  const obfuscated = Number.parseInt(firstPart, 36);
+  if (Number.isNaN(obfuscated)) return null;
+  const id = obfuscated ^ ID_SALT;
+  return Number.isFinite(id) && id > 0 ? id : null;
+}
+
+function escapeHtml(value: string): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+async function handleArticlePage(
+  request: Request,
+  env: WorkerEnv,
+  articleSlug: string,
+): Promise<Response> {
+  const assetRes = await env.ASSETS.fetch(request);
+  const contentType = assetRes.headers.get('content-type') || '';
+  if (assetRes.status !== 200 || !contentType.includes('text/html')) {
+    return assetRes;
+  }
+
+  const articleId = parseArticleIdFromSlug(articleSlug);
+  if (!articleId) {
+    return assetRes;
+  }
+
+  const canonicalUrl = `${SITE_URL}/post/${articleId}`;
+  const originBase = resolveOriginBase('/api/articles/', env);
+  let articleData: ArticleApiPayload['data'] = null;
+
+  try {
+    const apiRes = await fetch(`${originBase}/api/articles/${articleId}`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(1500),
+    });
+    if (apiRes.ok) {
+      const payload = (await apiRes.json()) as ArticleApiPayload;
+      if (payload?.code === 200 && payload.data?.title?.trim()) {
+        articleData = payload.data;
+      }
+    }
+  } catch {
+    // Graceful fallback: still inject self-referencing canonical URL
+  }
+
+  let html = await assetRes.text();
+
+  if (articleData?.title) {
+    const rawTitle = articleData.title.trim();
+    const rawDesc =
+      articleData.summary?.trim() ||
+      articleData.subtitle?.trim() ||
+      'Read engineering notes and technical essays on NEXTIFY Notes.';
+    const trimmedDesc = rawDesc.length > 220 ? `${rawDesc.slice(0, 217).trim()}...` : rawDesc;
+
+    const safeFullTitle = escapeHtml(`${rawTitle} — NEXTIFY Notes`);
+    const safeDesc = escapeHtml(trimmedDesc);
+    const safeHeading = escapeHtml(rawTitle);
+
+    html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${safeFullTitle}</title>`);
+    html = html.replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
+      () => `<meta name="description" content="${safeDesc}" />`,
+    );
+    html = html.replace(
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
+      () => `<meta property="og:title" content="${safeFullTitle}" />`,
+    );
+    html = html.replace(
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
+      () => `<meta property="og:description" content="${safeDesc}" />`,
+    );
+    html = html.replace(
+      /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/,
+      () => `<meta name="twitter:title" content="${safeFullTitle}" />`,
+    );
+    html = html.replace(
+      /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/,
+      () => `<meta name="twitter:description" content="${safeDesc}" />`,
+    );
+
+    const coverImg = articleData.coverImg?.trim();
+    if (coverImg && coverImg.startsWith('https://')) {
+      const safeCover = escapeHtml(coverImg);
+      html = html.replace(
+        /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/,
+        () => `<meta property="og:image" content="${safeCover}" />`,
+      );
+      html = html.replace(
+        /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/,
+        () => `<meta name="twitter:image" content="${safeCover}" />`,
+      );
+    }
+
+    html = html.replace(
+      '<div id="app"></div>',
+      () =>
+        `<div id="app"><main data-seo-prerender="true"><h1>${safeHeading}</h1><p>${safeDesc}</p></main></div>`,
+    );
+  }
+
+  const headTags = [
+    `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
+    `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
+  ].join('\n    ');
+
+  html = html.replace('</head>', () => `    ${headTags}\n  </head>`);
+
+  const headers = new Headers(assetRes.headers);
+  headers.delete('content-length');
+  headers.set('content-type', 'text/html; charset=utf-8');
+
+  return new Response(request.method === 'HEAD' ? null : html, {
+    status: assetRes.status,
+    headers,
+  });
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -65,16 +220,18 @@ export default {
       return env.ASSETS.fetch(new Request(homeAssetUrl, request));
     }
 
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const postMatch = url.pathname.match(/^\/(?:notes\/)?post\/([^/]+)\/?$/);
+      if (postMatch) {
+        return handleArticlePage(request, env, postMatch[1]);
+      }
+    }
+
     if (!shouldProxy(url.pathname)) {
       return env.ASSETS.fetch(request);
     }
 
-    const quantOrigin = env.QUANT_ORIGIN_BASE_URL?.trim();
-    const rawOrigin =
-      url.pathname.startsWith('/api/quant/') && quantOrigin
-        ? quantOrigin
-        : env.ORIGIN_BASE_URL?.trim() || 'https://origin.nextifyos.com';
-    const originBase = rawOrigin.replace(/\/+$/, '');
+    const originBase = resolveOriginBase(url.pathname, env);
     const targetUrl = `${originBase}${url.pathname}${url.search}`;
 
     const headers = new Headers(request.headers);
