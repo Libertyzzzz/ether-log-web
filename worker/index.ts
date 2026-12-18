@@ -11,6 +11,39 @@ interface WorkerEnv {
 const PROXY_PREFIXES = ['/api/', '/v2/'];
 const PROXY_EXACT = new Set(['/rss', '/rss.xml', '/sitemap.xml']);
 
+const EXACT_REDIRECTS: Record<string, string> = {
+  '/_home': '/',
+  '/_home/': '/',
+  '/blog': '/notes',
+  '/blog/': '/notes',
+  '/posts': '/notes',
+  '/posts/': '/notes',
+  '/Notes': '/notes',
+  '/Notes/': '/notes',
+  '/blog/guestbook': '/notes/guestbook',
+  '/blog/guestbook/': '/notes/guestbook',
+  '/guestbook': '/notes/guestbook',
+  '/guestbook/': '/notes/guestbook',
+  '/Notes/guestbook': '/notes/guestbook',
+  '/Notes/guestbook/': '/notes/guestbook',
+  '/downloads': '/resources',
+  '/downloads/': '/resources',
+  '/relax': '/shred',
+  '/relax/': '/shred',
+};
+
+function resolveRedirect(url: URL): string | null {
+  const direct = EXACT_REDIRECTS[url.pathname];
+  if (direct) {
+    return `${url.origin}${direct}${url.search}`;
+  }
+  const blogPostMatch = url.pathname.match(/^\/(?:blog|Notes)\/post\/(.+?)\/?$/);
+  if (blogPostMatch) {
+    return `${url.origin}/notes/post/${blogPostMatch[1]}${url.search}`;
+  }
+  return null;
+}
+
 function shouldProxy(pathname: string): boolean {
   if (PROXY_EXACT.has(pathname)) {
     return true;
@@ -21,6 +54,17 @@ function shouldProxy(pathname: string): boolean {
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
+
+    const redirectTarget = resolveRedirect(url);
+    if (redirectTarget) {
+      return Response.redirect(redirectTarget, 301);
+    }
+
+    if (url.pathname === '/') {
+      const homeAssetUrl = new URL('/_home', request.url);
+      return env.ASSETS.fetch(new Request(homeAssetUrl, request));
+    }
+
     if (!shouldProxy(url.pathname)) {
       return env.ASSETS.fetch(request);
     }

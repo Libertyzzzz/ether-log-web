@@ -6,8 +6,30 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/v2/*", "/rss", "/rss.xml", "/sitemap.xml"]
+    "run_worker_first": [
+      "/",
+      "/_home",
+      "/_home/*",
+      "/blog",
+      "/blog/*",
+      "/downloads",
+      "/downloads/*",
+      "/posts",
+      "/posts/*",
+      "/guestbook",
+      "/guestbook/*",
+      "/relax",
+      "/relax/*",
+      "/Notes",
+      "/Notes/*",
+      "/api/*",
+      "/v2/*",
+      "/rss",
+      "/rss.xml",
+      "/sitemap.xml"
+    ]
   },
   "vars": {
     "ORIGIN_BASE_URL": "https://origin.nextifyos.com",

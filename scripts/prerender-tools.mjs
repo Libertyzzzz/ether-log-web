@@ -351,6 +351,45 @@ function main() {
 
   const staticPages = [
     {
+      routePath: '/notes',
+      title: 'Engineering Notes (CN) — NEXTIFY',
+      description: 'Engineering notes and architecture deep-dives on Vue 3, Spring Boot, AI Agents, RAG retrieval, and web performance.',
+      keywords: ['Engineering Notes', 'Vue 3', 'Spring Boot', 'AI Agents', 'RAG', 'NEXTIFY'],
+      bodyHtml: `
+        <main data-seo-prerender="true">
+          <h1>Engineering Notes (CN) — NEXTIFY</h1>
+          <p>Engineering notes and architecture deep-dives on Vue 3, Spring Boot, AI Agents, RAG retrieval, and web performance.</p>
+          <p><a href="/">NEXTIFY Home</a> · <a href="/trip">NEXTIFY Trip</a> · <a href="/tools">NEXTIFY Tools</a> · <a href="/notes/guestbook">Guestbook</a></p>
+        </main>
+      `,
+    },
+    {
+      routePath: '/notes/guestbook',
+      title: 'Guestbook — NEXTIFY',
+      description: 'Leave a note, share product feedback, or get in touch on NEXTIFY.',
+      keywords: ['Guestbook', 'Feedback', 'NEXTIFY'],
+      bodyHtml: `
+        <main data-seo-prerender="true">
+          <h1>Guestbook — NEXTIFY</h1>
+          <p>Leave a note, share product feedback, or get in touch on NEXTIFY.</p>
+          <p><a href="/notes">Engineering Notes</a> · <a href="/tools">NEXTIFY Tools</a> · <a href="/trip">NEXTIFY Trip</a></p>
+        </main>
+      `,
+    },
+    {
+      routePath: '/quant-lab',
+      title: 'Quant Lab — NEXTIFY',
+      description: 'Multi-market index monitor, strategy backtesting sandbox, and quantitative drawdown analytics.',
+      keywords: ['Quant Lab', 'Backtesting', 'Drawdown Analytics', 'NEXTIFY'],
+      bodyHtml: `
+        <main data-seo-prerender="true">
+          <h1>Quant Lab — NEXTIFY</h1>
+          <p>Multi-market index monitor, strategy backtesting sandbox, and quantitative drawdown analytics.</p>
+          <p><a href="/notes">Engineering Notes</a> · <a href="/tools">NEXTIFY Tools</a> · <a href="/trip">NEXTIFY Trip</a></p>
+        </main>
+      `,
+    },
+    {
       routePath: '/resources',
       title: 'Resources — Curated Web Directory | NEXTIFY',
       description: 'A hand-picked directory of the best AI, developer, design, productivity, and everyday websites for builders.',
@@ -508,7 +547,6 @@ function main() {
           <a href="/trip">Start Planning a Trip</a> ·
           <a href="/tools">Try 10 Free Tools</a> ·
           <a href="/resources">Resources</a> ·
-          <a href="/shred">Stress Shredder</a> ·
           <a href="/notes">Engineering Notes (ZH)</a>
         </nav>
         <section>
@@ -536,8 +574,7 @@ function main() {
       </main>
     `,
   })
-  fs.writeFileSync(DIST_INDEX, homeHtml, 'utf8')
-  console.log('[prerender-tools] generated dist/index.html')
+  writeRouteHtml('/_home', homeHtml)
 }
 
 main()
