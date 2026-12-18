@@ -36,3 +36,21 @@ html {
   scroll-behavior: smooth;
   overflow-x: hidden;
 }
+
+/* 4. Mobile-only touch optimization & iOS Safari input auto-zoom prevention */
+@media (hover: none) and (pointer: coarse) {
+  a,
+  button,
+  [role='button'] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (max-width: 768px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

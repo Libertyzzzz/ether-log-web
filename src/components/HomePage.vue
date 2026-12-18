@@ -424,19 +424,11 @@ function openTool(slug: ToolSlug) {
   transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
 }
 
-.hm-btn:hover {
-  transform: translateY(-1px);
-}
-
 .hm-btn-primary {
   background: #0f172a;
   color: #ffffff;
   border: 1px solid #0f172a;
   box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
-}
-
-.hm-btn-primary:hover {
-  background: #1e293b;
 }
 
 .hm-btn-outline {
@@ -445,9 +437,19 @@ function openTool(slug: ToolSlug) {
   border: 1px solid #cbd5e1;
 }
 
-.hm-btn-outline:hover {
-  border-color: #94a3b8;
-  background: #f8fafc;
+@media (hover: hover) {
+  .hm-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .hm-btn-primary:hover {
+    background: #1e293b;
+  }
+
+  .hm-btn-outline:hover {
+    border-color: #94a3b8;
+    background: #f8fafc;
+  }
 }
 
 /* Sections */
@@ -584,12 +586,6 @@ function openTool(slug: ToolSlug) {
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.hm-guide-card:hover {
-  transform: translateY(-2px);
-  border-color: #cbd5e1;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
-}
-
 .hm-guide-top,
 .hm-tool-top {
   display: flex;
@@ -627,14 +623,6 @@ function openTool(slug: ToolSlug) {
   transition: color 0.18s ease, transform 0.18s ease;
 }
 
-.hm-guide-card:hover .hm-card-arrow,
-.hm-tool-card:hover .hm-card-arrow,
-.hm-extra-item:hover .hm-card-arrow,
-.hm-notes-title-link:hover .hm-card-arrow {
-  color: #2563eb;
-  transform: translate(2px, -2px);
-}
-
 /* Tools Matrix Grid */
 .hm-tools-grid {
   display: grid;
@@ -656,10 +644,21 @@ function openTool(slug: ToolSlug) {
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.hm-tool-card:hover {
-  transform: translateY(-2px);
-  border-color: #cbd5e1;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+@media (hover: hover) {
+  .hm-guide-card:hover,
+  .hm-tool-card:hover {
+    transform: translateY(-2px);
+    border-color: #cbd5e1;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+  }
+
+  .hm-guide-card:hover .hm-card-arrow,
+  .hm-tool-card:hover .hm-card-arrow,
+  .hm-extra-item:hover .hm-card-arrow,
+  .hm-notes-title-link:hover .hm-card-arrow {
+    color: #2563eb;
+    transform: translate(2px, -2px);
+  }
 }
 
 .hm-tool-badge {
@@ -720,12 +719,14 @@ function openTool(slug: ToolSlug) {
   border: 1px solid #e2e8f0;
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.hm-extra-item:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+@media (hover: hover) {
+  .hm-extra-item:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+  }
 }
 
 .hm-extra-icon {
@@ -821,8 +822,10 @@ function openTool(slug: ToolSlug) {
   text-decoration: none;
 }
 
-.hm-notes-title-link:hover {
-  color: #2563eb;
+@media (hover: hover) {
+  .hm-notes-title-link:hover {
+    color: #2563eb;
+  }
 }
 
 .hm-notes-list {
@@ -918,6 +921,15 @@ function openTool(slug: ToolSlug) {
   }
 }
 
+@media (hover: none) and (pointer: coarse) {
+  .hm-btn:active,
+  .hm-guide-card:active,
+  .hm-tool-card:active,
+  .hm-extra-item:active {
+    transform: scale(0.98);
+  }
+}
+
 @media (max-width: 720px) {
   .hm-hero {
     padding: calc(64px + 2.2rem) 0 2.3rem;
@@ -928,12 +940,84 @@ function openTool(slug: ToolSlug) {
   }
 }
 
+@media (max-width: 640px) {
+  .hm-hero {
+    padding: calc(60px + 1.45rem) 0 1.65rem;
+  }
+
+  .hm-hero-inner {
+    gap: 0.82rem;
+  }
+
+  .hm-kicker {
+    font-size: 0.64rem;
+    padding: 0.22rem 0.64rem;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .hm-hero h1 {
+    font-size: 1.95rem;
+    line-height: 1.15;
+  }
+
+  .hm-hero-sub {
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .hm-hero-actions {
+    width: 100%;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 0.25rem;
+  }
+
+  .hm-btn {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .hm-section {
+    padding: 1.65rem 0;
+  }
+
+  .hm-steps-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.48rem;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .hm-guides-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.75rem;
+    margin: 0 -1rem;
+    padding: 0.15rem 1rem 0.5rem;
+    scrollbar-width: none;
+  }
+
+  .hm-guides-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hm-guide-card {
+    flex: 0 0 82vw;
+    max-width: 300px;
+    scroll-snap-align: start;
+  }
+}
+
 @media (max-width: 580px) {
   .hm-container {
     padding: 0 1rem;
   }
 
-  .hm-guides-grid,
   .hm-tools-grid {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -80,6 +80,7 @@ function openTool(slug: ToolSlug) {
             v-for="tool in filteredTools"
             :key="tool.slug"
             :href="`/tools/${tool.slug}`"
+            :data-slug="tool.slug"
             class="th-card"
             @click.prevent="openTool(tool.slug)"
           >
@@ -396,15 +397,23 @@ function openTool(slug: ToolSlug) {
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-.th-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(59, 130, 246, 0.35);
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.06);
+@media (hover: hover) {
+  .th-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(59, 130, 246, 0.35);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.06);
+  }
+
+  .th-card:hover .th-card-arrow {
+    transform: translate(2px, -2px);
+    color: #2563eb;
+  }
 }
 
-.th-card:hover .th-card-arrow {
-  transform: translate(2px, -2px);
-  color: #2563eb;
+@media (hover: none) and (pointer: coarse) {
+  .th-card:active {
+    transform: scale(0.985);
+  }
 }
 
 .th-stage {
@@ -806,6 +815,18 @@ function openTool(slug: ToolSlug) {
 
   .th-grid {
     grid-template-columns: 1fr;
+  }
+
+  .th-card[data-slug='image-compress'] {
+    order: -3;
+  }
+
+  .th-card[data-slug='qr-studio'] {
+    order: -2;
+  }
+
+  .th-card[data-slug='pdf-studio'] {
+    order: -1;
   }
 }
 </style>
