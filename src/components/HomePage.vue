@@ -361,7 +361,7 @@ function openTool(slug: ToolSlug) {
 
 /* Hero */
 .hm-hero {
-  padding: calc(76px + 3.4rem) 0 3.2rem;
+  padding: calc(72px + 2.8rem) 0 2.5rem;
 }
 
 .hm-hero-inner {
@@ -385,19 +385,22 @@ function openTool(slug: ToolSlug) {
 
 .hm-hero h1 {
   margin: 0;
-  max-width: 740px;
-  font-size: clamp(2.15rem, 4.6vw, 3.35rem);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.035em;
+  max-width: 100%;
+  font-size: clamp(1.65rem, 3.05vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.012em;
+  word-spacing: 0.03em;
+  text-wrap: balance;
   color: #0b1120;
 }
 
 .hm-hero-sub {
   margin: 0;
-  max-width: 620px;
-  font-size: 1.02rem;
+  max-width: 640px;
+  font-size: 0.98rem;
   line-height: 1.65;
+  text-wrap: balance;
   color: #64748b;
 }
 
@@ -449,7 +452,11 @@ function openTool(slug: ToolSlug) {
 
 /* Sections */
 .hm-section {
-  padding: 2.3rem 0;
+  padding: 2rem 0;
+}
+
+.hm-section + .hm-section {
+  border-top: 1px solid #f1f5f9;
 }
 
 .hm-section-last {
@@ -480,7 +487,8 @@ function openTool(slug: ToolSlug) {
   margin: 0;
   font-size: clamp(1.32rem, 2.5vw, 1.65rem);
   font-weight: 800;
-  letter-spacing: -0.025em;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
   color: #0f172a;
 }
 
@@ -522,9 +530,10 @@ function openTool(slug: ToolSlug) {
 .hm-steps-strip {
   list-style: none;
   margin: 0 0 1.15rem;
-  padding: 0.65rem 1rem;
+  padding: 0.72rem 1.25rem;
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
   gap: 0.65rem 1.75rem;
   background: #f8fafc;
@@ -562,6 +571,7 @@ function openTool(slug: ToolSlug) {
 }
 
 .hm-guide-card {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 0.42rem;
@@ -633,6 +643,7 @@ function openTool(slug: ToolSlug) {
 }
 
 .hm-tool-card {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 0.42rem;
@@ -889,6 +900,12 @@ function openTool(slug: ToolSlug) {
 .hm-zh-chip:hover {
   border-color: #cbd5e1;
   color: #0f172a;
+}
+
+@media (min-width: 1024px) {
+  .hm-hero h1 {
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 960px) {

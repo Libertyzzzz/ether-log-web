@@ -50,8 +50,27 @@ export function slugifyTitle(title: string | null | undefined): string {
   return s
 }
 
-export function buildArticleUrl(id: number, _title?: string | null): string {
-  return `/post/${id}`
+export function slugifyAsciiTitle(title?: string | null): string {
+  if (!title) return ''
+  let s = title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  if (s.length > 50) {
+    s = s.slice(0, 50)
+    const lastDash = s.lastIndexOf('-')
+    if (lastDash > 0) {
+      s = s.slice(0, lastDash)
+    }
+    s = s.replace(/-+$/g, '')
+  }
+  return s.length >= 2 ? s : ''
+}
+
+export function buildArticleUrl(id: number, title?: string | null): string {
+  const slug = slugifyAsciiTitle(title)
+  return slug ? `/notes/${id}-${slug}` : `/notes/${id}`
 }
 
 export function parseArticleIdFromSlug(articleSlug: string | number | null | undefined): number | null {

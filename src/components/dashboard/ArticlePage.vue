@@ -16,6 +16,7 @@ import {
 } from '../../api'
 import type { ArticleListItem, Category } from '../../types/blog'
 import { toast } from '../../utils/toast'
+import { buildArticleUrl } from '../../utils/format'
 import AppConfirmDialog from '../AppConfirmDialog.vue'
 
 const emit = defineEmits<{
@@ -167,7 +168,7 @@ function openEditArticle(item: ArticleListItem) {
 
 function openViewArticle(item: ArticleListItem) {
   emit('back')
-  router.push({ name: 'blog-post-detail', params: { articleSlug: String(item.id) } })
+  router.push(buildArticleUrl(Number(item.id), item.title))
 }
 
 function confirmDelete(item: ArticleListItem) {

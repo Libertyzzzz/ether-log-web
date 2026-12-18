@@ -203,20 +203,22 @@ const router = createRouter({
       meta: { page: 'publish', requiresAuth: true, permission: 'dashboard:article:edit' }
     },
     {
-      path: '/post/:articleSlug',
+      path: '/notes/:articleSlug',
       name: 'post-detail',
       component: App,
       meta: { page: 'post-detail' }
     },
     {
+      path: '/post/:articleSlug',
+      redirect: (to) => `/notes/${to.params.articleSlug}`
+    },
+    {
       path: '/notes/post/:articleSlug',
-      name: 'blog-post-detail',
-      component: App,
-      meta: { page: 'post-detail' }
+      redirect: (to) => `/notes/${to.params.articleSlug}`
     },
     {
       path: '/blog/post/:articleSlug',
-      redirect: (to) => `/notes/post/${to.params.articleSlug}`
+      redirect: (to) => `/notes/${to.params.articleSlug}`
     },
     {
       path: '/quant-lab',

@@ -49,11 +49,34 @@ function resolveRedirect(url: URL): string | null {
   if (direct) {
     return `${url.origin}${direct}${url.search}`;
   }
-  const blogPostMatch = url.pathname.match(/^\/(?:blog|Notes)\/post\/(.+?)\/?$/);
-  if (blogPostMatch) {
-    return `${url.origin}/notes/post/${blogPostMatch[1]}${url.search}`;
+  const legacyPostMatch = url.pathname.match(/^\/(?:post|(?:notes|blog|Notes)\/post)\/(.+?)\/?$/);
+  if (legacyPostMatch) {
+    return `${url.origin}/notes/${legacyPostMatch[1]}${url.search}`;
   }
   return null;
+}
+
+function slugifyAsciiTitle(title?: string | null): string {
+  if (!title) return '';
+  let s = title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  if (s.length > 50) {
+    s = s.slice(0, 50);
+    const lastDash = s.lastIndexOf('-');
+    if (lastDash > 0) {
+      s = s.slice(0, lastDash);
+    }
+    s = s.replace(/-+$/g, '');
+  }
+  return s.length >= 2 ? s : '';
+}
+
+function buildArticlePath(id: number, title?: string | null): string {
+  const slug = slugifyAsciiTitle(title);
+  return slug ? `/notes/${id}-${slug}` : `/notes/${id}`;
 }
 
 function shouldProxy(pathname: string): boolean {
@@ -114,7 +137,6 @@ async function handleArticlePage(
     return assetRes;
   }
 
-  const canonicalUrl = `${SITE_URL}/post/${articleId}`;
   const originBase = resolveOriginBase('/api/articles/', env);
   let articleData: ArticleApiPayload['data'] = null;
 
@@ -132,6 +154,11 @@ async function handleArticlePage(
   } catch {
     // Graceful fallback: still inject self-referencing canonical URL
   }
+
+  const canonicalPath = articleData?.title
+    ? buildArticlePath(articleId, articleData.title)
+    : `/notes/${articleId}`;
+  const canonicalUrl = `${SITE_URL}${canonicalPath}`;
 
   let html = await assetRes.text();
 
@@ -221,9 +248,9 @@ export default {
     }
 
     if (request.method === 'GET' || request.method === 'HEAD') {
-      const postMatch = url.pathname.match(/^\/(?:notes\/)?post\/([^/]+)\/?$/);
-      if (postMatch) {
-        return handleArticlePage(request, env, postMatch[1]);
+      const noteDetailMatch = url.pathname.match(/^\/notes\/([^/]+)\/?$/);
+      if (noteDetailMatch && noteDetailMatch[1] !== 'guestbook') {
+        return handleArticlePage(request, env, noteDetailMatch[1]);
       }
     }
 

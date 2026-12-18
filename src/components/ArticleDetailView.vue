@@ -4,7 +4,7 @@ import { useHead } from '@unhead/vue'
 import { ArrowLeft, ArrowRight, Edit3, Trash2, Clock, Eye, Tag, BookOpen, Sparkles, User } from 'lucide-vue-next'
 import type { ArticleDetail, ArticleListItem, LoginUser } from '../types/blog'
 import { getArticleCategory } from '../utils/article'
-import { getReadingTime } from '../utils/format'
+import { buildArticleUrl, getReadingTime } from '../utils/format'
 import { renderMarkdown } from '../utils/markdown'
 import { useAIAssistant } from '../composables/useAIAssistantGlobal'
 import CommentSection from './CommentSection.vue'
@@ -65,7 +65,7 @@ const seoDescription = computed(
     'Read engineering notes and technical essays on NEXTIFY Notes.',
 )
 const canonicalUrl = computed(() =>
-  props.article.id ? `${SITE_URL}/post/${props.article.id}` : `${SITE_URL}/notes`,
+  props.article.id ? `${SITE_URL}${buildArticleUrl(props.article.id, props.article.title)}` : `${SITE_URL}/notes`,
 )
 const articleJsonLd = computed(() => {
   if (!props.article.id || !props.article.title) return ''

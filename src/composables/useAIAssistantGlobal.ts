@@ -579,7 +579,12 @@ export function useAIAssistant() {
 
     if (path === '/' || path.startsWith('/#')) key = 'home'
     else if (
-      (path.startsWith('/post/') || path.includes('/notes/post/') || path.includes('/blog/post/') || path.includes('/blog/posts/')) &&
+      (
+        (/^\/notes\/[^/]+/.test(path) && !path.startsWith('/notes/guestbook')) ||
+        path.startsWith('/post/') ||
+        path.includes('/blog/post/') ||
+        path.includes('/blog/posts/')
+      ) &&
       !path.includes('/publish')
     )
       key = 'post-detail'
