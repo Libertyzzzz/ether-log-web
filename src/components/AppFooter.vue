@@ -58,7 +58,7 @@ const emit = defineEmits<{
 
       <!-- Bottom Legal Bar -->
       <div class="footer-bottom">
-        <span class="footer-copy">© 2026 NEXTIFY. All rights reserved.</span>
+        <span class="footer-copy">© 2026 NEXTIFY.<span class="footer-copy-extra"> All rights reserved.</span></span>
         <div class="footer-legal-links">
           <a href="/privacy" @click.prevent="emit('navigate', 'privacy')">Privacy Policy</a>
           <span class="footer-dot" aria-hidden="true">·</span>
@@ -185,57 +185,67 @@ const emit = defineEmits<{
   color: #cbd5e1;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px) and (min-width: 769px) {
   .footer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem;
-  }
-
-  .footer-brand {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 1fr);
+    gap: 1.75rem;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .footer-wrap {
-    padding: 1.75rem 0 calc(4.8rem + env(safe-area-inset-bottom, 0px));
+    padding: 1.4rem 0 calc(5.2rem + env(safe-area-inset-bottom, 0px));
   }
 
   .footer-inner {
-    padding: 0 1rem;
+    padding: 0 1.25rem;
   }
 
   .footer-grid {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: 1.15rem 1rem;
-    padding-bottom: 1.2rem;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: 0.95rem 1.25rem;
+    padding-bottom: 1rem;
   }
 
   .footer-brand {
     grid-column: 1 / -1;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.65rem;
     text-align: left !important;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  }
+
+  .footer-brand-link {
+    flex-shrink: 0;
   }
 
   .footer-brand :deep(.brand-logo) {
-    gap: 0.42rem;
+    gap: 0.34rem;
   }
 
-  .footer-brand :deep(.brand-mark-svg) {
-    width: 22px;
-    height: 22px;
+  .footer-brand :deep(.brand-logo.is-md .brand-mark-svg) {
+    width: 18px;
+    height: 18px;
   }
 
-  .footer-brand :deep(.brand-wordmark) {
-    font-size: 0.8rem;
+  .footer-brand :deep(.brand-logo.is-md .brand-wordmark) {
+    font-size: 0.72rem;
   }
 
   .footer-desc {
+    flex: 1;
+    min-width: 0;
     text-align: left;
-    margin: 0.5rem 0 0;
-    font-size: 0.73rem;
-    line-height: 1.55;
-    max-width: 100%;
+    margin: 0;
+    padding-left: 0.65rem;
+    border-left: 1px solid rgba(15, 23, 42, 0.1);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    line-height: 1.38;
+    color: #6e6e73;
+    max-width: none;
   }
 
   .footer-col {
@@ -243,33 +253,75 @@ const emit = defineEmits<{
   }
 
   .footer-col-title {
-    font-size: 0.7rem;
-    letter-spacing: 0.02em;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: #1d1d1f;
   }
 
   .footer-link-list {
-    gap: 0.28rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.38rem;
   }
 
   .footer-link-list a {
-    min-height: 24px;
-    font-size: 0.69rem;
-    line-height: 1.35;
-    word-break: break-word;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.4;
+    color: #515154;
+    padding: 0.08rem 0;
+    white-space: nowrap;
   }
 
   .footer-bottom {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.4rem 0.85rem;
-    padding-top: 0.9rem;
+    gap: 0.45rem;
+    padding-top: 0.85rem;
   }
 
+  .footer-copy {
+    font-size: 0.65625rem;
+    font-weight: 400;
+    color: #86868b;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .footer-copy-extra {
+    display: none;
+  }
+
+  .footer-legal-links {
+    flex-wrap: nowrap;
+    gap: 0.32rem;
+    font-size: 0.65625rem;
+    min-width: 0;
+  }
+
+  .footer-legal-links a {
+    font-weight: 400;
+    color: #515154;
+    white-space: nowrap;
+  }
+
+  .footer-dot {
+    color: #d2d2d7;
+  }
+}
+
+@media (max-width: 360px) {
   .footer-copy,
   .footer-legal-links {
-    font-size: 0.68rem;
+    font-size: 0.625rem;
+  }
+
+  .footer-legal-links {
+    gap: 0.22rem;
   }
 }
 </style>
