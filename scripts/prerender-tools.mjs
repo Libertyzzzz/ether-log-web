@@ -358,7 +358,23 @@ function main() {
       bodyHtml: `
         <main data-seo-prerender="true">
           <h1>Engineering Notes (CN) — NEXTIFY</h1>
-          <p>Engineering notes and architecture deep-dives on Vue 3, Spring Boot, AI Agents, RAG retrieval, and web performance.</p>
+          <p>Engineering notes, practical runbooks, and architecture deep-dives on Vue 3, Spring Boot, AI Agents, RAG retrieval, Linux operations, algorithms, and web performance.</p>
+          <section>
+            <h2>Backend &amp; Spring Boot</h2>
+            <p>Service design, Spring Security authentication flows, REST API resilience, database indexing, and production debugging checklists.</p>
+          </section>
+          <section>
+            <h2>Vue 3 &amp; Web Performance</h2>
+            <p>SPA architecture, prerendering and edge SEO on Cloudflare Workers, Core Web Vitals optimization, and local-first browser utilities.</p>
+          </section>
+          <section>
+            <h2>AI Agents &amp; RAG</h2>
+            <p>Multi-provider LLM gateway routing, retrieval-augmented generation pipelines, prompt evaluation, and practical assistant engineering.</p>
+          </section>
+          <section>
+            <h2>DevOps &amp; Algorithms</h2>
+            <p>Linux security inspection, container troubleshooting, data structures, system design notes, and greedy/dynamic programming topics.</p>
+          </section>
           <p><a href="/">NEXTIFY Home</a> · <a href="/trip">NEXTIFY Trip</a> · <a href="/tools">NEXTIFY Tools</a> · <a href="/notes/guestbook">Guestbook</a></p>
         </main>
       `,

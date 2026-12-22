@@ -5,18 +5,53 @@ import type { ArticleDetail, ArticleListItem } from '../types/blog'
 import { fetchPublicArticles, fetchArticleDetail, fetchTrendingArticles, fetchFeaturedArticles } from '../api'
 import { buildArticleUrl, parseArticleIdFromSlug, slugifyTitle } from '../utils/format'
 
+function readHydratedNotesData(): { records: ArticleListItem[]; total: number } | null {
+  if (typeof document === 'undefined') return null
+  try {
+    const el = document.getElementById('__NEXTIFY_NOTES_DATA__')
+    const raw = el?.textContent?.trim()
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { records?: unknown; total?: unknown }
+    if (!Array.isArray(parsed?.records) || parsed.records.length === 0) return null
+    const records: ArticleListItem[] = parsed.records
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .map((record) => ({
+        id: Number(record.id),
+        title: typeof record.title === 'string' ? record.title : '',
+        subtitle: typeof record.subtitle === 'string' ? record.subtitle : null,
+        summary: typeof record.summary === 'string' ? record.summary : null,
+        coverImg: typeof record.coverImg === 'string' ? record.coverImg : null,
+        viewCount: typeof record.viewCount === 'number' ? record.viewCount : 0,
+        isTop: typeof record.isTop === 'number' ? record.isTop : record.isTop ? 1 : 0,
+        categoryName: typeof record.categoryName === 'string' ? record.categoryName : null,
+        tagNames: Array.isArray(record.tagNames) ? record.tagNames.map(String) : [],
+        createTime: typeof record.createTime === 'string' ? record.createTime : '',
+        updateTime: typeof record.updateTime === 'string' ? record.updateTime : null,
+        status: typeof record.status === 'number' ? record.status : 1,
+        author: typeof record.author === 'string' ? record.author : null,
+      }))
+      .filter((item) => Number.isFinite(item.id) && item.id > 0 && item.title.length > 0)
+    if (!records.length) return null
+    const total = typeof parsed.total === 'number' && parsed.total >= records.length ? parsed.total : records.length
+    return { records, total }
+  } catch {
+    return null
+  }
+}
+
 export function useArticles() {
   const router = useRouter()
   const route = useRoute()
-  const articles = ref<ArticleListItem[]>([])
-  const allArticles = ref<ArticleListItem[]>([])
+  const hydrated = readHydratedNotesData()
+  const pageSize = ref(9)
+  const articles = ref<ArticleListItem[]>(hydrated ? hydrated.records.slice(0, pageSize.value) : [])
+  const allArticles = ref<ArticleListItem[]>(hydrated ? hydrated.records : [])
   const trendingArticles = ref<ArticleListItem[]>([])
   const featuredArticles = ref<ArticleListItem[]>([])
-  const totalArticles = ref(0)
+  const totalArticles = ref(hydrated ? hydrated.total : 0)
   const currentPage = ref(1)
-  const pageSize = ref(9)
   const articleError = ref('')
-  const isLoadingArticles = ref(true)
+  const isLoadingArticles = ref(!hydrated)
   const isLoadingMore = ref(false)
   const selectedArticle = ref<ArticleDetail | null>(null)
   const selectedArticlePreview = ref<ArticleListItem | null>(null)
@@ -35,7 +70,9 @@ export function useArticles() {
 
   async function fetchArticles(page?: number, size?: number): Promise<void> {
     articleError.value = ''
-    isLoadingArticles.value = true
+    if (articles.value.length === 0 || page !== undefined || size !== undefined) {
+      isLoadingArticles.value = true
+    }
     const targetPage = page ?? currentPage.value
     const targetSize = size ?? pageSize.value
     currentPage.value = targetPage
@@ -48,6 +85,9 @@ export function useArticles() {
         allArticles.value = result.records
       }
     } catch (error) {
+      if (articles.value.length > 0 && targetPage === 1 && page === undefined) {
+        return
+      }
       articleError.value =
         axios.isAxiosError(error) && error.response?.data?.message
           ? error.response.data.message

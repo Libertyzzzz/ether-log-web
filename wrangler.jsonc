@@ -25,6 +25,7 @@
       "/Notes",
       "/Notes/*",
       "/post/*",
+      "/notes",
       "/notes/*",
       "/api/*",
       "/v2/*",

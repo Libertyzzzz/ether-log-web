@@ -18,6 +18,31 @@ interface ArticleApiPayload {
   } | null;
 }
 
+interface ArticleListItemPayload {
+  id: number;
+  title?: string | null;
+  subtitle?: string | null;
+  summary?: string | null;
+  coverImg?: string | null;
+  viewCount?: number | null;
+  isTop?: number | boolean | null;
+  categoryName?: string | null;
+  category?: string | null;
+  tagNames?: string[] | null;
+  createTime?: string | null;
+  updateTime?: string | null;
+  status?: number | null;
+  author?: string | null;
+}
+
+interface ArticleListApiPayload {
+  code?: number;
+  data?: {
+    records?: ArticleListItemPayload[];
+    total?: number;
+  } | null;
+}
+
 const SITE_URL = 'https://nextifyos.com';
 const ID_SALT = 28473;
 const PROXY_PREFIXES = ['/api/', '/v2/'];
@@ -119,6 +144,148 @@ function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+async function handleNotesIndexPage(
+  request: Request,
+  env: WorkerEnv,
+): Promise<Response> {
+  const assetRes = await env.ASSETS.fetch(request);
+  const contentType = assetRes.headers.get('content-type') || '';
+  if (assetRes.status !== 200 || !contentType.includes('text/html')) {
+    return assetRes;
+  }
+
+  const originBase = resolveOriginBase('/api/articles', env);
+  let records: ArticleListItemPayload[] = [];
+  let total = 0;
+
+  try {
+    const apiRes = await fetch(
+      `${originBase}/api/articles?pageNum=1&pageSize=20&status=1`,
+      {
+        headers: { accept: 'application/json' },
+        signal: AbortSignal.timeout(3000),
+        cf: { cacheTtl: 300, cacheEverything: true },
+      } as RequestInit,
+    );
+    if (apiRes.ok) {
+      const payload = (await apiRes.json()) as ArticleListApiPayload;
+      if (payload?.code === 200 && Array.isArray(payload.data?.records)) {
+        records = payload.data.records.filter(
+          (item) =>
+            item &&
+            Number.isFinite(Number(item.id)) &&
+            Number(item.id) > 0 &&
+            typeof item.title === 'string' &&
+            item.title.trim().length > 0,
+        );
+        total =
+          typeof payload.data?.total === 'number' && payload.data.total >= records.length
+            ? payload.data.total
+            : records.length;
+      }
+    }
+  } catch {
+    // Graceful fallback: return the enriched static prerendered /notes HTML
+  }
+
+  if (records.length === 0) {
+    return assetRes;
+  }
+
+  const normalizedRecords = records.slice(0, 20).map((item) => ({
+    id: Number(item.id),
+    title: String(item.title || '').trim(),
+    subtitle: item.subtitle ?? null,
+    summary: item.summary ?? null,
+    coverImg: item.coverImg ?? null,
+    viewCount: typeof item.viewCount === 'number' ? item.viewCount : 0,
+    isTop: typeof item.isTop === 'number' ? item.isTop : item.isTop ? 1 : 0,
+    categoryName: item.categoryName ?? item.category ?? null,
+    tagNames: Array.isArray(item.tagNames) ? item.tagNames : [],
+    createTime: item.createTime || '',
+    updateTime: item.updateTime ?? null,
+    status: typeof item.status === 'number' ? item.status : 1,
+    author: item.author ?? null,
+  }));
+
+  const articlesListHtml = normalizedRecords
+    .map((item) => {
+      const path = buildArticlePath(item.id, item.title);
+      const safeTitle = escapeHtml(item.title);
+      const descText = (item.summary || item.subtitle || '').trim();
+      const safeDesc = descText ? `<p>${escapeHtml(descText)}</p>` : '';
+      const dateStr = item.createTime ? item.createTime.slice(0, 10) : '';
+      const metaParts = [item.categoryName, dateStr]
+        .filter((part): part is string => Boolean(part))
+        .map(escapeHtml);
+      const metaHtml = metaParts.length ? `<p>${metaParts.join(' · ')}</p>` : '';
+      return `            <li><article><h2><a href="${escapeHtml(path)}">${safeTitle}</a></h2>${metaHtml}${safeDesc}</article></li>`;
+    })
+    .join('\n');
+
+  const mainHtml = `<main data-seo-prerender="true">
+          <h1>Engineering Notes (CN) — NEXTIFY</h1>
+          <p>Engineering notes and architecture deep-dives on Vue 3, Spring Boot, AI Agents, RAG retrieval, Linux operations, algorithms, and web performance.</p>
+          <ol>
+${articlesListHtml}
+          </ol>
+          <p><a href="/">NEXTIFY Home</a> · <a href="/trip">NEXTIFY Trip</a> · <a href="/tools">NEXTIFY Tools</a> · <a href="/notes/guestbook">Guestbook</a></p>
+        </main>`;
+
+  const blogJsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Blog',
+    name: 'Engineering Notes (CN) — NEXTIFY',
+    url: `${SITE_URL}/notes`,
+    inLanguage: 'zh-CN',
+    description:
+      'Engineering notes and architecture deep-dives on Vue 3, Spring Boot, AI Agents, RAG retrieval, and web performance.',
+    blogPost: normalizedRecords.map((item) => {
+      const postUrl = `${SITE_URL}${buildArticlePath(item.id, item.title)}`;
+      const datePublished = item.createTime ? item.createTime.slice(0, 10) : undefined;
+      return {
+        '@type': 'BlogPosting',
+        headline: item.title,
+        url: postUrl,
+        ...(datePublished ? { datePublished } : {}),
+        ...(item.summary || item.subtitle ? { description: (item.summary || item.subtitle || '').trim() } : {}),
+      };
+    }),
+  }).replace(/</g, '\\u003C');
+
+  const hydratedPayload = JSON.stringify({
+    records: normalizedRecords,
+    total,
+  }).replace(/</g, '\\u003C');
+
+  let html = await assetRes.text();
+
+  if (/<main data-seo-prerender="true">[\s\S]*?<\/main>/.test(html)) {
+    html = html.replace(/<main data-seo-prerender="true">[\s\S]*?<\/main>/, () => mainHtml);
+  } else {
+    html = html.replace('<div id="app"></div>', () => `<div id="app">${mainHtml}</div>`);
+  }
+
+  html = html.replace(
+    '</head>',
+    () => `    <script type="application/ld+json">${blogJsonLd}</script>\n  </head>`,
+  );
+  html = html.replace(
+    '</body>',
+    () =>
+      `    <script id="__NEXTIFY_NOTES_DATA__" type="application/json">${hydratedPayload}</script>\n  </body>`,
+  );
+
+  const headers = new Headers(assetRes.headers);
+  headers.delete('content-length');
+  headers.set('content-type', 'text/html; charset=utf-8');
+
+  return new Response(request.method === 'HEAD' ? null : html, {
+    status: assetRes.status,
+    headers,
+  });
 }
 
 async function handleArticlePage(
@@ -248,6 +415,9 @@ export default {
     }
 
     if (request.method === 'GET' || request.method === 'HEAD') {
+      if (url.pathname === '/notes' || url.pathname === '/notes/') {
+        return handleNotesIndexPage(request, env);
+      }
       const noteDetailMatch = url.pathname.match(/^\/notes\/([^/]+)\/?$/);
       if (noteDetailMatch && noteDetailMatch[1] !== 'guestbook') {
         return handleArticlePage(request, env, noteDetailMatch[1]);
