@@ -1864,7 +1864,18 @@ export interface XhsDimensionBreakdown {
 }
 
 export interface XhsHotTopic {
-  platform: '微博热搜' | '百度热搜' | '头条热榜' | 'Google US' | 'Google 财经' | 'Hacker News' | 'CoinGecko'
+  platform:
+    | '微博热搜'
+    | '百度热搜'
+    | '头条热榜'
+    | 'Google US'
+    | 'Google 财经'
+    | 'Hacker News'
+    | 'CoinGecko'
+    | 'App Store US'
+    | 'App Store CN'
+    | 'ApeWisdom'
+    | 'Wikipedia'
   title: string
   matchedAsset: string
   rank: number

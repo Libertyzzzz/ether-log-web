@@ -115,6 +115,10 @@ const platformShortMap: Record<XhsHotTopic['platform'], string> = {
   'Google 财经': 'G-Fin',
   'Hacker News': 'HN',
   CoinGecko: 'CG',
+  'App Store US': 'AppStore US',
+  'App Store CN': 'AppStore CN',
+  ApeWisdom: 'Reddit',
+  Wikipedia: 'Wiki',
 }
 
 const filteredHotTopics = computed(() => {
@@ -266,7 +270,8 @@ function renderRadarChart() {
     },
     radar: {
       center: ['50%', '52%'],
-      radius: '64%',
+      radius: '55%',
+      axisNameGap: 8,
       splitNumber: 4,
       indicator: dims.map((d) => ({ name: getDimShortName(d), max: 100 })),
       axisName: {
