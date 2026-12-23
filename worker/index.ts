@@ -11,10 +11,26 @@ interface WorkerEnv {
 interface ArticleApiPayload {
   code?: number;
   data?: {
+    id?: number;
     title?: string;
     summary?: string;
     subtitle?: string;
     coverImg?: string;
+    content?: string;
+    contentHtml?: string | null;
+    renderContent?: string | null;
+    viewCount?: number;
+    isTop?: number;
+    categoryId?: number;
+    categoryName?: string | null;
+    tagIds?: number[];
+    tagNames?: string[];
+    cardStyle?: number;
+    status?: number;
+    author?: string | null;
+    createTime?: string;
+    updateTime?: string | null;
+    [key: string]: unknown;
   } | null;
 }
 
@@ -310,8 +326,9 @@ async function handleArticlePage(
   try {
     const apiRes = await fetch(`${originBase}/api/articles/${articleId}`, {
       headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(1500),
-    });
+      signal: AbortSignal.timeout(3000),
+      cf: { cacheTtl: 300, cacheEverything: true },
+    } as RequestInit);
     if (apiRes.ok) {
       const payload = (await apiRes.json()) as ArticleApiPayload;
       if (payload?.code === 200 && payload.data?.title?.trim()) {
@@ -380,6 +397,13 @@ async function handleArticlePage(
       '<div id="app"></div>',
       () =>
         `<div id="app"><main data-seo-prerender="true"><h1>${safeHeading}</h1><p>${safeDesc}</p></main></div>`,
+    );
+
+    const safeArticleJson = JSON.stringify(articleData).replace(/</g, '\\u003C');
+    html = html.replace(
+      '</body>',
+      () =>
+        `    <script id="__NEXTIFY_ARTICLE_DATA__" type="application/json">${safeArticleJson}</script>\n  </body>`,
     );
   }
 

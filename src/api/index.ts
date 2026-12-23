@@ -38,6 +38,13 @@ import type {
   SysUserCreateRequest,
   SysUserUpdateRequest,
   SysUserQueryDto,
+  UserSelfQuota,
+  AiQuotaOverview,
+  UserQuotaItem,
+  UserQuotaUpdateRequest,
+  AiQuotaPolicyItem,
+  AiQuotaPolicyUpdateRequest,
+  AiUsageLogItem,
 } from '../types/blog'
 import type {
   TripHotelSearchRequest,
@@ -1246,6 +1253,126 @@ export async function fetchKnowledgeStats(): Promise<KnowledgeStatsVo> {
   const res = await axios.get<ResultResponse<KnowledgeStatsVo>>(
     '/api/admin/knowledge/stats'
   )
+  return res.data.data
+}
+
+/* =========================================================================
+   AI 配额管理 (AI Quota Management) 接口
+   ========================================================================= */
+
+/**
+ * 获取当前登录用户的月度 AI 配额状态
+ */
+export async function fetchMyAiQuota(): Promise<UserSelfQuota> {
+  const res = await axios.get<ResultResponse<UserSelfQuota>>('/api/agent/quota')
+  return res.data.data
+}
+
+/**
+ * 后台：获取 AI 配额总览统计与趋势
+ */
+export async function fetchAiQuotaOverview(days = 7): Promise<AiQuotaOverview> {
+  const res = await axios.get<ResultResponse<AiQuotaOverview>>('/api/admin/ai-quota/overview', {
+    params: { days },
+  })
+  return res.data.data
+}
+
+/**
+ * 后台：分页查询用户月度配额列表
+ */
+export async function fetchAdminUserQuotas(params: {
+  pageNum?: number
+  pageSize?: number
+  keyword?: string
+  status?: string
+}): Promise<PageResponse<UserQuotaItem>> {
+  const res = await axios.get<ResultResponse<PageResponse<UserQuotaItem>>>('/api/admin/ai-quota/users', {
+    params,
+  })
+  return res.data.data
+}
+
+/**
+ * 后台：调整指定用户月度配额
+ */
+export async function updateAdminUserQuota(
+  userId: string,
+  payload: UserQuotaUpdateRequest
+): Promise<UserQuotaItem> {
+  const res = await axios.put<ResultResponse<UserQuotaItem>>(
+    `/api/admin/ai-quota/users/${encodeURIComponent(userId)}`,
+    payload
+  )
+  return res.data.data
+}
+
+/**
+ * 后台：重置指定用户当月已用 Token
+ */
+export async function resetAdminUserQuota(userId: string): Promise<UserQuotaItem> {
+  const res = await axios.post<ResultResponse<UserQuotaItem>>(
+    `/api/admin/ai-quota/users/${encodeURIComponent(userId)}/reset`
+  )
+  return res.data.data
+}
+
+/**
+ * 后台：查询全部配额策略（含实时消耗）
+ */
+export async function fetchAdminAiPolicies(): Promise<AiQuotaPolicyItem[]> {
+  const res = await axios.get<ResultResponse<AiQuotaPolicyItem[]>>('/api/admin/ai-quota/policies')
+  return res.data.data || []
+}
+
+/**
+ * 后台：新增模型配额策略
+ */
+export async function createAdminAiPolicy(payload: AiQuotaPolicyUpdateRequest): Promise<AiQuotaPolicyItem> {
+  const res = await axios.post<ResultResponse<AiQuotaPolicyItem>>('/api/admin/ai-quota/policies', payload)
+  return res.data.data
+}
+
+/**
+ * 后台：更新配额策略（含总开关/熔断开关）
+ */
+export async function updateAdminAiPolicy(
+  id: number,
+  payload: AiQuotaPolicyUpdateRequest
+): Promise<AiQuotaPolicyItem> {
+  const res = await axios.put<ResultResponse<AiQuotaPolicyItem>>(
+    `/api/admin/ai-quota/policies/${id}`,
+    payload
+  )
+  return res.data.data
+}
+
+/**
+ * 后台：分页查询 AI 调用审计日志
+ */
+export async function fetchAdminAiUsageLogs(params: {
+  pageNum?: number
+  pageSize?: number
+  keyword?: string
+  provider?: string
+  model?: string
+  status?: number | ''
+  days?: number
+}): Promise<PageResponse<AiUsageLogItem>> {
+  const query: Record<string, string | number> = {
+    pageNum: params.pageNum ?? 1,
+    pageSize: params.pageSize ?? 20,
+    days: params.days ?? 7,
+  }
+  if (params.keyword) query.keyword = params.keyword
+  if (params.provider) query.provider = params.provider
+  if (params.model) query.model = params.model
+  if (params.status !== '' && params.status !== undefined && params.status !== null) {
+    query.status = params.status
+  }
+  const res = await axios.get<ResultResponse<PageResponse<AiUsageLogItem>>>('/api/admin/ai-quota/logs', {
+    params: query,
+  })
   return res.data.data
 }
 

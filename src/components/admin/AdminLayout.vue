@@ -9,6 +9,7 @@ import {
   MessageSquare,
   Image,
   Sparkles,
+  Gauge,
   ShieldAlert,
   Users,
   Shield,
@@ -121,6 +122,7 @@ const canTag = computed(() => isSuperAdmin.value || hasPermission('dashboard:tag
 const canComment = computed(() => isSuperAdmin.value || hasPermission('dashboard:comment') || hasRole(['ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_EDITOR']))
 const canMedia = computed(() => isSuperAdmin.value || hasPermission('dashboard:media') || hasRole(['ROLE_ADMIN', 'ROLE_SUPER_ADMIN']))
 const canKnowledge = computed(() => isSuperAdmin.value || hasPermission('dashboard:knowledge') || hasRole(['ROLE_ADMIN', 'ROLE_SUPER_ADMIN']))
+const canAiQuota = computed(() => isSuperAdmin.value || hasPermission('dashboard:ai-quota') || hasRole(['ROLE_ADMIN', 'ROLE_SUPER_ADMIN']))
 const canSensitive = computed(() => isSuperAdmin.value || hasPermission('dashboard:sensitive') || hasRole(['ROLE_ADMIN', 'ROLE_SUPER_ADMIN']))
 const canUser = computed(() => isSuperAdmin.value || hasPermission('system:user') || hasRole(['ROLE_ADMIN', 'ROLE_SUPER_ADMIN']))
 const canRole = computed(() => isSuperAdmin.value || hasPermission('system:role') || hasRole(['ROLE_ADMIN', 'ROLE_SUPER_ADMIN']))
@@ -204,6 +206,14 @@ const navGroups = computed<NavGroup[]>(() => {
           desc: '管理全站文章分块切片、Embedding 索引与热缓存',
           icon: Sparkles,
           visible: canKnowledge.value,
+        },
+        {
+          key: 'dashboard-ai-quota',
+          path: '/dashboard/ai-quota',
+          label: 'AI 配额管理',
+          desc: '模型额度、限流熔断与用量审计',
+          icon: Gauge,
+          visible: canAiQuota.value,
         },
         {
           key: 'dashboard-sensitive-words',

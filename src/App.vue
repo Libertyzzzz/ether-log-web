@@ -40,6 +40,7 @@ const CategoryPage = defineAsyncComponent(() => import('./components/dashboard/C
 const TagPage = defineAsyncComponent(() => import('./components/dashboard/TagPage.vue'))
 const CommentPage = defineAsyncComponent(() => import('./components/dashboard/CommentPage.vue'))
 const KnowledgeBasePage = defineAsyncComponent(() => import('./components/dashboard/KnowledgeBasePage.vue'))
+const AiQuotaPage = defineAsyncComponent(() => import('./components/dashboard/AiQuotaPage.vue'))
 const UserPage = defineAsyncComponent(() => import('./components/system/UserPage.vue'))
 const RolePage = defineAsyncComponent(() => import('./components/system/RolePage.vue'))
 const PermissionPage = defineAsyncComponent(() => import('./components/system/PermissionPage.vue'))
@@ -85,6 +86,7 @@ const {
   selectedArticle,
   selectedArticlePreview,
   isLoadingArticleDetail,
+  articleNotFound,
   currentPage: articleCurrentPage,
   pageSize: articlePageSize,
   fetchArticles,
@@ -291,6 +293,7 @@ const currentPage = computed(() => (route.meta.page as string) || 'home')
 const isMissingArticle = computed(
   () =>
     (route.name === 'post-detail' || route.name === 'blog-post-detail') &&
+    articleNotFound.value &&
     !isLoadingArticleDetail.value &&
     !articleForDetail.value,
 )
@@ -1433,6 +1436,11 @@ onUnmounted(() => {
 
             <KnowledgeBasePage
               v-if="currentPage === 'dashboard-knowledge'"
+              @back="router.push('/dashboard')"
+            />
+
+            <AiQuotaPage
+              v-if="currentPage === 'dashboard-ai-quota'"
               @back="router.push('/dashboard')"
             />
 

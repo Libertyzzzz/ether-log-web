@@ -31,6 +31,7 @@ const {
   conversations,
   activeConversationId,
   activeConversation,
+  myQuota,
   startNewConversation,
   switchConversation,
   refreshConversations,
@@ -38,6 +39,34 @@ const {
   deleteConversation,
 } = useAIAssistant()
 const showSessionPanel = ref(false)
+
+const quotaBadgeText = computed(() => {
+  const q = myQuota.value
+  if (!q) return ''
+  if (!q.globalEnabled) return 'AI paused'
+  if (q.disabled) return 'Disabled'
+  if (q.unlimited) return 'Unlimited'
+  if (q.exhausted) return 'Quota used'
+  return `${Math.max(0, 100 - (q.usagePercent || 0))}% left`
+})
+
+const quotaBadgeTone = computed(() => {
+  const q = myQuota.value
+  if (!q) return ''
+  if (!q.globalEnabled || q.disabled || q.exhausted) return 'is-danger'
+  if (q.unlimited) return 'is-unlimited'
+  if ((q.usagePercent || 0) >= 80) return 'is-warn'
+  return ''
+})
+
+const quotaBadgeTooltip = computed(() => {
+  const q = myQuota.value
+  if (!q) return ''
+  if (!q.globalEnabled) return 'AI service is temporarily paused by administrator'
+  if (q.disabled) return 'Your AI quota is currently disabled'
+  if (q.unlimited) return `Monthly quota: Unlimited (used ${q.usedTokens.toLocaleString()} tokens)`
+  return `Monthly quota: ${q.usedTokens.toLocaleString()} / ${q.quotaTokens.toLocaleString()} tokens used`
+})
 
 const copiedId = ref<string | null>(null)
 const editingId = ref<string | null>(null)
@@ -551,22 +580,32 @@ const contextIntro = computed(() => {
             </template>
           </span>
         </div>
-        <button
-          v-if="activeConversationId"
-          type="button"
-          class="ai-session-status-btn"
-          @click="onCreateConversation"
-        >
-          New Chat
-        </button>
-        <button
-          v-else-if="conversations.length > 0"
-          type="button"
-          class="ai-session-status-btn"
-          @click="onToggleSessionPanel"
-        >
-          History ({{ conversations.length }})
-        </button>
+        <div class="ai-session-status-right">
+          <span
+            v-if="myQuota"
+            class="ai-quota-pill"
+            :class="quotaBadgeTone"
+            :title="quotaBadgeTooltip"
+          >
+            {{ quotaBadgeText }}
+          </span>
+          <button
+            v-if="activeConversationId"
+            type="button"
+            class="ai-session-status-btn"
+            @click="onCreateConversation"
+          >
+            New Chat
+          </button>
+          <button
+            v-else-if="conversations.length > 0"
+            type="button"
+            class="ai-session-status-btn"
+            @click="onToggleSessionPanel"
+          >
+            History ({{ conversations.length }})
+          </button>
+        </div>
       </div>
 
       <!-- 输入栏 -->
@@ -998,6 +1037,45 @@ const contextIntro = computed(() => {
 .ai-session-status-text strong {
   color: var(--ai-text);
   font-weight: 600;
+}
+
+.ai-session-status-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ai-quota-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ai-text-soft);
+  background: var(--ai-bg);
+  border: 1px solid var(--ai-border-soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-quota-pill.is-unlimited {
+  color: #6366f1;
+  background: rgba(99, 102, 241, 0.08);
+  border-color: rgba(99, 102, 241, 0.22);
+}
+
+.ai-quota-pill.is-warn {
+  color: #d97706;
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.ai-quota-pill.is-danger {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.28);
 }
 
 .ai-session-status-btn {

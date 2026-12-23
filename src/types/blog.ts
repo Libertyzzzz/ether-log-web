@@ -460,3 +460,147 @@ export interface CommentQueryDto {
   status?: number
   articleId?: number
 }
+
+/* =========================================================================
+   AI 配额管理 (AI Quota Management) 类型定义
+   ========================================================================= */
+
+export interface UserSelfQuota {
+  userId?: string | null
+  period: string
+  quotaTokens: number
+  usedTokens: number
+  remainingTokens: number
+  usagePercent: number
+  unlimited: boolean
+  disabled: boolean
+  exhausted: boolean
+  globalEnabled: boolean
+  periodEndAt?: string | null
+}
+
+export interface AiQuotaDailyTrend {
+  date: string
+  totalTokens: number
+  requestCount: number
+  failCount: number
+}
+
+export interface AiQuotaModelBreakdown {
+  provider: string
+  model: string
+  totalTokens: number
+  promptTokens: number
+  completionTokens: number
+  requestCount: number
+  avgLatencyMs: number
+  successRate: number
+}
+
+export interface AiQuotaTopUser {
+  userId?: string | null
+  username?: string | null
+  nickname?: string | null
+  avatar?: string | null
+  totalTokens: number
+  requestCount: number
+  quotaTokens: number
+  usedTokens: number
+}
+
+export interface AiQuotaOverview {
+  todayTokens: number
+  monthTokens: number
+  totalRequests: number
+  successRequests: number
+  successRate: number
+  avgLatencyMs: number
+  activeUsers: number
+  globalEnabled: boolean
+  globalDailyLimit: number
+  globalMonthlyLimit: number
+  defaultUserMonthlyQuota: number
+  warningUsersCount: number
+  exhaustedUsersCount: number
+  dailyTrend: AiQuotaDailyTrend[]
+  modelBreakdown: AiQuotaModelBreakdown[]
+  topUsers: AiQuotaTopUser[]
+}
+
+export interface UserQuotaItem {
+  userId: string
+  username?: string | null
+  nickname?: string | null
+  avatar?: string | null
+  email?: string | null
+  userStatus?: number | null
+  quotaId?: number | null
+  period: string
+  quotaTokens: number
+  usedTokens: number
+  remainingTokens: number
+  usagePercent: number
+  unlimited: boolean
+  disabled: boolean
+  exhausted: boolean
+  isDefault: boolean
+  periodEndAt?: string | null
+  updatedAt?: string | null
+  monthRequestCount: number
+  lastRequestAt?: string | null
+}
+
+export interface UserQuotaUpdateRequest {
+  quotaTokens: number
+  usedTokens?: number | null
+  period?: string
+}
+
+export interface AiQuotaPolicyItem {
+  id: number
+  scopeType: 'GLOBAL' | 'MODEL' | 'DEFAULT_USER' | string
+  scopeKey: string
+  displayName: string
+  provider?: string | null
+  dailyTokenLimit: number
+  monthlyTokenLimit: number
+  enabled: number
+  remark?: string | null
+  updateTime?: string | null
+  todayUsedTokens: number
+  monthUsedTokens: number
+  todayRequestCount: number
+  monthRequestCount: number
+  dailyExceeded: boolean
+  monthlyExceeded: boolean
+}
+
+export interface AiQuotaPolicyUpdateRequest {
+  scopeType?: string
+  scopeKey?: string
+  displayName?: string
+  provider?: string | null
+  dailyTokenLimit?: number
+  monthlyTokenLimit?: number
+  enabled?: number
+  remark?: string | null
+}
+
+export interface AiUsageLogItem {
+  id: number
+  userId?: string | null
+  username?: string | null
+  nickname?: string | null
+  conversationId?: string | null
+  action?: string | null
+  contextKey?: string | null
+  provider?: string | null
+  model?: string | null
+  promptTokens?: number | null
+  completionTokens?: number | null
+  totalTokens?: number | null
+  latencyMs?: number | null
+  status?: number | null
+  errorCode?: string | null
+  requestAt?: string | null
+}

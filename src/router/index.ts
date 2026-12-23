@@ -72,6 +72,7 @@ const router = createRouter({
           'dashboard:media',
           'dashboard:sensitive',
           'dashboard:knowledge',
+          'dashboard:ai-quota',
           'system',
           'system:user',
           'system:role',
@@ -154,6 +155,17 @@ const router = createRouter({
         page: 'dashboard-knowledge',
         requiresAuth: true,
         permission: 'dashboard:knowledge',
+        roles: ['ROLE_SUPER_ADMIN', 'ROLE_ADMIN'],
+      }
+    },
+    {
+      path: '/dashboard/ai-quota',
+      name: 'dashboard-ai-quota',
+      component: App,
+      meta: {
+        page: 'dashboard-ai-quota',
+        requiresAuth: true,
+        permission: 'dashboard:ai-quota',
         roles: ['ROLE_SUPER_ADMIN', 'ROLE_ADMIN'],
       }
     },

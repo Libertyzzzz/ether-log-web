@@ -76,7 +76,7 @@ const PUBLIC_ROUTE_META: Record<string, RouteSeoMeta> = {
 
 export function useRouteSeo(
   currentPage: ComputedRef<string>,
-  isArticleDetailOpen: ComputedRef<boolean>,
+  _isArticleDetailOpen: ComputedRef<boolean>,
   toolSlug?: ComputedRef<string>,
   tripGuideSlug?: ComputedRef<string>,
 ) {
@@ -132,7 +132,7 @@ export function useRouteSeo(
   const headInput = computed(() => {
     const page = currentPage.value
 
-    if (page === 'post-detail' && isArticleDetailOpen.value) {
+    if (page === 'post-detail') {
       return {}
     }
 

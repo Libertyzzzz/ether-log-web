@@ -1,6 +1,6 @@
 import { ref, computed, nextTick } from 'vue'
 import axios from 'axios'
-import { chatWithAI, createAIAssistantConversation, fetchAIAssistantConversations, updateAIAssistantConversation, deleteAIAssistantConversation, fetchAIAssistantConversationContext } from '../api'
+import { chatWithAI, createAIAssistantConversation, fetchAIAssistantConversations, updateAIAssistantConversation, deleteAIAssistantConversation, fetchAIAssistantConversationContext, fetchMyAiQuota } from '../api'
 import { useRoute } from 'vue-router'
 import { isLoggedIn, hasAuthToken } from './useAuth'
 import type {
@@ -8,6 +8,7 @@ import type {
   AIChatMessage,
   AIStyleKey,
   AgentMessageVo,
+  UserSelfQuota,
 } from '../types/blog'
 
 /** 从错误对象提取友好的用户消息（一律不暴露后端原始错误） */
@@ -152,6 +153,19 @@ const _context = ref<AIAssistantContext>({
 const _conversations = ref<Array<{ id: string; title: string; updatedAt: string }>>([])
 const _activeConversationId = ref<string | null>(null)
 const _conversationHistory = ref<AgentMessageVo[]>([])
+const _myQuota = ref<UserSelfQuota | null>(null)
+
+async function refreshMyQuota() {
+  if (!isAiAuthenticated()) {
+    _myQuota.value = null
+    return
+  }
+  try {
+    _myQuota.value = await fetchMyAiQuota()
+  } catch {
+    // 静默忽略，避免影响抽屉正常聊天
+  }
+}
 
 function scrollToLatestTurn(behavior: ScrollBehavior = 'smooth') {
   nextTick(() => {
@@ -414,9 +428,11 @@ export function useAIAssistant() {
     _isOpen.value = true
     if (isAiAuthenticated()) {
       await refreshConversations()
+      void refreshMyQuota()
     } else {
       _conversations.value = []
       _activeConversationId.value = null
+      _myQuota.value = null
     }
     nextTick(() => ensureWelcomeMessage())
   }
@@ -502,6 +518,7 @@ export function useAIAssistant() {
       }
       _messages.value.push(msg)
       void loadConversations()
+      void refreshMyQuota()
       return msg
     } catch (err) {
       _messages.value.push({
@@ -511,6 +528,7 @@ export function useAIAssistant() {
         timestamp: Date.now(),
         action: actualAction,
       })
+      void refreshMyQuota()
       return null
     } finally {
       _isLoading.value = false
@@ -557,6 +575,7 @@ export function useAIAssistant() {
       }
       _messages.value.push(msg)
       void loadConversations()
+      void refreshMyQuota()
       return msg
     } catch (err) {
       _messages.value.push({
@@ -566,6 +585,7 @@ export function useAIAssistant() {
         timestamp: Date.now(),
         action: 'chat',
       })
+      void refreshMyQuota()
       return null
     } finally {
       _isLoading.value = false
@@ -637,6 +657,7 @@ export function useAIAssistant() {
     conversations: _conversations,
     activeConversationId: _activeConversationId,
     activeConversation,
+    myQuota: _myQuota,
     // 方法
     open,
     close,
@@ -647,6 +668,7 @@ export function useAIAssistant() {
     createConversation,
     switchConversation,
     refreshConversations,
+    refreshMyQuota,
     renameConversation,
     deleteConversation,
     sendQuickAction,

@@ -39,10 +39,74 @@ function readHydratedNotesData(): { records: ArticleListItem[]; total: number } 
   }
 }
 
+function toArticlePreview(detail: ArticleDetail): ArticleListItem {
+  return {
+    id: detail.id,
+    title: detail.title,
+    summary: detail.summary,
+    coverImg: detail.coverImg,
+    viewCount: detail.viewCount,
+    isTop: detail.isTop,
+    categoryName: detail.categoryName,
+    tagNames: detail.tagNames,
+    createTime: detail.createTime,
+    updateTime: detail.updateTime,
+    status: detail.status,
+    subtitle: detail.subtitle,
+    author: detail.author ?? null,
+  }
+}
+
+function readHydratedArticleData(): ArticleDetail | null {
+  if (typeof document === 'undefined') return null
+  try {
+    const el = document.getElementById('__NEXTIFY_ARTICLE_DATA__')
+    const raw = el?.textContent?.trim()
+    if (!raw) return null
+    const record = JSON.parse(raw) as Record<string, unknown> | null
+    if (!record || typeof record !== 'object') return null
+    const id = Number(record.id)
+    const title = typeof record.title === 'string' ? record.title.trim() : ''
+    if (!Number.isFinite(id) || id <= 0 || !title) return null
+    return {
+      id,
+      title,
+      subtitle: typeof record.subtitle === 'string' ? record.subtitle : null,
+      summary: typeof record.summary === 'string' ? record.summary : null,
+      coverImg: typeof record.coverImg === 'string' ? record.coverImg : null,
+      viewCount: typeof record.viewCount === 'number' ? record.viewCount : 0,
+      isTop: typeof record.isTop === 'number' ? record.isTop : record.isTop ? 1 : 0,
+      categoryName: typeof record.categoryName === 'string' ? record.categoryName : null,
+      tagNames: Array.isArray(record.tagNames) ? record.tagNames.map(String) : [],
+      createTime: typeof record.createTime === 'string' ? record.createTime : '',
+      updateTime: typeof record.updateTime === 'string' ? record.updateTime : null,
+      author: typeof record.author === 'string' ? record.author : null,
+      content: typeof record.content === 'string' ? record.content : '',
+      contentHtml: typeof record.contentHtml === 'string' ? record.contentHtml : null,
+      renderContent: typeof record.renderContent === 'string' ? record.renderContent : null,
+      tagIds: Array.isArray(record.tagIds) ? record.tagIds.map(Number).filter(Number.isFinite) : [],
+      categoryId: typeof record.categoryId === 'number' ? record.categoryId : 0,
+      cardStyle: typeof record.cardStyle === 'number' ? record.cardStyle : 1,
+      status: typeof record.status === 'number' ? record.status : 1,
+    }
+  } catch {
+    return null
+  }
+}
+
 export function useArticles() {
   const router = useRouter()
   const route = useRoute()
   const hydrated = readHydratedNotesData()
+  const isInitialPostRoute = route.name === 'post-detail' || route.name === 'blog-post-detail'
+  const rawInitialSlug = route.params.articleSlug
+  const initialSlugStr = Array.isArray(rawInitialSlug) ? rawInitialSlug[0] : rawInitialSlug
+  const initialSlugId = isInitialPostRoute ? parseArticleIdFromSlug(initialSlugStr || '') : null
+  const hydratedArticle = isInitialPostRoute ? readHydratedArticleData() : null
+  const matchedHydratedArticle =
+    hydratedArticle && (!initialSlugId || hydratedArticle.id === initialSlugId)
+      ? hydratedArticle
+      : null
   const pageSize = ref(9)
   const articles = ref<ArticleListItem[]>(hydrated ? hydrated.records.slice(0, pageSize.value) : [])
   const allArticles = ref<ArticleListItem[]>(hydrated ? hydrated.records : [])
@@ -53,9 +117,12 @@ export function useArticles() {
   const articleError = ref('')
   const isLoadingArticles = ref(!hydrated)
   const isLoadingMore = ref(false)
-  const selectedArticle = ref<ArticleDetail | null>(null)
-  const selectedArticlePreview = ref<ArticleListItem | null>(null)
-  const isLoadingArticleDetail = ref(false)
+  const selectedArticle = ref<ArticleDetail | null>(matchedHydratedArticle)
+  const selectedArticlePreview = ref<ArticleListItem | null>(
+    matchedHydratedArticle ? toArticlePreview(matchedHydratedArticle) : null,
+  )
+  const isLoadingArticleDetail = ref(isInitialPostRoute && !matchedHydratedArticle)
+  const articleNotFound = ref(false)
 
   const SIDEBAR_PAGE_SIZE = 200
 
@@ -132,26 +199,23 @@ export function useArticles() {
   }
 
   async function loadArticleById(id: number): Promise<void> {
-    selectedArticle.value = null
-    isLoadingArticleDetail.value = true
+    articleNotFound.value = false
+    const alreadyHydrated = selectedArticle.value?.id === id
+    if (!alreadyHydrated) {
+      selectedArticle.value = null
+      isLoadingArticleDetail.value = true
+    }
     try {
       const detail = await fetchArticleDetail(id)
       if (detail) {
         selectedArticle.value = detail
-        selectedArticlePreview.value = {
-          id: detail.id,
-          title: detail.title,
-          summary: detail.summary,
-          coverImg: detail.coverImg,
-          viewCount: detail.viewCount,
-          isTop: detail.isTop,
-          categoryName: detail.categoryName,
-          tagNames: detail.tagNames,
-          createTime: detail.createTime,
-          updateTime: detail.updateTime,
-          status: detail.status,
-          subtitle: detail.subtitle,
-        }
+        selectedArticlePreview.value = toArticlePreview(detail)
+      } else if (!alreadyHydrated) {
+        articleNotFound.value = true
+      }
+    } catch (error) {
+      if (!alreadyHydrated && axios.isAxiosError(error) && error.response?.status === 404) {
+        articleNotFound.value = true
       }
     } finally {
       isLoadingArticleDetail.value = false
@@ -160,6 +224,7 @@ export function useArticles() {
 
   async function loadArticleFromRoute(): Promise<boolean> {
     if (route.name !== 'post-detail' && route.name !== 'blog-post-detail') return false
+    articleNotFound.value = false
     const articleSlug = route.params.articleSlug
     const slugStr = Array.isArray(articleSlug) ? articleSlug[0] : articleSlug
     
@@ -170,6 +235,8 @@ export function useArticles() {
     }
     
     if (!id) {
+      articleNotFound.value = true
+      isLoadingArticleDetail.value = false
       return false
     }
     
@@ -197,6 +264,7 @@ export function useArticles() {
   function closeArticleDetail(): void {
     selectedArticle.value = null
     selectedArticlePreview.value = null
+    articleNotFound.value = false
     if (route.name === 'post-detail' || route.name === 'blog-post-detail') {
       router.push({ name: 'blog' })
     }
@@ -216,6 +284,7 @@ export function useArticles() {
     selectedArticle,
     selectedArticlePreview,
     isLoadingArticleDetail,
+    articleNotFound,
     fetchArticles,
     fetchAllArticlesForSidebar,
     fetchTrending,
